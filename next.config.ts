@@ -61,6 +61,10 @@ export function siteRedirects(): Redirect[] {
     permanent("/coding", "/"),
     permanent("/preview", "/"),
     permanent("/calculator", "/models"),
+    permanent("/gpt-subsidy", "https://vapor.town/blog/measuring-ai-subscription-subsidies"),
+    permanent("/gpt-subsidy/:path*", "https://vapor.town/blog/measuring-ai-subscription-subsidies"),
+    permanent("/usage", "https://vapor.town/tools/agent-cost-calculator"),
+    permanent("/usage/:path*", "https://vapor.town/tools/agent-cost-calculator"),
     // Effort pages compared lab settings from a dataset aicharts no longer uses.
     permanent("/effort", "/models"),
     permanent("/effort/:step*", "/models"),
@@ -93,6 +97,49 @@ const nextConfig: NextConfig = {
         destination: "https://aicharts.io/:path*",
         permanent: true,
       },
+      ...["oh.computer", "www.oh.computer", "ohputer.com", "www.ohputer.com"].flatMap((host) => {
+        const has = [{ type: "host" as const, value: host }];
+        return [
+          { source: "/compare", has, destination: "https://vapor.town/compare", permanent: true },
+          { source: "/compare/:path*", has, destination: "https://vapor.town/compare", permanent: true },
+          { source: "/docs/cli", has, destination: "https://vapor.town/harness", permanent: true },
+          { source: "/router", has, destination: "https://vapor.town/harness", permanent: true },
+          { source: "/router/:path*", has, destination: "https://vapor.town/harness", permanent: true },
+          { source: "/docs", has, destination: "https://vapor.town/docs", permanent: true },
+          { source: "/docs/:path*", has, destination: "https://vapor.town/docs", permanent: true },
+          { source: "/spec", has, destination: "https://vapor.town/studio", permanent: true },
+          { source: "/spec/:path*", has, destination: "https://vapor.town/studio", permanent: true },
+          { source: "/blog", has, destination: "https://vapor.town/blog", permanent: true },
+          { source: "/blog/:path*", has, destination: "https://vapor.town/blog", permanent: true },
+          { source: "/privacy", has, destination: "https://vapor.town/privacy", permanent: true },
+          { source: "/privacy/:path*", has, destination: "https://vapor.town/privacy", permanent: true },
+          { source: "/terms", has, destination: "https://vapor.town/terms", permanent: true },
+          { source: "/terms/:path*", has, destination: "https://vapor.town/terms", permanent: true },
+          { source: "/:path*", has, destination: "https://vapor.town", permanent: true },
+        ];
+      }),
+      ...["ohrouter.com", "www.ohrouter.com"].map((host) => ({
+        source: "/:path*",
+        has: [{ type: "host" as const, value: host }],
+        destination: "https://vapor.town/harness",
+        permanent: true,
+      })),
+      ...["oompa.app", "www.oompa.app", "app.oompa.app"].flatMap((host) => {
+        const has = [{ type: "host" as const, value: host }];
+        return [
+          { source: "/docs", has, destination: "https://vapor.town/docs", permanent: true },
+          { source: "/docs/:path*", has, destination: "https://vapor.town/docs", permanent: true },
+          { source: "/privacy", has, destination: "https://vapor.town/privacy", permanent: true },
+          { source: "/privacy/:path*", has, destination: "https://vapor.town/privacy", permanent: true },
+          { source: "/:path*", has, destination: "https://vapor.town", permanent: true },
+        ];
+      }),
+      ...["xcb.dev", "www.xcb.dev"].map((host) => ({
+        source: "/:path*",
+        has: [{ type: "host" as const, value: host }],
+        destination: "https://vapor.town",
+        permanent: true,
+      })),
       ...siteRedirects(),
     ];
   },
