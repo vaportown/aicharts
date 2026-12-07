@@ -1,5 +1,17 @@
 [
   {
+    "slug": "subscription-cost-and-workflow-guides",
+    "date": "2026-12-07",
+    "title": "Subscription cost tools on coding agent comparisons",
+    "summary": "Coding agent comparisons now link to local prompt-cache cost calculators and cross-agent subscription workflow guides, and older subsidy URLs redirect to the current study.",
+    "category": "Improved",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Compare coding agents",
+      "href": "/agents"
+    }
+  },
+  {
     "slug": "site-privacy-choices",
     "date": "2026-11-22",
     "title": "Privacy choices across aicharts",

@@ -565,6 +565,28 @@ export function AgentComparison({
         </ul>
       </section>
 
+      <section aria-labelledby="subscriptions-and-pooling">
+        <h2 id="subscriptions-and-pooling">Subscription pools and local cost tracking</h2>
+        <p>
+          Terminal-Bench prices every run at public API token rates. If you run Codex, Claude Code,
+          or Antigravity on flat-rate monthly plans,{" "}
+          <a href="https://vapor.town">Vapor</a> pools accounts across macOS and Linux with live
+          quota runway,{" "}
+          <a href="https://vapor.town/tools/agent-cost-calculator">
+            prices local JSONL transcripts across prompt-cache tiers
+          </a>
+          , and compares{" "}
+          <a href="https://vapor.town/compare/codex-vs-claude-code">
+            Codex and Claude Code repository workflows
+          </a>{" "}
+          alongside our{" "}
+          <a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">
+            subscription subsidy study
+          </a>
+          .
+        </p>
+      </section>
+
       <Questions items={agentQuestions(groups)} />
 
       <Sources
