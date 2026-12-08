@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-08T16:28:17Z",
+  "updatedAt": "2026-12-08T18:29:02Z",
   "snapshotDate": "2026-12-08",
   "sources": [
     {
@@ -365,6 +365,13 @@
         "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-10-anthropic-claude-fable-5-2-max-claude-code.json"
       },
       "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "max",
+          "score": 98.9,
+          "stderr": 1.1,
+          "runOn": "2026-11-06"
+        },
         {
           "benchmark": "gpqaDiamond",
           "effort": "max",
