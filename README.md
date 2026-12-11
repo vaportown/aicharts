@@ -98,6 +98,11 @@ The explorer uses three static snapshots of tested settings matched to catalog m
 
 The release pages are generated from `data/releases.json` at build time. The additional explorer snapshots are checked into `data/`. Pairs and successors come from `lib/catalog.ts`, and page copy comes from `lib/copy.ts`. Addresses from the earlier aicharts.io and the retired effort pages redirect to their nearest page (`next.config.ts`).
 
+## Related tools
+
+- [Vapor Trail](https://github.com/vaportown/vapor-trail): local SQLite token and cache-tier cost ledger for Claude Code, Codex, and Antigravity sessions.
+- [AI Agent Cost Calculator](https://vapor.town/tools/agent-cost-calculator): estimate coding-agent session costs across models and plans.
+
 ## License
 
 The code uses the [MIT license](./LICENSE). Data follows the source terms and [third-party notices](./THIRD_PARTY_NOTICES.md).
