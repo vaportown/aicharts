@@ -384,6 +384,12 @@ export default async function ModelPage({ params }: { params: Params }) {
             <Cite n={cite.prices} />
           </p>
         )}
+        <p className="onward">
+          Running {release.name} in a coding agent? See{" "}
+          <a href="https://vapor.town/models">harness setup and subscription tiers on Vapor</a>{" "}
+          or estimate cached session costs in the{" "}
+          <a href="https://vapor.town/tools/agent-cost-calculator">agent cost calculator</a>.
+        </p>
       </section>
 
       {pairs.length > 0 && (

@@ -133,6 +133,12 @@ export default function ModelsPage() {
           />
         </section>
       )}
+      <p className="onward">
+        Running these models in Claude Code, Codex, or Antigravity? Compare harness setup and
+        subscription tiers on <a href="https://vapor.town/models">Vapor</a>, or estimate session
+        spend with the{" "}
+        <a href="https://vapor.town/tools/agent-cost-calculator">AI agent cost calculator</a>.
+      </p>
       <p className="page-action">
         <a href="/compare">Compare two models</a>
       </p>

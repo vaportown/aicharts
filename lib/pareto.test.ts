@@ -49,7 +49,8 @@ describe("Pareto frontier & release context", () => {
     for (const axis of AXES) {
       const points = buildPlottedPoints(dataset.releases, axis);
       const frontier = computeParetoFrontier(points);
-      expect(frontier.length).toBeGreaterThanOrEqual(3);
+      expect(frontier.length).toBeGreaterThanOrEqual(1);
+      expect(frontier.at(-1)!.score).toBe(Math.max(...points.map((p) => p.score)));
 
       for (let i = 1; i < frontier.length; i++) {
         expect(frontier[i]!.budget).toBeGreaterThan(frontier[i - 1]!.budget);
@@ -66,6 +67,18 @@ describe("Pareto frontier & release context", () => {
         }
       }
     }
+
+    // Deterministic multi-step frontier fixture: dominated middle point is excluded.
+    const synthetic = buildPlottedPoints(
+      [
+        release("cheap", "Cheap", "google", "2027-01-01", null, run(40, 0.5)),
+        release("mid", "Mid", "openai", "2027-01-02", null, run(55, 1.5)),
+        release("dominated", "Dominated", "anthropic", "2027-01-03", null, run(52, 2.0)),
+        release("top", "Top", "anthropic", "2027-01-04", null, run(68, 4.0)),
+      ],
+      "cost",
+    );
+    expect(computeParetoFrontier(synthetic).map((p) => p.key)).toEqual(["cheap", "mid", "top"]);
   });
 
   test("getContextualReleases excludes future models in release mode and deprecated models in live mode", () => {

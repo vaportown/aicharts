@@ -1,5 +1,17 @@
 [
   {
+    "slug": "vapor-footer-and-gpt-6-3-astra",
+    "date": "2026-12-15",
+    "title": "Vapor footer links and GPT-6.3 Astra benchmarks",
+    "summary": "The site footer, repository links, and structured data point to Vapor, model and comparison pages link to Vapor harness setup and cost tools, and the release dataset adds GPT-6.3 Astra and updated GameBench 2 scores.",
+    "category": "Improved",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Browse models",
+      "href": "/models"
+    }
+  },
+  {
     "slug": "subscription-cost-and-workflow-guides",
     "date": "2026-12-07",
     "title": "Subscription cost tools on coding agent comparisons",

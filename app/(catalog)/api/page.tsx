@@ -155,7 +155,7 @@ export default function ApiPage() {
         </ul>
         <p>
           The code that builds the data is open source under the MIT license, on{" "}
-          <a href="https://github.com/hraness/aicharts">GitHub</a>.
+          <a href="https://github.com/vaportown/aicharts">GitHub</a>.
         </p>
       </section>
       <section aria-labelledby="updates">
@@ -183,7 +183,7 @@ export default function ApiPage() {
             "GameBench 2 reasoning results, Terminal-Bench runs, Epoch AI benchmark scores and list API prices for models from Anthropic, OpenAI and Google, with each source's license and credit.",
           url: `${SITE_URL}/api`,
           isAccessibleForFree: true,
-          creator: { "@type": "Organization", name: "Hraness", url: "https://hraness.com" },
+          creator: { "@type": "Organization", name: "Vapor", url: "https://vapor.town" },
           dateModified: dataset.updatedAt,
           isBasedOn: dataset.sources.map((s) => s.url),
           distribution: [

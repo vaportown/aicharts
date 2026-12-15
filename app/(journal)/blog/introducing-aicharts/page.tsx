@@ -35,8 +35,8 @@ export default function Introduction() {
             mainEntityOfPage: url,
             author: {
               "@type": "Organization",
-              name: "Hraness",
-              url: "https://hraness.com",
+              name: "Vapor",
+              url: "https://vapor.town",
             },
           }),
         }}
