@@ -6,7 +6,7 @@
   "homepage": "https://aicharts.io",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hraness/aicharts.git"
+    "url": "https://github.com/vaportown/aicharts.git"
   },
   "type": "module",
   "packageManager": "bun@1.3.14",

@@ -53,8 +53,12 @@ async function checkFooter(page) {
     "/api",
   );
   assert.equal(
-    await footer.getByRole("link", { name: "Hraness" }).getAttribute("href"),
-    "https://hraness.com",
+    await footer.getByRole("link", { name: "GitHub", exact: true }).getAttribute("href"),
+    "https://github.com/vaportown/aicharts",
+  );
+  assert.equal(
+    await footer.getByRole("link", { name: "Vapor" }).getAttribute("href"),
+    "https://vapor.town",
   );
   assert.equal(
     await footer.getByRole("link", { name: "Your Privacy Choices" }).count(),

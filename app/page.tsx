@@ -20,13 +20,13 @@ export default function HomePage() {
               name: "aicharts",
               description:
                 "Compare the cost of reasoning effort on Argo-Bench, GameBench 2, Roboflow and IronBee, with Terminal-Bench and Epoch AI results for Anthropic, OpenAI and Google models.",
-              publisher: { "@id": "https://hraness.com/#organization" },
+              publisher: { "@id": "https://vapor.town/#organization" },
             },
             {
               "@type": "Organization",
-              "@id": "https://hraness.com/#organization",
-              name: "Hraness",
-              url: "https://hraness.com",
+              "@id": "https://vapor.town/#organization",
+              name: "Vapor",
+              url: "https://vapor.town",
             },
           ],
         }}

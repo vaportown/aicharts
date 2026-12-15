@@ -311,6 +311,12 @@ export default async function ComparePairPage({ params }: { params: Params }) {
             </a>
           </p>
         )}
+        <p className="onward">
+          Compare{" "}
+          <a href="https://vapor.town/models">coding model API rates and subscription tiers on Vapor</a>,
+          or estimate cached session costs in the{" "}
+          <a href="https://vapor.town/tools/agent-cost-calculator">agent cost calculator</a>.
+        </p>
       </section>
 
       <Questions items={copy.questions} />

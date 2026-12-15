@@ -100,6 +100,7 @@ The release pages are generated from `data/releases.json` at build time. The add
 
 ## Related tools
 
+- [Vapor Coding Models](https://vapor.town/models): coding model API rates, prompt-caching costs, and subscription tier comparisons for Claude Code, Codex, and Antigravity.
 - [Vapor Trail](https://github.com/vaportown/vapor-trail): local SQLite token and cache-tier cost ledger for Claude Code, Codex, and Antigravity sessions.
 - [AI Agent Cost Calculator](https://vapor.town/tools/agent-cost-calculator): estimate coding-agent session costs across models and plans.
 

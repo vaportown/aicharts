@@ -51,7 +51,15 @@ export default function ComparePage() {
       <ChooseModelPair models={options} pairs={current.map(pair => ({
         first: pair.first.slug, second: pair.second.slug, path: `/compare/${pair.slug}`,
       }))} />
-      <p><a href="/benchmarks/terminal-bench">See the Terminal-Bench leaderboard</a></p>
+      <p>
+        <a href="/benchmarks/terminal-bench">See the Terminal-Bench leaderboard</a>
+      </p>
+      <p className="onward">
+        Comparing models for Claude Code, Codex, or Antigravity? See{" "}
+        <a href="https://vapor.town/models">coding model API rates and subscription tiers on Vapor</a>{" "}
+        or estimate cached session costs in the{" "}
+        <a href="https://vapor.town/tools/agent-cost-calculator">agent cost calculator</a>.
+      </p>
       <section aria-labelledby="current-pairs">
         <h2 id="current-pairs">Current models</h2>
         <div className="pair-columns">

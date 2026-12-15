@@ -12,7 +12,7 @@ export function GET() {
   const lines = [
     "# aicharts",
     "",
-    "> AI model benchmarks for OpenAI, Anthropic and Google. The explorer opens on Argo-Bench reasoning effort curves. Made by Hraness (https://hraness.com).",
+    "> AI model benchmarks for OpenAI, Anthropic and Google. The explorer opens on Argo-Bench reasoning effort curves. Made by Vapor (https://vapor.town).",
     "",
     "Argo-Bench covers 210 enterprise tasks. The explorer includes 60 settings from 16 models and plots score out of 100 against mean model API cost or output tokens per task. Each dot is a tested setting and curves connect settings of the same model.",
     "",
@@ -45,6 +45,8 @@ export function GET() {
     `- [Terminal-Bench leaderboard](${SITE_URL}/benchmarks/terminal-bench): task success, reasoning effort and cost per task by benchmark version. Each row links to the original submission.`,
     "",
     `- [Best AI coding agent](${SITE_URL}/agents): ${agentDescription(harnessGroups())}`,
+    "- [Vapor coding model rates and subscriptions](https://vapor.town/models): API token prices, prompt-caching costs, and subscription tier comparisons for Claude Code, Codex, and Antigravity.",
+    "- [AI agent cost calculator](https://vapor.town/tools/agent-cost-calculator): price coding-agent sessions across prompt-cache tiers and subscription plans.",
     ...agentPairs().map(
       (p) =>
         `- [${p.first.name} vs ${p.second.name}](${SITE_URL}/agents/${p.slug}): ${agentDescription(harnessGroups([p.first.id, p.second.id]))}`,

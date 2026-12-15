@@ -401,7 +401,7 @@ export function ReleaseExplorer({
             <a href="/changelog">Changelog</a>
           </nav>
           <a
-            href="https://github.com/hraness/aicharts"
+            href="https://github.com/vaportown/aicharts"
             target="_blank"
             rel="noopener noreferrer"
             className="icon-btn"
@@ -737,8 +737,8 @@ export function ReleaseExplorer({
             </div>
           )}
         </section>
-        <nav className="data-note" aria-label="Benchmark reports">
-          <a href="/compare">AI model comparisons</a> · <a href="/benchmarks/terminal-bench">Terminal-Bench leaderboard</a> · <a href="/local">Local AI benchmarks</a>
+        <nav className="data-note" aria-label="Benchmark reports and cost tools">
+          <a href="/compare">AI model comparisons</a> · <a href="/benchmarks/terminal-bench">Terminal-Bench leaderboard</a> · <a href="/local">Local AI benchmarks</a> · <a href="https://vapor.town/models">Model pricing on Vapor</a> · <a href="https://vapor.town/tools/agent-cost-calculator">Agent cost calculator</a>
         </nav>
         <p className="data-note">
           Data from{" "}
