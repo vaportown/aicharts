@@ -56,8 +56,8 @@ export default function ComparePage() {
       </p>
       <p className="onward">
         Comparing models for Claude Code, Codex, or Antigravity? See{" "}
-        <a href="https://vapor.town/models">coding harness setup and subscription tiers on Vapor</a>{" "}
-        or estimate session spend in the{" "}
+        <a href="https://vapor.town/models">coding model API rates and subscription tiers on Vapor</a>{" "}
+        or estimate cached session costs in the{" "}
         <a href="https://vapor.town/tools/agent-cost-calculator">agent cost calculator</a>.
       </p>
       <section aria-labelledby="current-pairs">

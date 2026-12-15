@@ -3,7 +3,7 @@
   "product": "aicharts",
   "file": "preview.webp",
   "command": "bun run showcase",
-  "sourceSha": "10247866e4781fe3ae721b19740f809fe6c69b4e",
+  "sourceSha": "b1cd7bd982f701cbd6ab5d6de1e6b1ff0f3e0270",
   "pixelWidth": 480,
   "pixelHeight": 480,
   "bytes": 25990,
@@ -13,7 +13,7 @@
     "data/argo-bench.json": "811ae7c3a494bfd397684611a82c474b464f8633db17f3ec64a6cdb694b2dec7",
     "app/globals.css": "e52c63ad32fe5e7e2d81ad58e74ce970d45f127749e0c56af6cff9b50f9e349d",
     "components/pareto-chart.tsx": "1c49b8d5d027b0dca65fcd5bcada60e1866e43e6a73759102f14b23c88e45941",
-    "components/release-explorer.tsx": "3af1bf38f89fe0906cecfc87ab04794fca68ea107583d340af735b6c129874a5",
+    "components/release-explorer.tsx": "a67384c189494a446f6b9d9f0fd3c6f1de63d1e8e8c972b7baa7c83f2271f368",
     "lib/pareto.ts": "9bb964223ecfe7b952c4088299ca3f046ae478970dbd6bed5e958b3a41e62b23",
     "showcase/preview.mjs": "7a09b179017572abb0082bcf4407641f994542376ca47b8dafed0f862f5ceb62"
   },

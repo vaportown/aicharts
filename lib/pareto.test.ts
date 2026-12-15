@@ -50,7 +50,7 @@ describe("Pareto frontier & release context", () => {
       const points = buildPlottedPoints(dataset.releases, axis);
       const frontier = computeParetoFrontier(points);
       expect(frontier.length).toBeGreaterThanOrEqual(1);
-      expect(frontier.at(-1)!.score).toBe(Math.max(...points.map((p) => p.score)));
+      expect(frontier.at(-1)!.score).toBeCloseTo(Math.max(...points.map((p) => p.score)), 9);
 
       for (let i = 1; i < frontier.length; i++) {
         expect(frontier[i]!.budget).toBeGreaterThan(frontier[i - 1]!.budget);

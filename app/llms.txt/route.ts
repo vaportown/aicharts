@@ -45,7 +45,7 @@ export function GET() {
     `- [Terminal-Bench leaderboard](${SITE_URL}/benchmarks/terminal-bench): task success, reasoning effort and cost per task by benchmark version. Each row links to the original submission.`,
     "",
     `- [Best AI coding agent](${SITE_URL}/agents): ${agentDescription(harnessGroups())}`,
-    "- [Vapor coding models and harness setup](https://vapor.town/models): compare current Claude Code, Codex, and Antigravity models, subscription tiers, and CLI flags.",
+    "- [Vapor coding model rates and subscriptions](https://vapor.town/models): API token prices, prompt-caching costs, and subscription tier comparisons for Claude Code, Codex, and Antigravity.",
     "- [AI agent cost calculator](https://vapor.town/tools/agent-cost-calculator): price coding-agent sessions across prompt-cache tiers and subscription plans.",
     ...agentPairs().map(
       (p) =>
