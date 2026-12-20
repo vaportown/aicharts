@@ -10,7 +10,11 @@ import {
   type Scenario, type Setup,
 } from "@/lib/scenario";
 
-const money = (n: number) => `$${n.toFixed(2)}`;
+function money(n: number, budget: number | null) {
+  // A rounded amount must not look affordable if the unrounded mean exceeds the limit.
+  if (budget !== null && Math.abs(n - budget) < 0.01) return `$${n.toFixed(6).replace(/0{1,4}$/, "")}`;
+  return `$${n.toFixed(2)}`;
+}
 const parseDollars = (input: string) => /^(?:\d{1,6}(?:\.\d{0,4})?|\.\d{1,4})$/.test(input) ? Number(input) : null;
 
 function Plan({ row, k, label, score, check, budget }: {
@@ -22,8 +26,8 @@ function Plan({ row, k, label, score, check, budget }: {
     <div className="plan-bar" aria-hidden="true"><i style={{ width: percent(score) }} /></div>
     <span>{row.agent} · {row.effort}</span>
     {amount !== null && <div className="plan-money" data-private>
-      {money(amount)} for {k} {k === 1 ? "attempt" : "attempts"}{check ? " with checks" : ""}
-      {budget !== null && <b>{amount > budget ? "Over budget" : "Within budget"}</b>}
+      {money(amount, budget)} for {k} {k === 1 ? "attempt" : "attempts"}{check ? " with checks" : ""}
+      {budget !== null && <b>{amount - budget > 1e-8 ? "Over budget" : "Within budget"}</b>}
     </div>}
     <small>{row.priced}/{TRIALS} trial prices visible{row.priced !== TRIALS ? " · partial" : ""}</small>
   </div>;

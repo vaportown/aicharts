@@ -23,6 +23,7 @@ import {
   cheapestRun,
   harnessGroups,
   olderVersionRuns,
+  otherLeaders,
   pickRun,
   type AgentPair,
   type AgentRun,
@@ -103,7 +104,7 @@ function factRows(groups: readonly HarnessGroup[], cite: Readonly<{ tb: number; 
       label: "Best Terminal-Bench score",
       cells: tops.map((run, i) => ({
         value: pct(run.run.accuracy),
-        note: `${setting(run)} · ${cost(run)}`,
+        note: [setting(run), ...otherLeaders(groups[i]!, run).map(r => `Tied with ${setting(r)}`)].join(" · "),
         win: topWins[i],
         cite: cite.tb,
       })),
@@ -142,7 +143,7 @@ function factRows(groups: readonly HarnessGroup[], cite: Readonly<{ tb: number; 
         run
           ? { value: pct(run.run.accuracy), note: `${run.release.name} · ${cost(run)}`, win: wins[i], cite: cite.tb }
           : {
-              value: "No run",
+              value: "No reviewed run",
               note: cheapest[i] ? `Cheapest is ${cost(cheapest[i]!)}` : undefined,
             },
       ),
@@ -352,8 +353,10 @@ export function AgentComparison({
             ✓
           </span>{" "}
           marks the better value in a row. Score gaps smaller than two Terminal-Bench tasks count
-          as level. Tokens and minutes are for each agent&apos;s cheapest run within two tasks of
-          its best.
+          as level. Tokens and minutes refer to the named setup, chosen by
+          {groups.every(g => g.runs.every(r => completeCost(r.run)))
+            ? " cost within two tasks of its best score."
+            : " top score because some prices are missing."}
         </p>
         {/* Roles are explicit: the three-agent table changes its display on phones. */}
         <table role="table" className={`facts facts--${groups.length}`}>

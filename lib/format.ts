@@ -100,7 +100,7 @@ export function formatContext(tokens: number): string {
 /** One model's place on the chart, in words, for the line under the chart. */
 export function chartReadout(release: ModelRelease, axis: BudgetAxis): string {
   const run = release.terminalBench;
-  if (!run) return `${release.name} · no Terminal-Bench run yet`;
+  if (!run) return `${release.name} · no reviewed Terminal-Bench run`;
   const budget =
     axis === "cost"
       ? run.costPerTaskUsd === null

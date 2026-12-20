@@ -15,7 +15,7 @@
     "slug": "terminal-bench-41-grades-and-costs",
     "date": "2026-12-20",
     "title": "Regrades and cost coverage on Terminal-Bench 4.1",
-    "summary": "Check which grade each setup received, how many trial prices are visible, and where the original submission differs. The leaderboard includes an option to see all measured setups, including other providers and routers.",
+    "summary": "Check which grade each setup received, how many trial prices are visible, and where the original submission differs. See tied scores and browse the full board, including entries without a reviewed catalog match. Prices round once from the board total.",
     "category": "Fixed",
     "surfaces": ["Website"],
     "link": {

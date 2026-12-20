@@ -4,7 +4,7 @@ import { ProviderLogo } from "@/components/brand-icon";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { gradeSource } from "@/lib/evidence";
 import { Freshness } from "@/components/catalog/freshness";
-import { Provenance } from "@/components/catalog/run-details";
+import { OtherSetups, Provenance } from "@/components/catalog/run-details";
 import { DecisionLinks } from "@/components/catalog/decision-links";
 import { CatalogChart } from "@/components/catalog/catalog-chart";
 import { PairList } from "@/components/catalog/pair-list";
@@ -141,9 +141,9 @@ export default async function ModelPage({ params }: { params: Params }) {
         <div>
           <dt>Terminal-Bench</dt>
           <dd>
-            {run ? pct(run.accuracy) : "No run yet"}
+            {run ? pct(run.accuracy) : "No reviewed run"}
             <span>
-              {run ? `${run.agent} · ${effortName(run.effort)}` : "Not on the leaderboard"}
+              {run ? `${run.agent} · ${effortName(run.effort)}` : "Catalog coverage"}
             </span>
           </dd>
         </div>
@@ -238,9 +238,9 @@ export default async function ModelPage({ params }: { params: Params }) {
           </>
         ) : (
           <p>
-            {release.name} has no run on the official Terminal-Bench leaderboard yet, so it has no
-            cost per attempt and no place on the chart. This page adds one when a run is published.
-            <Cite n={cite.tb} />
+            The catalog has no reviewed run for {release.name}. A place on this chart requires
+            a matched agent, model, and effort.<Cite n={cite.tb} />{" "}
+            <OtherSetups release={release} />
           </p>
         )}
         {run?.costPerTaskUsd != null && (

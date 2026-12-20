@@ -55,7 +55,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("supersededOn", "string or null", "The day that newer release came out; null while the model is current."),
       field("announcementUrl", "string or null", "The lab's launch post or model page."),
       field("pricing", "object or null", "List API prices; null when LiteLLM does not list the model."),
-      field("terminalBench", "object or null", "Its run on the Terminal-Bench leaderboard; null when it has none."),
+      field("terminalBench", "object or null", "Its selected Terminal-Bench run. Null means the catalog has no reviewed match."),
       field("epoch", "array", "Its Epoch AI scores; empty when Epoch has none."),
       field("gameBench", "array", "Its DuelLab GameBench 2 results in effort order; empty when no setting has complete results."),
     ],

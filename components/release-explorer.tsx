@@ -517,7 +517,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
                         ? `No ${chartMeta?.label} result for ${selectedRelease.name}.`
                         : selectedRelease.terminalBench
                         ? "Cost unavailable. See the tokens chart for this run."
-                        : `No Terminal-Bench run yet, so ${selectedRelease.name} is not on the chart.`}
+                        : `The catalog has no reviewed Terminal-Bench run for ${selectedRelease.name}.`}
                     </span>
                   </div>
                 ) : frontierComparison.onFrontier ? (
@@ -749,7 +749,7 @@ function MeasureTable({ release }: Readonly<{ release: ModelRelease }>) {
             {run ? formatScore(run.accuracy, "%") : "—"}
           </span>
           <span role="cell" className="effort-row__cell">
-            {run ? `${run.agent} · ${effortName(run.effort)}` : "No run yet"}
+            {run ? `${run.agent} · ${effortName(run.effort)}` : "No reviewed run"}
           </span>
         </div>
         {EPOCH_BENCHMARKS.map((benchmark) => {

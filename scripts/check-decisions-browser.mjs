@@ -81,6 +81,11 @@ export async function checkDecisions(browser, url, pick) {
         await page.getByRole("link", {name:/USD \/ attempt/}).click();
         await page.waitForURL(({searchParams}) => searchParams.get("order") === "cost");
         await fits();
+        await go("/models/gpt-6-astra");
+        const alternatives = page.getByRole("link", { name: /5 GPT-6 Astra setups/ });
+        await alternatives.click();
+        await page.waitForURL(({searchParams, hash}) => searchParams.get("scope") === "all" && hash.startsWith("#entry-"));
+        assert.match(await page.locator("tr:target").innerText(), /GPT-6 Astra/);
         await go(missing);
         assert.match(await page.locator(".pair-answer").innerText(), /GPQA Diamond/);
         assert.equal(await page.locator(".retry,.decision-links").count(), 0);
@@ -137,6 +142,15 @@ export async function checkDecisions(browser, url, pick) {
           assert.match(manual, /chart\.svg/);
           const links = await page.locator(".retry a").evaluateAll(nodes=>nodes.map(a=>a.href));
           assert.doesNotMatch(JSON.stringify([page.url(), text, manual, links]), /7\.9312|95\.135/);
+          await fits();
+          await go(study + "?first=gemini-4-neon&other=claude-sonnet-5-5&mode=miss");
+          await page.locator(".cost-controls summary").click();
+          await page.getByLabel("Budget in USD").fill("5.82");
+          const neon = page.locator(".plan-money").first();
+          await neon.filter({ hasText: /Over budget/ }).waitFor();
+          assert.match(await neon.innerText(), /\$5\.82497/);
+          await page.getByLabel("Budget in USD").fill("5.83");
+          await neon.filter({ hasText: /Within budget/ }).waitFor();
           await fits();
         }
         assert.deepEqual(errors, []);

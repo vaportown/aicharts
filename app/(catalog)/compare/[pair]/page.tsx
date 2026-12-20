@@ -126,7 +126,7 @@ export default async function ComparePairPage({ params, searchParams }: { params
     const run = r.terminalBench;
     return run
       ? { value: pct(run.accuracy), note: `${run.version} · ${run.agent} · ${effortName(run.effort)}`, win, cite }
-      : { value: "No run yet", cite };
+      : { value: "No reviewed run", cite };
   };
   const costOf = (r: ModelRelease) => r.terminalBench?.costPerTaskUsd ?? null;
   const tokensOf = (r: ModelRelease) => r.terminalBench?.tokensPerTask.output ?? null;

@@ -137,11 +137,11 @@ describe("agent copy", () => {
 
   test("names the leader, and calls tops within two tasks level", () => {
     expect(agentLead([codex, claude])).toBe(
-      "Claude Code scores higher on Terminal-Bench: 58.0% with Claude Opus 9, for $12.00 per attempt. Codex peaks at 53.0%, with GPT-9 Astra for $4.00.",
+      "Claude Code scores higher among these Terminal-Bench setups at 58.0% with Claude Opus 9, for $12.00 per attempt. Codex peaks at 53.0%, with GPT-9 Astra for $4.00.",
     );
     const close = fixture([SOL, agentRelease("claude-opus-9", "Claude Opus 9", "anthropic", 50.5, 3)]);
     expect(agentLead(pairOf(close))).toBe(
-      "Claude Code and Codex are level at the top of Terminal-Bench, within two tasks of each other: 50.5% for Claude Code with Claude Opus 9 ($3.00 per attempt) and 50.0% for Codex with GPT-9 Sol ($1.20 per attempt). Claude Code's top run costs 2.5× as much per attempt as Codex's.",
+      "Claude Code and Codex are within two tasks at the top of this selection. The leading runs scored 50.5% for Claude Code with Claude Opus 9 ($3.00 per attempt) and 50.0% for Codex with GPT-9 Sol ($1.20 per attempt). Claude Code's top run costs 2.5× as much per attempt as Codex's.",
     );
   });
 
@@ -197,7 +197,7 @@ describe("agent copy", () => {
       "Each agent's cheapest run within two tasks of its best: GPT-9 Sol in Codex, 50.0% for $1.20 per attempt; Claude Opus 9 in Claude Code, 58.0% for $12.00 per attempt. The cheapest run of all is GPT-9 Luna in Codex, $0.30 per attempt for 40.0%. A run's cost is what it reported spending across its trials, divided by the trials; on a subscription plan you pay the plan instead.",
     );
     expect(questions[2]!.a).toBe(
-      "In Codex, GPT-9 Astra scores highest, 53.0% for $4.00 per attempt; GPT-9 Sol comes within two tasks of it for $1.20. In Claude Code, Claude Opus 9 scores highest, 58.0% for $12.00 per attempt.",
+      "In Codex, GPT-9 Astra leads this selection at 53.0% for $4.00 per attempt; GPT-9 Sol comes within two tasks of it for $1.20. In Claude Code, Claude Opus 9 leads this selection at 58.0% for $12.00 per attempt.",
     );
     expect(questions[4]!.a).toContain(
       "5 runs with current models are compared here.",

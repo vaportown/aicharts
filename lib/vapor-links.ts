@@ -19,3 +19,23 @@ export function vaporLinks(first: string, other: string | undefined, placement: 
     : null;
   return { rates, price };
 }
+
+type Selection = { slug: string; name: string };
+
+export function vaporActions(first: Selection, other: Selection | undefined, placement: Placement) {
+  const links = vaporLinks(first.slug, other?.slug, placement);
+  const actions = [];
+  if (links.rates && other) actions.push({
+    kind: "rates" as const, url: links.rates, first: first.slug, other: other.slug,
+    label: "Compare both rates on Vapor ↗",
+  });
+  for (const [target, vs] of [[first, other], [other, first]] as const) {
+    if (!target || !links.price) continue;
+    const url = vaporLinks(target.slug, vs?.slug, placement).price;
+    if (url) actions.push({
+      kind: "calculator" as const, url, first: target.slug, other: vs?.slug,
+      label: `Price ${target.name} with your workload ↗`,
+    });
+  }
+  return actions;
+}

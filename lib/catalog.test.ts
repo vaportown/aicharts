@@ -128,7 +128,7 @@ describe("catalog fixture", () => {
     );
     const neon = modelCopy(NEON, cat);
     expect(neon.lead).toBe(
-      "Gemini 9 Neon is Google's model released Mar 2, 2027. Neither Terminal-Bench nor Epoch AI has published results for it yet; its API price is $2/$10 per million input/output tokens. This page fills in when they do.",
+      "Gemini 9 Neon is Google's model released Mar 2, 2027. The catalog has no reviewed Terminal-Bench or Epoch AI scores for it. Its API price is $2/$10 per million input/output tokens.",
     );
     // The lead already says it has no run; the standing adds nothing.
     expect(neon.standing).toBe("");
@@ -155,7 +155,7 @@ describe("catalog fixture", () => {
       ["claude-opus-9", ["You work in Claude Code, Anthropic's own coding agent, where its Terminal-Bench run was made."]],
     ]);
     expect(pairCopy(cat.findPair("gemini-9-neon-vs-gpt-9-1-sol")!, cat).lead).toBe(
-      "Gemini 9 Neon has no Terminal-Bench result in this snapshot. Compare list prices of $2/$10 and $2/$10 per million input/output tokens, respectively. No shared coding test is available.",
+      "Gemini 9 Neon has no reviewed Terminal-Bench run in the catalog. Compare list prices of $2/$10 and $2/$10 per million input/output tokens, respectively. No shared coding test is available.",
     );
   });
 });

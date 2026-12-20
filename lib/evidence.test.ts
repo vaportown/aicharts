@@ -15,6 +15,11 @@ test("catalog answers follow the common grade, including the tie in Claude Code"
   const claude = groups.find((g) => g.harness.name === "Claude Code")!;
   expect(bestRun(claude.runs)?.release.slug).toBe("claude-opus-5-5");
   expect(agentLead(groups)).not.toContain("10.0×");
+  expect(agentLead(groups)).toMatch(/Fable 5\.2.*217\/330/);
+  for (const pair of pairs) {
+    const copy = pairCopy(pair);
+    expect(copy.choose.flatMap(c => c.reasons).join(" ")).not.toContain("matches or beats");
+  }
   const compared = pairs.filter(({ first, second }) =>
     first.terminalBench && second.terminalBench && first.terminalBench.version === second.terminalBench.version);
   expect(compared.length).toBeGreaterThanOrEqual(163);
@@ -74,4 +79,40 @@ test("unreviewed and partially documented totals cannot support cost advice", ()
   expect(completeCost({ ...sample, costStatus: undefined })).toBe(false);
   const pair = catalog.findPair("gpt-6-3-astra-vs-gemini-4-carbon")!;
   expect(pairCopy(pair).questions[1]!.a).toContain("incomplete prices");
+});
+
+test("prices round once and match the reviewed board on every surface", () => {
+  for (const { terminalBench: run } of catalog.releases) {
+    if (run?.costPerTaskUsd != null) {
+      expect(run.costPerTaskUsd).toBe(run.reportedCostUsd! / run.trials);
+    }
+  }
+});
+
+test("a missing selection does not mean the publisher has no attempts or API rates", async () => {
+  const { board } = await import("./board");
+  const { modelCopy } = await import("./copy");
+  const astra = catalog.find("gpt-6-astra")!;
+  expect(board.entries.filter(e => e.model === astra.name)).toHaveLength(5);
+  expect(astra.terminalBench).toBeNull();
+  expect(modelCopy(astra).lead).toContain("reviewed");
+  const gemma = catalog.find("gemma-4-31b-it-qat")!;
+  expect(modelCopy(gemma).description).not.toContain("with Google API prices");
+  const { GET } = await import("../app/llms.txt/route");
+  const response = await GET().text();
+  for (const m of [gemma, catalog.find("gemini-3-5-flash-lite")!]) {
+    const line = response.split("\n").find(s => s.startsWith(`- [${m.name}]`))!;
+    expect(line).toContain("GPQA Diamond");
+  }
+});
+
+test("a partial upstream download cannot silently drop tested settings", () => {
+  const ds = catalog.dataset;
+  for (const field of ["epoch", "gameBench"] as const) {
+    const dropped = ds.releases.map(row => {
+      const entries = row[field];
+      return entries && entries.length > 1 ? { ...row, [field]: entries.slice(1) } : row;
+    });
+    expect(() => validatePublication({ ...ds, releases: dropped }, ds)).toThrow("Partial refresh");
+  }
 });

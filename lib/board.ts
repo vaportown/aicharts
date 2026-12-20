@@ -86,7 +86,7 @@ export function reviewedRun(release: ModelRelease): TerminalBenchRun | null {
     successes: entry.successes,
     ci95: entry.ci95,
     minutesPerTask: Math.round(match.seconds / 6) / 10,
-    costPerTaskUsd: entry.totalUsd === null || costStatus === "conflict" ? null : Math.round(entry.totalUsd / TRIALS * 10000) / 10000,
+    costPerTaskUsd: entry.totalUsd === null || costStatus === "conflict" ? null : entry.totalUsd / TRIALS,
     sourceUrl: submissionUrl(match.file),
     gradeUrl: gradeUrl(entry.id),
     reviewedOn: board.date,

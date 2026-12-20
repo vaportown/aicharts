@@ -240,6 +240,17 @@ function limits(groups: readonly HarnessGroup[]) {
 const MIXED = "These runs use different grades or trial counts. Compare individual results within a single grade.";
 const PARTIAL = "Some individual prices are missing. The board means describe these runs and cannot establish savings.";
 
+export function otherLeaders(group: HarnessGroup, top: AgentRun) {
+  return group.runs.filter(r => r.key !== top.key && r.run.version === top.run.version &&
+    r.run.trials === top.run.trials && r.run.successes === top.run.successes &&
+    scoreOf(r) === scoreOf(top));
+}
+
+function tieNote(group: HarnessGroup, top: AgentRun) {
+  const tied = otherLeaders(group, top);
+  return tied.length ? `${listNames([top, ...tied].map(r => r.release.name))} tied in ${group.harness.name} with ${top.run.successes}/${top.run.trials} passes each.` : "";
+}
+
 export function agentLead(groups: readonly HarnessGroup[]): string {
   const { mixed, partial } = limits(groups);
   if (mixed) return MIXED;
@@ -254,12 +265,12 @@ export function agentLead(groups: readonly HarnessGroup[]): string {
   let text: string;
   if (level.length === 1) {
     const { group, top } = level[0]!;
-    text = `${group.harness.name} scores ${word} on Terminal-Bench: ${score(top)} with ${top.release.name}, for ${usd(top)} per attempt.`;
+    text = `${group.harness.name} scores ${word} among these Terminal-Bench setups at ${score(top)} with ${top.release.name}, for ${usd(top)} per attempt.`;
   } else {
     const parts = level.map(
       (t) => `${score(t.top)} for ${t.group.harness.name} with ${t.top.release.name} (${usd(t.top)} per attempt)`,
     );
-    text = `${listNames(level.map((t) => t.group.harness.name))} are level at the top of Terminal-Bench, within two tasks of each other: ${listNames(parts)}.`;
+    text = `${listNames(level.map((t) => t.group.harness.name))} are within two tasks at the top of this selection. The leading runs scored ${listNames(parts)}.`;
     const priced = level.filter((t) => completeCost(t.top.run));
     const byCost = [...priced].sort((x, y) => costOf(x.top) - costOf(y.top));
     if (byCost.length >= 2) {
@@ -271,6 +282,10 @@ export function agentLead(groups: readonly HarnessGroup[]): string {
   }
   for (const { group, top } of behind) {
     text += ` ${group.harness.name} peaks at ${score(top)}, with ${top.release.name} for ${usd(top)}.`;
+  }
+  for (const { group, top } of tops) {
+    const note = tieNote(group, top);
+    if (note) text += " " + note;
   }
   if (partial) text += ` ${PARTIAL}`;
   return text;
@@ -427,8 +442,11 @@ export function bestEpochRun(
 
 function modelAdvice(group: HarnessGroup): string {
   const top = bestRun(group.runs);
+  const tie = tieNote(group, top);
+  if (tie) return tie;
+  if (!completeCost(top.run)) return `${top.release.name} led the selected ${group.harness.name} runs at ${score(top)}. The board mean uses a partially documented total.`;
   const near = group.runs.every((r) => completeCost(r.run)) ? pickRun(group.runs) : null;
-  let text = `In ${group.harness.name}, ${top.release.name} scores highest, ${score(top)} for ${usd(top)} per attempt`;
+  let text = `In ${group.harness.name}, ${top.release.name} leads this selection at ${score(top)} for ${usd(top)} per attempt`;
   if (near && near.key !== top.key) {
     text += `; ${near.release.name} comes within two tasks of it for ${usd(near)}`;
   }

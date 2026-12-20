@@ -17,7 +17,7 @@ function preview(release: ModelRelease, shared: ReturnType<typeof commonScore>, 
   return {
     name: release.name,
     value: run?.accuracy ?? null,
-    note: run ? `${run.agent} · ${effortName(run.effort)} · ${run.successes}/${run.trials}` : "No Terminal-Bench run",
+    note: run ? `${run.agent} · ${effortName(run.effort)} · ${run.successes}/${run.trials}` : "No reviewed Terminal-Bench run",
   };
 }
 

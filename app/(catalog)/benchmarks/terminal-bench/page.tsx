@@ -80,7 +80,7 @@ export default async function TerminalBenchPage({ searchParams }: {
       <table className="board-table">
         <thead><tr>{heading("name", "Model")}{heading("score", "Passed")}{heading("cost", "USD / attempt")}</tr></thead>
         <tbody>{listed.map(({ entry, model, name, cost, record, costState }) =>
-          <tr key={entry.id}>
+          <tr key={entry.id} id={`entry-${entry.id}`}>
             <th scope="row">
               <a href={model ? `/models/${model.slug}` : gradeUrl(entry.id)}>{name}</a>
               {entry.router && " (router)"}

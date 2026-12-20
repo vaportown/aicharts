@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T16:00:57Z",
-  "checkedAt": "2026-12-20T16:00:57Z",
+  "updatedAt": "2026-12-20T16:33:35Z",
+  "checkedAt": "2026-12-20T16:33:35Z",
   "snapshotDate": "2026-12-20",
   "sources": [
     {
@@ -67,7 +67,7 @@
         "ci95": 3.39,
         "trials": 330,
         "successes": 200,
-        "costPerTaskUsd": 2.2485,
+        "costPerTaskUsd": 2.2485454545454546,
         "tokensPerTask": {
           "total": 7332763,
           "output": 128633
@@ -112,7 +112,7 @@
         "ci95": 2.1,
         "trials": 330,
         "successes": 225,
-        "costPerTaskUsd": 5.0092,
+        "costPerTaskUsd": 5.009151515151515,
         "tokensPerTask": {
           "total": 4465250,
           "output": 49516
@@ -191,7 +191,7 @@
         "ci95": 2.85,
         "trials": 330,
         "successes": 202,
-        "costPerTaskUsd": 5.825,
+        "costPerTaskUsd": 5.824969696969697,
         "tokensPerTask": {
           "total": 9669451,
           "output": 173583
@@ -277,7 +277,7 @@
         "ci95": 2.3,
         "trials": 330,
         "successes": 205,
-        "costPerTaskUsd": 4.2701,
+        "costPerTaskUsd": 4.270121212121213,
         "tokensPerTask": {
           "total": 3379571,
           "output": 49894
@@ -363,7 +363,7 @@
         "ci95": 2.75,
         "trials": 330,
         "successes": 203,
-        "costPerTaskUsd": 1.0581,
+        "costPerTaskUsd": 1.0580606060606061,
         "tokensPerTask": {
           "total": 3288638,
           "output": 48561
@@ -449,7 +449,7 @@
         "ci95": 2.97,
         "trials": 330,
         "successes": 186,
-        "costPerTaskUsd": 2.3765,
+        "costPerTaskUsd": 2.3764848484848486,
         "tokensPerTask": {
           "total": 10869576,
           "output": 119482
@@ -522,7 +522,7 @@
         "ci95": 2.85,
         "trials": 330,
         "successes": 217,
-        "costPerTaskUsd": 49.9781,
+        "costPerTaskUsd": 49.9780606060606,
         "tokensPerTask": {
           "total": 47655770,
           "output": 491352
@@ -608,7 +608,7 @@
         "ci95": 3.23,
         "trials": 330,
         "successes": 213,
-        "costPerTaskUsd": 4.1159,
+        "costPerTaskUsd": 4.115909090909091,
         "tokensPerTask": {
           "total": 11458164,
           "output": 166082
@@ -681,7 +681,7 @@
         "ci95": 3.09,
         "trials": 330,
         "successes": 176,
-        "costPerTaskUsd": 2.6498,
+        "costPerTaskUsd": 2.649818181818182,
         "tokensPerTask": {
           "total": 25702420,
           "output": 100138
@@ -767,7 +767,7 @@
         "ci95": 3.61,
         "trials": 330,
         "successes": 132,
-        "costPerTaskUsd": 2.8863,
+        "costPerTaskUsd": 2.8862727272727273,
         "tokensPerTask": {
           "total": 36595608,
           "output": 386483
@@ -853,7 +853,7 @@
         "ci95": 2.85,
         "trials": 330,
         "successes": 183,
-        "costPerTaskUsd": 3.3605,
+        "costPerTaskUsd": 3.3605454545454547,
         "tokensPerTask": {
           "total": 8423350,
           "output": 162988
@@ -939,7 +939,7 @@
         "ci95": 2.97,
         "trials": 330,
         "successes": 201,
-        "costPerTaskUsd": 1.9219,
+        "costPerTaskUsd": 1.921939393939394,
         "tokensPerTask": {
           "total": 4424050,
           "output": 94892
@@ -1025,7 +1025,7 @@
         "ci95": 3,
         "trials": 330,
         "successes": 211,
-        "costPerTaskUsd": 22.2232,
+        "costPerTaskUsd": 22.223151515151518,
         "tokensPerTask": {
           "total": 58827416,
           "output": 565388
@@ -1111,7 +1111,7 @@
         "ci95": 3.11,
         "trials": 330,
         "successes": 217,
-        "costPerTaskUsd": 14.2989,
+        "costPerTaskUsd": 14.298939393939392,
         "tokensPerTask": {
           "total": 24345704,
           "output": 269135
@@ -1204,7 +1204,7 @@
         "ci95": 3.23,
         "trials": 330,
         "successes": 166,
-        "costPerTaskUsd": 4.3979,
+        "costPerTaskUsd": 4.397939393939394,
         "tokensPerTask": {
           "total": 15084667,
           "output": 92642
@@ -1290,7 +1290,7 @@
         "ci95": 2.66,
         "trials": 330,
         "successes": 50,
-        "costPerTaskUsd": 0.2186,
+        "costPerTaskUsd": 0.2186060606060606,
         "tokensPerTask": {
           "total": 11845833,
           "output": 137851
@@ -1443,7 +1443,7 @@
         "ci95": 3.36,
         "trials": 330,
         "successes": 60,
-        "costPerTaskUsd": 5.5417,
+        "costPerTaskUsd": 5.541727272727273,
         "tokensPerTask": {
           "total": 52090089,
           "output": 206232
@@ -1529,7 +1529,7 @@
         "ci95": 3.83,
         "trials": 330,
         "successes": 189,
-        "costPerTaskUsd": 18.9197,
+        "costPerTaskUsd": 18.919696969696968,
         "tokensPerTask": {
           "total": 8321884,
           "output": 191277
@@ -1615,7 +1615,7 @@
         "ci95": 2.52,
         "trials": 330,
         "successes": 41,
-        "costPerTaskUsd": 3.8238,
+        "costPerTaskUsd": 3.8238484848484844,
         "tokensPerTask": {
           "total": 33749060,
           "output": 157982
@@ -1866,7 +1866,7 @@
         "ci95": 3,
         "trials": 330,
         "successes": 40,
-        "costPerTaskUsd": 29.1026,
+        "costPerTaskUsd": 29.102606060606064,
         "tokensPerTask": {
           "total": 65339942,
           "output": 353330
@@ -2066,7 +2066,7 @@
         "ci95": 3.25,
         "trials": 330,
         "successes": 71,
-        "costPerTaskUsd": 5.2531,
+        "costPerTaskUsd": 5.2530909090909095,
         "tokensPerTask": {
           "total": 17223654,
           "output": 100681
@@ -2166,7 +2166,7 @@
         "ci95": 2.91,
         "trials": 330,
         "successes": 58,
-        "costPerTaskUsd": 1.0505,
+        "costPerTaskUsd": 1.0505151515151516,
         "tokensPerTask": {
           "total": 35022617,
           "output": 185705
@@ -2280,7 +2280,7 @@
         "ci95": 3.83,
         "trials": 330,
         "successes": 148,
-        "costPerTaskUsd": 22.0152,
+        "costPerTaskUsd": 22.01518181818182,
         "tokensPerTask": {
           "total": 11470365,
           "output": 177636

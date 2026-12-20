@@ -809,8 +809,10 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
   // Losing a source needs review. A successful HTTP response can be partial.
   for (const before of previous?.releases ?? []) {
     const next = live.get(before.slug);
-    if (!next || (before.pricing && !next.pricing) || (before.epoch.length && !next.epoch.length) ||
-        (before.gameBench?.length && !next.gameBench?.length)) {
+    if (!next || (before.pricing && !next.pricing) ||
+        before.epoch.some(old => !next.epoch.some(row =>
+          row.benchmark === old.benchmark && row.effort === old.effort)) ||
+        before.gameBench?.some(old => !next.gameBench?.some(row => row.effort === old.effort))) {
       throw new Error(`Partial refresh for ${before.slug}. Review the source change.`);
     }
   }

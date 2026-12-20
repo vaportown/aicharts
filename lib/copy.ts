@@ -184,13 +184,13 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
     lead = `${intro} On Terminal-Bench ${run.version} it passed ${run.successes}/${run.trials} trials (${pct(run.accuracy)}) in ${agentLabel(run)} ${effortPhrase(run.effort)}, ${costPhrase(run)}.${epoch ? ` ${epoch}` : ""}`;
     description = `${name} on Terminal-Bench ${run.version} with ${run.agent} passed ${run.successes}/${run.trials} trials${run.costPerTaskUsd !== null ? ` at a reported ${formatUsd(run.costPerTaskUsd)} per attempt` : ""}. See scores, sources, and prices.`;
   } else if (epoch) {
-    lead = `${intro} It has no run on the Terminal-Bench leaderboard yet. ${epoch}`;
+    lead = `${intro} The catalog has no reviewed Terminal-Bench run for it. ${epoch}`;
     const top = bestScores(release)[0]!;
-    description = `${name}: ${pct(top.score)} on ${EPOCH_LABEL[top.benchmark]} from Epoch AI, with ${lab(release)} API prices and rival models compared.`;
+    description = `${name}: ${pct(top.score)} on ${EPOCH_LABEL[top.benchmark]} from Epoch AI. Compare ${release.pricing ? "API prices and scores" : "benchmark scores"} with other models.`;
   } else {
     const price = priceText(release);
-    lead = `${intro} Neither Terminal-Bench nor Epoch AI has published results for it yet${price ? `; its API price is ${price} per million input/output tokens` : ""}. This page fills in when they do.`;
-    description = `${name}, released ${formatFullDate(release.releaseDate)}: ${lab(release)} API prices now, Terminal-Bench and Epoch AI results when they are published.`;
+    lead = `${intro} The catalog has no reviewed Terminal-Bench or Epoch AI scores for it.${price ? ` Its API price is ${price} per million input/output tokens.` : ""}`;
+    description = lead;
   }
 
   const questions: QA[] = [];
@@ -210,7 +210,7 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
   } else if (release.pricing) {
     questions.push({
       q: `How much does ${name} cost?`,
-      a: `${apiPriceSentence(release)} There is no Terminal-Bench run yet to give a cost per attempt.`,
+      a: `${apiPriceSentence(release)} A cost per attempt needs a reviewed Terminal-Bench run.`,
     });
   }
   if (release.epoch.length > 0) {
@@ -286,7 +286,7 @@ function chooseReasons(x: ModelRelease, y: ModelRelease, cat: Catalog): string[]
     }
   } else if (rx && !ry) {
     reasons.push(
-      `You want a measured coding agent result: ${pct(rx.accuracy)} of Terminal-Bench in ${rx.agent}, where ${y.name} has no run yet.`,
+      `You want a measured coding agent result: ${pct(rx.accuracy)} of Terminal-Bench in ${rx.agent}, with no reviewed catalog run for ${y.name}.`,
     );
   }
   for (const meta of EPOCH_BENCHMARKS) {
@@ -321,7 +321,7 @@ function chooseReasons(x: ModelRelease, y: ModelRelease, cat: Catalog): string[]
     reasons.push(`You have a setup pinned to it, though ${supersededText(x, cat)}`);
   }
   if (reasons.length === 0) {
-    reasons.push(`Few reasons in this data: ${y.name} matches or beats it on every measure both have.`);
+    reasons.push("The shared results give no strong reason to prefer this model. Try both on a task you can verify.");
   }
   return reasons;
 }
@@ -392,8 +392,8 @@ function pairLead(a: ModelRelease, b: ModelRelease): string {
     return `On Terminal-Bench ${ra.version}, ${a.name} passed ${ra.successes}/${ra.trials} (${ra.accuracy.toFixed(2)}%) in ${ra.agent} ${effortPhrase(ra.effort)}. ${b.name} passed ${rb.successes}/${rb.trials} (${rb.accuracy.toFixed(2)}%) in ${rb.agent} ${effortPhrase(rb.effort)}. ${detail}`;
   }
   const shared = commonScore(a, b);
-  const noRun = ra || rb ? `${ra ? b.name : a.name} has no Terminal-Bench result in this snapshot.`
-    : "Neither model has a Terminal-Bench result in this snapshot.";
+  const noRun = ra || rb ? `${ra ? b.name : a.name} has no reviewed Terminal-Bench run in the catalog.`
+    : "Neither model has a reviewed Terminal-Bench run in the catalog.";
   if (shared) {
     return `${noRun} On Epoch AI’s ${shared.meta.label}, ${a.name} scored ${pct(shared.x.score)} and ${b.name} scored ${pct(shared.y.score)} at their best published settings. This tests models outside a coding agent.`;
   }

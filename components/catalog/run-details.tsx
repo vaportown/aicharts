@@ -1,3 +1,4 @@
+import { board } from "@/lib/board";
 import { gradeNote, gradeSource, priceNote } from "@/lib/evidence";
 import { formatTokens, formatUsd } from "@/lib/format";
 import { effortName } from "@/lib/measures";
@@ -9,6 +10,16 @@ export function Provenance({ run }: { run: TerminalBenchRun }) {
     <a href={gradeSource(run)}>Official score and trials ↗</a>{" · "}
     <a href={run.sourceUrl}>Submission ↗</a>
   </div>;
+}
+
+// Match labels only for navigation. A label alone cannot establish comparable trials.
+export function OtherSetups({ release }: { release: ModelRelease }) {
+  const rows = board.entries.filter(entry => !entry.router && entry.model === release.name);
+  const first = rows[0];
+  if (!first) return null;
+  return <a href={`/benchmarks/terminal-bench?scope=all#entry-${first.id}`}>
+    See {rows.length} {release.name} {rows.length === 1 ? "setup" : "setups"} on the full board
+  </a>;
 }
 
 export function RunDetails({ release }: { release: ModelRelease }) {
@@ -31,8 +42,9 @@ export function RunDetails({ release }: { release: ModelRelease }) {
         <Provenance run={run} />
       </details>
     </> : <>
-      <strong>No Terminal-Bench run</strong>
+      <strong>No reviewed Terminal-Bench run</strong>
       <p>Retry comparison unavailable.</p>
+      <OtherSetups release={release} />
     </>}
   </div>;
 }

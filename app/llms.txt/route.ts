@@ -40,8 +40,10 @@ export function GET() {
           `${pct(run.accuracy)} (${run.successes}/${run.trials}) on Terminal-Bench ${run.version} in ${agentLabel(run)}${run.costPerTaskUsd !== null ? ` at ${formatUsd(run.costPerTaskUsd)} per attempt (board mean, ${run.pricedTrials}/${run.trials} prices visible)` : ", no verified cost"}`,
         );
       }
+      const gpqa = bestEpoch(r, "gpqaDiamond");
+      if (!run && gpqa) parts.push(`${pct(gpqa.score)} on GPQA Diamond (Epoch AI)`);
       if (mirror) parts.push(`${pct(mirror.score)} on MirrorCode (Epoch AI)`);
-      return `- [${r.name}](${model(r.slug)}): ${parts.length > 0 ? parts.join("; ") : "no results published yet"}.`;
+      return `- [${r.name}](${model(r.slug)}): ${parts.length > 0 ? parts.join("; ") : "no reviewed Terminal-Bench, MirrorCode, or GPQA result here"}.`;
     }),
     "",
     "## Comparisons",
