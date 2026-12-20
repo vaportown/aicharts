@@ -18,6 +18,7 @@ const carbon = find(example.other);
 const hydrogen = find("gemini-4-hydrogen");
 const luna = find("gpt-6-luna");
 const sol = find("gpt-6-2-sol");
+const disputed = expanded.find((s) => s.slug === "gpt-5-6-sol")!;
 const sample = afterMiss(astra, carbon)!;
 const contrast = afterMiss(hydrogen, luna)!;
 const counts = overlap(astra, carbon);
@@ -89,11 +90,11 @@ export default async function Study({ searchParams }: StudyProps) {
     </section>
     <section id="sample">
       <h2>How much does the sample matter?</h2>
-      <p>We added {expanded.length - study.length} setups on the same tasks, including older releases and runs without a usable price.
+      <p>We added {expanded.length - study.length} setups on the same tasks, including older releases. We compared pass rates regardless of price.
         Switching to the lower scorer led in <strong>{additional.positive} of {additional.unequal}</strong> pairs among the additions and <strong>{mixed.positive} of {mixed.unequal}</strong> pairs with one setup from each group.</p>
       <p>Across all {expanded.length} setups, we excluded the same tie in overall scores. On the higher scorer’s misses,
         switching led in {all.positive} pairs, repeating led in {all.unequal - all.positive - all.tied}, and the rates tied in {all.tied}.
-        Switching stayed ahead in {all.both} pairs under both checks.</p>
+        In {all.both} pairs, switching stayed ahead both when we omitted each task in turn and when we excluded errors and timeouts.</p>
       <table className="sample-gaps">
         <caption>Pairs where switching led, by gap in overall pass rates</caption>
         <thead><tr><th scope="col">Gap in percentage points</th><th scope="col">Switch ahead</th><th scope="col">Ahead in both checks</th></tr></thead>
@@ -111,7 +112,9 @@ export default async function Study({ searchParams }: StudyProps) {
         <p>Of {board.entries.length} entries on the 4.1 board, we matched {Object.keys(board.matches).length} to aicharts releases.
           We required pass and error counts on every task and a pass total matching the grade.
           Claude Fable 5.1 lacked per-task error counts in our snapshot. For Claude Opus 5, the trial table showed 174 passes and the grade showed 172.
-          That left {expanded.length * TRIALS} trials from {expanded.length} setups. Prices played no part in this check.</p>
+          That left {expanded.length * TRIALS} trials from {expanded.length} setups.</p>
+        <p>For <a href={disputed.source}>{disputed.name}</a>, the published total disagrees with the sum of all {TRIALS} trial prices.
+          We withhold its cost. Where only some prices are visible, we label the board mean as an estimate with partial coverage.</p>
         <p>In the CSV, <code>original</code> and <code>additional</code> mean both setups came from that group. A <code>mixed</code> pair has one of each.
           The score gap is the difference in total passes divided by {TRIALS}. Divide repeat and switch passes by their respective pairings to get the rates after a miss.
           The last two columns test each task omission and error removal separately.</p>
