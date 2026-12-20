@@ -7,7 +7,7 @@ export const guide = {
   slug: "introducing-aicharts",
   href: "/blog/introducing-aicharts",
   summary:
-    "See what a higher coding score costs. Compare the Terminal-Bench score, cost per task and output tokens behind each AI model release.",
+    "See what a higher coding score costs. Compare the Terminal-Bench score, cost per attempt, and output tokens behind each AI model release.",
   published: "2026-11-19",
   evergreen: true,
 };
@@ -16,6 +16,7 @@ export function pageMetadata(
   description: string,
   path: string,
   article = false,
+  image = "/share/poster.jpg",
 ): Metadata {
   return {
     title,
@@ -27,12 +28,12 @@ export function pageMetadata(
       description,
       url: path,
       siteName: "aicharts",
-      images: [{ url: "/share/poster.jpg", width: 1200, height: 630, alt: "The aicharts benchmark explorer showing model scores and cost." }],
-      ...(!article && { videos: [{ url: "/share/preview.mp4", secureUrl: "/share/preview.mp4", width: 1200, height: 630, type: "video/mp4" }] }),
+      images: [{ url: image, width: 1200, height: 630, alt: image.startsWith("/api/share/") ? title : "The aicharts benchmark explorer showing model scores and cost." }],
+      ...(!article && !image.startsWith("/api/share/") && { videos: [{ url: "/share/preview.mp4", secureUrl: "/share/preview.mp4", width: 1200, height: 630, type: "video/mp4" }] }),
 
       ...(article && { publishedTime: guide.published }),
     },
-    twitter: { card: "summary_large_image", title, description, images: ["/share/poster.jpg"] },
+    twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }
 export function dateLabel(date: string) {

@@ -26,7 +26,7 @@ export function GuideChart({
       <div className="guide-chart" data-pj-visual>
         <div className="chart-controls">
           <CompactPicker label="Model" disabled={!interactive} value={slug} options={plotted.map(r => ({value:r.slug,label:r.name,group:r.provider}))} onChange={selectRelease} />
-          <CompactPicker label="Budget" disabled={!interactive} value={axis} options={[{value:"cost",label:"Cost per task"},{value:"tokens",label:"Output tokens"}]} onChange={v => setAxis(v === "tokens" ? "tokens" : "cost")} />
+          <CompactPicker label="Budget" disabled={!interactive} value={axis} options={[{value:"cost",label:"Cost per attempt"},{value:"tokens",label:"Output tokens"}]} onChange={v => setAxis(v === "tokens" ? "tokens" : "cost")} />
         </div>
         <ParetoChart
           releases={releases}

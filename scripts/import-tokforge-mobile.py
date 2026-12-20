@@ -54,6 +54,6 @@ runs.sort(key=lambda r: (r["device"].casefold(), r["model"].casefold(), r["confi
 assert runs
 suite = dict(id="tokforge-mobile", task="Language", title="Community phone reply speeds",
              source="https://tokforge.ai/leaderboard/", metrics=["generation", "prompt", "firstToken", "memoryMB"],
-             description="Signed TokForge app submissions. The board retains the best submitted score by chip, model, backend and quantization. A configuration can report its best pass or its median. Prompt rates, first-token delays and app-reported peak memory appear where available. Device RAM capacity is separate. Hardware conditions and app versions vary across submissions.",
+             description="Signed TokForge app submissions. The board retains the best submitted score by chip, model, backend and quantization. A configuration can report its best pass or its median. Prompt rates, first-token delays and app-reported peak memory appear where available. The scope of that peak is unknown. It cannot establish how much RAM the model needs. Hardware conditions and app versions vary across submissions.",
              runs=runs)
 Path("data/local-hardware-tokforge.json").write_text(json.dumps({"suites": [suite]}, ensure_ascii=False, indent=2) + "\n")

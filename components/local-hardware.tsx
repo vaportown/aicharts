@@ -11,7 +11,7 @@ import { protocolKey } from "@/lib/hardware-protocol";
 import { deviceBenchmarks } from "@/lib/local-hardware-data";
 import "./local-hardware.css";
 
-import { measuredMemory, metrics, tasks, speedKeys, number, sortNames, type Run, type Suite } from "@/lib/local-hardware-format";
+import { measuredMemory, tokforgeMemoryNote, metrics, tasks, speedKeys, number, sortNames, type Run, type Suite } from "@/lib/local-hardware-format";
 const suites: Suite[] = deviceBenchmarks.suites;
 const workloadNames = [...new Set(suites.map(suite => suite.task ?? tasks[suite.id]!))];
 // Keep the source order within each suite. The overview picks the first shared protocol
@@ -347,10 +347,10 @@ export function LocalHardware() {
   if (Number(budget) > 0 && Number.isFinite(Number(budget))) share.set("memory", budget);
   const peerMax = peers.reduce((highest,r) => Math.max(highest,r.values[key]!),0);
   const selectedIndex = peers.findIndex(r => r.device === device && r.platform === platform);
-  const selectedMemory = compare && measuredMemory(compare, active?.suite.id);
+  const selectedMemory = compare && active && measuredMemory(compare, active.suite.id);
   const selectedDisk = compare && storage(compare);
   const capacity = rows.find(r => r.capacity)?.capacity;
-  const hasMemory = rows.some(r => measuredMemory(r) !== null);
+  const hasMemory = active && rows.some(r => measuredMemory(r, active.suite.id) !== null);
   const hasStorage = rows.some(r => storage(r) !== null);
   const hasBudget = budget.trim() !== "" && Number.isFinite(Number(budget)) && Number(budget) > 0;
   const memoryBars = [
@@ -489,12 +489,14 @@ export function LocalHardware() {
           </div>
           {rows.length > 8 && <button className="hardware-more" type="button" onClick={() => setExpanded(!expanded)}>{expanded ? "Show first 8" : "Show all " + rows.length + " configurations"}</button>}
           {hasMemory ? <p className="hardware-fine">The budget compares your available memory to the reported run. Other apps and longer inputs can change what fits.</p>
-            : <p className="hardware-fine">{rows.some(r => r.values.inferencePeakHighMB !== undefined) ? "Memory ranges estimate the incremental allocation during inference. Inspect the memory measurements for both endpoints." : "Runtime memory use is unreported for these runs."}{hasStorage && " Loading weights also requires working memory."}</p>}
+            : <p className="hardware-fine">{active.suite.id === "tokforge-mobile" ? tokforgeMemoryNote : rows.some(r => r.values.inferencePeakHighMB !== undefined) ? "Memory ranges estimate the incremental allocation during inference. Inspect the memory measurements for both endpoints." : "Runtime memory use is unreported for these runs."}{hasStorage && " Loading weights also requires working memory."}</p>}
           <details className="hardware-peers" open={inspectOpen} onToggle={e => setInspectOpen(e.currentTarget.open)}>
             <summary>Inspect a configuration</summary>
             {compare && rows.length > 1 ? <CompactPicker label="Model and configuration" value={runName(compare)}
               options={rows.map(r => ({ value: runName(r), label: runName(r), group: r.model, description: formatted(r) }))}
               onChange={value => {setSelectedRun(value);setAllDevices(false);}} /> : compare && <p>{runName(compare)}</p>}
+            {active.suite.id === "tokforge-mobile" && compare?.values.memoryMB !== undefined &&
+              <p className="hardware-fine">Source field <code>peak_mem_mb</code> · {number.format(compare.values.memoryMB)} MB. Excluded from memory budgets.</p>}
             {compare?.protocol && <p className="hardware-fine">{compare.protocol}</p>}
             {compare?.note && <p className="hardware-fine">{compare.note}</p>}
             {memoryBars.length > 0 && <div className="hardware-memory-profile">

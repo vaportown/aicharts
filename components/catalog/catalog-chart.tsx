@@ -8,7 +8,7 @@ import type { BudgetAxis, ModelRelease } from "@/lib/types";
 
 /**
  * The model chart for static pages: Terminal-Bench score against cost or
- * output tokens per task, one dot per model. Choosing another dot opens that
+ * output tokens per attempt, one dot per model. Choosing another dot opens that
  * model's page. Without JavaScript the cost chart still renders and the
  * control hides.
  */
@@ -30,12 +30,12 @@ export function CatalogChart({
   useEffect(() => setInteractive(true), []);
   const selected = releases.find((r) => r.slug === selectedSlug)!;
   const compare = compareSlug ? releases.find((r) => r.slug === compareSlug) : undefined;
-  const [axis, setAxis] = useState<BudgetAxis>("cost");
+  const [axis, setAxis] = useState<BudgetAxis>(selected.terminalBench?.costPerTaskUsd == null || compare?.terminalBench?.costPerTaskUsd === null ? "tokens" : "cost");
 
   return (
     <figure className="catalog-chart">
       <div className="chart-controls">
-        <CompactPicker label="Budget" disabled={!interactive} value={axis} options={[{value:"cost",label:"Cost per task"},{value:"tokens",label:"Output tokens"}]} onChange={v => setAxis(v === "tokens" ? "tokens" : "cost")} />
+        <CompactPicker label="Budget" disabled={!interactive} value={axis} options={[{value:"cost",label:"Cost per attempt"},{value:"tokens",label:"Output tokens"}]} onChange={v => setAxis(v === "tokens" ? "tokens" : "cost")} />
       </div>
       {compare && (
         <p className="chart-legend">

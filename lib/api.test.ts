@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import rawDataset from "../data/releases.json";
 import { API_OBJECTS, type ApiObject } from "./api";
+import { manifest } from "./manifest";
 import type { ReleaseDataset } from "./types";
 
 const dataset = rawDataset as unknown as ReleaseDataset;
@@ -43,4 +44,12 @@ describe("API reference", () => {
     expect(new Set(API_OBJECTS.map((o) => o.id)).size).toBe(API_OBJECTS.length);
     expect(API_OBJECTS.map((o) => o.id).sort()).toEqual(cases.map(([id]) => id).sort());
   });
+});
+
+test("manifest identifies public snapshots and cost basis without collecting task data", () => {
+  expect(manifest.explorerSnapshots.map(({ id, models, settings, unit }) => [id, models, settings, unit])).toEqual([
+    ["argo-bench",16,60,"task"], ["roboflow",26,52,"sample"], ["ironbee",9,27,"PR"],
+  ]);
+  expect(manifest.terminalBench.unit).toBe("attempt");
+  expect(manifest.releaseCatalog.checkedAt).toBe(dataset.checkedAt);
 });

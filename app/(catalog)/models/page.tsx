@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { ProviderLogo } from "@/components/brand-icon";
+import { Freshness } from "@/components/catalog/freshness";
+import { studyPath } from "@/lib/scenario";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { FrontierStar } from "@/components/frontier-stars";
 import { pageMetadata } from "@/journal/content";
@@ -8,8 +10,8 @@ import { formatFullDate, formatPrice, formatScore, formatUsd } from "@/lib/forma
 import { PROVIDERS, type ModelRelease } from "@/lib/types";
 
 export const metadata: Metadata = pageMetadata(
-  "AI models: Terminal-Bench scores, cost per task and API prices",
-  `Every model release aicharts tracks from OpenAI, Anthropic and Google, with Terminal-Bench scores, cost per task, Epoch AI scores and API prices. ${catalog.current.length} current, ${catalog.superseded.length} superseded.`,
+  "AI models | Terminal-Bench scores, cost per attempt, and API prices",
+  `Every model release aicharts tracks from OpenAI, Anthropic, and Google, with Terminal-Bench scores, cost per attempt, Epoch AI scores and API prices. ${catalog.current.length} current, ${catalog.superseded.length} superseded.`,
   "/models",
 );
 
@@ -28,9 +30,9 @@ function ModelTable({
             <th scope="col">Model</th>
             <th scope="col">Released</th>
             <th scope="col">Terminal-Bench</th>
-            <th scope="col">Cost per task</th>
+            <th scope="col">Cost per attempt</th>
             <th scope="col">MirrorCode</th>
-            <th scope="col">Price per 1M</th>
+            <th scope="col">In/out per 1M</th>
             <th scope="col">{superseded ? "Replaced by" : "Frontier"}</th>
           </tr>
         </thead>
@@ -47,26 +49,28 @@ function ModelTable({
                     {release.name}
                   </a>
                 </th>
-                <td>
+                <td data-label="Release">
                   <time dateTime={release.releaseDate}>{formatFullDate(release.releaseDate)}</time>
                 </td>
-                <td>
+                <td data-label="Terminal-Bench">
                   {run ? formatScore(run.accuracy, "%") : "—"}
-                  {run && <span className="cell-note">{run.agent}</span>}
+                  {run && <span className="cell-note">{run.version} · {run.agent} · {effortName(run.effort)}</span>}
                 </td>
-                <td>
+                <td data-label="Per attempt">
                   {run?.costPerTaskUsd != null ? formatUsd(run.costPerTaskUsd) : "—"}
+                  {run?.costStatus === "partial" && <span className="cell-note">Board mean · {run.pricedTrials}/{run.trials} priced</span>}
+                  {run?.costStatus === "conflict" && <span className="cell-note">Conflicting totals</span>}
                 </td>
-                <td>
+                <td data-label="MirrorCode">
                   {mirror ? formatScore(mirror.score, "%") : "—"}
                   {mirror && <span className="cell-note">{effortName(mirror.effort)}</span>}
                 </td>
-                <td>
+                <td data-label="Input/output per 1M">
                   {release.pricing
                     ? `${formatPrice(release.pricing.inputPer1M)}/${formatPrice(release.pricing.outputPer1M)}`
                     : "—"}
                 </td>
-                <td>
+                <td data-label={superseded ? "Replaced by" : "Frontier"}>
                   {superseded ? (
                     next ? (
                       <a href={`/models/${next.slug}`}>{next.name}</a>
@@ -100,19 +104,17 @@ export default function ModelsPage() {
           <span>
             {catalog.current.length} current · {catalog.superseded.length} superseded
           </span>
-          <span>
-            Data checked{" "}
-            <time dateTime={catalog.dataset.snapshotDate}>
-              {formatFullDate(catalog.dataset.snapshotDate)}
-            </time>
-          </span>
+          <Freshness checked={catalog.dataset.checkedAt ?? catalog.dataset.snapshotDate} changed={catalog.dataset.updatedAt} />
         </p>
       </header>
       <p className="lead">
-        Every release from {byLab.map(({ lab, count }) => `${lab.name} (${count} current)`).join(", ")},
-        with its run on the official Terminal-Bench leaderboard, Epoch AI&apos;s scores and its API
-        price. A star marks a model on the live cost frontier: for its cost per task, no current
-        model scores higher on Terminal-Bench.
+        {byLab.map(({ lab, count }) => `${lab.name} (${count} current)`).join(", ")}.
+        A star marks a setup on the cost frontier. No other current setup beats its score
+        at the same or lower board mean. Some means include attempts without visible prices.
+      </p>
+      <p className="onward"><a href="/compare">Compare two models</a>{" · "}
+        <a href="/effort">Compare effort settings</a>{" · "}
+        <a href={studyPath}>Inspect failures across 12 coding setups</a>
       </p>
       <section aria-labelledby="current">
         <h2 id="current">Current models</h2>
@@ -133,12 +135,6 @@ export default function ModelsPage() {
           />
         </section>
       )}
-      <p className="onward">
-        Running these models in Claude Code, Codex, or Antigravity? Compare{" "}
-        <a href="https://vapor.town/models">API rates and subscription tiers on Vapor</a>, or
-        estimate cached session costs with the{" "}
-        <a href="https://vapor.town/tools/agent-cost-calculator">AI agent cost calculator</a>.
-      </p>
       <p className="page-action">
         <a href="/compare">Compare two models</a>
       </p>

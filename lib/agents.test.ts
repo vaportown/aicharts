@@ -55,7 +55,7 @@ function fixture(releases: ModelRelease[]) {
 }
 
 // Codex is cheaper at the low end; Claude Code tops out higher.
-const LUNA = agentRelease("gpt-9-luna", "GPT-9 Luna", "openai", 40, 0.3, { version: "4.0" });
+const LUNA = agentRelease("gpt-9-luna", "GPT-9 Luna", "openai", 40, 0.3);
 const SOL = agentRelease("gpt-9-sol", "GPT-9 Sol", "openai", 50, 1.2);
 const ASTRA = agentRelease("gpt-9-astra", "GPT-9 Astra", "openai", 53, 4);
 const OLD_ASTRA = agentRelease("gpt-8-astra", "GPT-8 Astra", "openai", 70, 0.1, {}, "2027-01-01");
@@ -122,7 +122,12 @@ describe("agent runs", () => {
     expect(compareVersions("4.1", "4.1")).toBe(0);
     expect(compareVersions("4.0", "4.1")).toBeLessThan(0);
     const all = groups(["codex", "claude-code"]).flatMap((g) => g.runs);
-    expect(olderVersionRuns(all).map((r) => r.key)).toEqual(["codex:gpt-9-luna"]);
+    const mixed = all.map((r) => r.release === LUNA ? { ...r, run: { ...r.run, version: "4.0" } } : r);
+    expect(olderVersionRuns(mixed).map((r) => r.key)).toEqual(["codex:gpt-9-luna"]);
+    const group = { harness: harness("codex"), runs: mixed };
+    expect(agentLead([group])).toContain("different grades");
+    expect(agentBudgetText([group])).toBe("");
+    expect(agentDescription([group])).not.toContain("best runs");
     expect(olderVersionRuns([])).toEqual([]);
   });
 });
@@ -132,36 +137,36 @@ describe("agent copy", () => {
 
   test("names the leader, and calls tops within two tasks level", () => {
     expect(agentLead([codex, claude])).toBe(
-      "Claude Code scores higher on Terminal-Bench: 58.0% with Claude Opus 9, for $12.00 per task. Codex peaks at 53.0%, with GPT-9 Astra for $4.00.",
+      "Claude Code scores higher among these Terminal-Bench setups at 58.0% with Claude Opus 9, for $12.00 per attempt. Codex peaks at 53.0%, with GPT-9 Astra for $4.00.",
     );
     const close = fixture([SOL, agentRelease("claude-opus-9", "Claude Opus 9", "anthropic", 50.5, 3)]);
     expect(agentLead(pairOf(close))).toBe(
-      "Claude Code and Codex are level at the top of Terminal-Bench, within two tasks of each other: 50.5% for Claude Code with Claude Opus 9 ($3.00 per task) and 50.0% for Codex with GPT-9 Sol ($1.20 per task). Claude Code's top run costs 2.5× as much per task as Codex's.",
+      "Claude Code and Codex are within two tasks at the top of this selection. The leading runs scored 50.5% for Claude Code with Claude Opus 9 ($3.00 per attempt) and 50.0% for Codex with GPT-9 Sol ($1.20 per attempt). Claude Code's top run costs 2.5× as much per attempt as Codex's.",
     );
   });
 
   test("says which agent leads at which budget, and where paying more stops helping", () => {
     expect(agentBudgetText([codex, claude])).toBe(
-      "Codex gives the higher score below $3.00 per task, and Claude Code from $12.00, up to 58.0%. In between, Claude Code and Codex trade the lead, all between 52.0% and 53.0%.",
+      "Codex gives the higher score below $3.00 per attempt, and Claude Code from $12.00, up to 58.0%. In between, Claude Code and Codex trade the lead, all between 52.0% and 53.0%.",
     );
     expect(agentBudgetText(pairOf(fixture([SOL, OPUS])))).toBe(
-      "Below $12.00 per task, Codex gives the higher score; from $12.00, Claude Code does, up to 58.0%.",
+      "Below $12.00 per attempt, Codex gives the higher score; from $12.00, Claude Code does, up to 58.0%.",
     );
     const flat = fixture([SOL, agentRelease("claude-opus-9", "Claude Opus 9", "anthropic", 52, 12)]);
     expect(agentBudgetText(pairOf(flat))).toBe(
-      "Below $12.00 per task, Codex gives the higher score; from $12.00, Claude Code does, up to 52.0%. From $1.20 per task, Codex with GPT-9 Sol comes within two tasks of the top score; paying more buys at most 2.0 points.",
+      "Below $12.00 per attempt, Codex gives the higher score; from $12.00, Claude Code does, up to 52.0%. From $1.20 per attempt, Codex with GPT-9 Sol comes within two tasks of the top score; paying more buys at most 2.0 points.",
     );
   });
 
   test("gives reasons only for gaps of two tasks or more", () => {
     expect(agentChooseReasons(claude, codex)).toEqual([
       "You want the highest score: with Claude Opus 9 it passes 58.0% of Terminal-Bench, 5.0 points above Codex's best.",
-      "Your budget is between $3.00 and $4.00 per task: Claude Code scores higher in that range, up to 52.0% with Claude Sonnet 9 ($3.00).",
+      "Your budget is between $3.00 and $4.00 per attempt: Claude Code scores higher in that range, up to 52.0% with Claude Sonnet 9 ($3.00).",
     ]);
     expect(agentChooseReasons(codex, claude)).toEqual([
-      "Your budget is under $3.00 per task: Codex scores higher at every budget below that, up to 50.0% with GPT-9 Sol ($1.20).",
-      "You want shorter output: GPT-9 Sol wrote 24.0k output tokens per task against 240k for Claude Opus 9.",
-      "You want quicker runs: GPT-9 Sol took 30 minutes per task against 60 for Claude Opus 9.",
+      "Your budget is under $3.00 per attempt: Codex scores higher at every budget below that, up to 50.0% with GPT-9 Sol ($1.20).",
+      "You want shorter output: GPT-9 Sol wrote 24.0k output tokens per attempt against 240k for Claude Opus 9.",
+      "You want quicker runs: GPT-9 Sol took 30 minutes per attempt against 60 for Claude Opus 9.",
     ]);
 
     const tokens = { total: 1_000_000, output: 50_000 };
@@ -171,11 +176,11 @@ describe("agent copy", () => {
     ]);
     const [x, y] = pairOf(level);
     expect(agentChooseReasons(y, x)).toEqual([
-      "You want a top score for less: with Claude Opus 9 it passes 51.0% for $1.00 per task, within two tasks of Codex's best at $1.50.",
-      "At every budget measured, Claude Code scores at least as high for no more per task.",
+      "You want a top score for less: with Claude Opus 9 it passes 51.0% for $1.00 per attempt, within two tasks of Codex's best at $1.50.",
+      "At every budget measured, Claude Code scores at least as high for no more per attempt.",
     ]);
     expect(agentChooseReasons(x, y)).toEqual([
-      "Few reasons in this data: its best run, 50.0% with GPT-9 Sol for $1.50 per task, is within two tasks of Claude Code's best, 51.0% with Claude Opus 9 for $1.00.",
+      "Few reasons in this data: its best run, 50.0% with GPT-9 Sol for $1.50 per attempt, is within two tasks of Claude Code's best, 51.0% with Claude Opus 9 for $1.00.",
     ]);
   });
 
@@ -189,18 +194,18 @@ describe("agent copy", () => {
       "How were these agents tested?",
     ]);
     expect(questions[1]!.a).toBe(
-      "Each agent's cheapest run within two tasks of its best: GPT-9 Sol in Codex, 50.0% for $1.20 per task; Claude Opus 9 in Claude Code, 58.0% for $12.00 per task. The cheapest run of all is GPT-9 Luna in Codex, $0.30 per task for 40.0%. A run's cost is what it reported spending across its trials, divided by the trials; on a subscription plan you pay the plan instead.",
+      "Each agent's cheapest run within two tasks of its best: GPT-9 Sol in Codex, 50.0% for $1.20 per attempt; Claude Opus 9 in Claude Code, 58.0% for $12.00 per attempt. The cheapest run of all is GPT-9 Luna in Codex, $0.30 per attempt for 40.0%. A run's cost is what it reported spending across its trials, divided by the trials; on a subscription plan you pay the plan instead.",
     );
     expect(questions[2]!.a).toBe(
-      "In Codex, GPT-9 Astra scores highest, 53.0% for $4.00 per task; GPT-9 Sol comes within two tasks of it for $1.20. In Claude Code, Claude Opus 9 scores highest, 58.0% for $12.00 per task.",
+      "In Codex, GPT-9 Astra leads this selection at 53.0% for $4.00 per attempt; GPT-9 Sol comes within two tasks of it for $1.20. In Claude Code, Claude Opus 9 leads this selection at 58.0% for $12.00 per attempt.",
     );
     expect(questions[4]!.a).toContain(
-      "5 runs with current models are compared here; GPT-9 Luna was graded on version 4.0, before 4.1 changed the checks on every task.",
+      "5 runs with current models are compared here.",
     );
     const all = agentQuestions(harnessGroups(undefined, catalog)).map((qa) => qa.q);
     expect(all).toContain("What happened to Gemini CLI?");
     expect(agentDescription([codex, claude])).toBe(
-      "Codex and Claude Code on Terminal-Bench: best runs 53.0% and 58.0%, at $4.00 and $12.00 per task. Cost, tokens and time per model.",
+      "Codex and Claude Code on Terminal-Bench: best runs 53.0% and 58.0%, at $4.00 and $12.00 per attempt. Cost, tokens and time per model.",
     );
   });
 });

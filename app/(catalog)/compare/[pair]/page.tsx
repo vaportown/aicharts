@@ -10,7 +10,17 @@ import { Cite, Sources, type Source } from "@/components/catalog/sources";
 import { pageMetadata } from "@/journal/content";
 import { agentPairs } from "@/lib/agents";
 import { bestEpoch, catalog, effortName, isComparable, TB_TIE } from "@/lib/catalog";
-import { epochTie, pairCopy } from "@/lib/copy";
+import { epochTie, pairCopy, pairTitle } from "@/lib/copy";
+import { pairAnswer } from "@/lib/pair-answer";
+import { compatible, completeCost, gradeSource, priceNote } from "@/lib/evidence";
+import { Retry } from "@/components/catalog/retry";
+import { DecisionLinks, Feedback } from "@/components/catalog/decision-links";
+import { Freshness } from "@/components/catalog/freshness";
+import { RunDetails } from "@/components/catalog/run-details";
+import { ChooseModelPair } from "@/components/catalog/choose-model-pair";
+import { queryParams, type SearchValues } from "@/lib/explorer-state";
+import { scenarioFrom, scenarioParams, studyPath, example } from "@/lib/scenario";
+import { study } from "@/lib/study";
 import {
   formatContext,
   formatFullDate,
@@ -33,9 +43,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const pair = catalog.findPair((await params).pair);
   if (!pair) return {};
   const metadata = pageMetadata(
-    `${pair.first.name} vs ${pair.second.name}: coding scores and cost per task`,
-    pairCopy(pair).description,
+    pairTitle(pair),
+    pairAnswer(pair).scenario ? pairAnswer(pair).summary : pairCopy(pair).description,
     `/compare/${pair.slug}`,
+    false,
+    `/api/share/${pair.slug}`,
   );
   // Two models with no result in common make a thin page: keep it for
   // readers who follow a link, out of search results until data arrives.
@@ -66,7 +78,7 @@ function larger(a: number | null, b: number | null, ratio: number, word: string)
   return x ? [undefined, x] : y ? [y] : [];
 }
 
-export default async function ComparePairPage({ params }: { params: Params }) {
+export default async function ComparePairPage({ params, searchParams }: { params: Params; searchParams: Promise<SearchValues> }) {
   const pair = catalog.findPair((await params).pair);
   if (!pair) notFound();
   const { first: a, second: b } = pair;
@@ -75,6 +87,14 @@ export default async function ComparePairPage({ params }: { params: Params }) {
   const labB = PROVIDERS[b.provider];
   const ra = a.terminalBench;
   const rb = b.terminalBench;
+  const same = ra && rb && compatible(ra, rb);
+  const { summary, scenario, aligned } = pairAnswer(pair);
+  const open = scenario ? scenarioFrom(queryParams(await searchParams), scenario, [a.slug, b.slug]) : null;
+  const path = `/compare/${pair.slug}`;
+  const options = catalog.releases.map(({ slug, name, deprecated, provider }) =>
+    ({ slug, name, group: (deprecated ? "Earlier · " : "") + PROVIDERS[provider].name }));
+  const links = catalog.pairs.filter((p) => isComparable(p) || p === pair)
+    .map((p) => ({ first: p.first.slug, second: p.second.slug, path: `/compare/${p.slug}` }));
 
   // Sources are numbered in the order they are added; duplicates share a number.
   const sources: Source[] = [];
@@ -84,7 +104,7 @@ export default async function ComparePairPage({ params }: { params: Params }) {
   };
   const tbSource = (r: ModelRelease) =>
     r.terminalBench
-      ? add({ name: `Terminal-Bench leaderboard: ${r.terminalBench.agent} with ${r.name}`, url: r.terminalBench.sourceUrl })
+      ? add({ name: `Terminal-Bench leaderboard: ${r.terminalBench.agent} with ${r.name}`, url: gradeSource(r.terminalBench) })
       : add({ name: "Terminal-Bench leaderboard", url: TERMINAL_BENCH.url });
   const [tbA, tbB] = [tbSource(a), tbSource(b)];
   const epoch = add({ name: "Epoch AI, Capabilities & benchmarking (CC BY 4.0)", url: EPOCH_BENCHMARKS_URL });
@@ -105,17 +125,17 @@ export default async function ComparePairPage({ params }: { params: Params }) {
   const runCell = (r: ModelRelease, win: string | undefined, cite: number): Cell => {
     const run = r.terminalBench;
     return run
-      ? { value: pct(run.accuracy), note: `${run.agent} · ${effortName(run.effort)}`, win, cite }
-      : { value: "No run yet", cite };
+      ? { value: pct(run.accuracy), note: `${run.version} · ${run.agent} · ${effortName(run.effort)}`, win, cite }
+      : { value: "No reviewed run", cite };
   };
   const costOf = (r: ModelRelease) => r.terminalBench?.costPerTaskUsd ?? null;
   const tokensOf = (r: ModelRelease) => r.terminalBench?.tokensPerTask.output ?? null;
   const minutesOf = (r: ModelRelease) => r.terminalBench?.minutesPerTask ?? null;
 
-  const [tbWinA, tbWinB] = higher(ra?.accuracy ?? null, rb?.accuracy ?? null, TB_TIE, "Higher");
-  const [costWinA, costWinB] = lower(costOf(a), costOf(b), 1.2, "Lower");
-  const [tokWinA, tokWinB] = lower(tokensOf(a), tokensOf(b), 1.2, "Fewer");
-  const [minWinA, minWinB] = lower(minutesOf(a), minutesOf(b), 1.2, "Quicker");
+  const [tbWinA, tbWinB] = same ? higher(ra.accuracy, rb.accuracy, TB_TIE, "Higher") : [];
+  const [costWinA, costWinB] = same && completeCost(ra) && completeCost(rb) ? lower(costOf(a), costOf(b), 1.2, "Lower") : [];
+  const [tokWinA, tokWinB] = same ? lower(tokensOf(a), tokensOf(b), 1.2, "Fewer") : [];
+  const [minWinA, minWinB] = same ? lower(minutesOf(a), minutesOf(b), 1.2, "Quicker") : [];
   const [ctxWinA, ctxWinB] = larger(
     a.pricing?.maxInputTokens ?? null,
     b.pricing?.maxInputTokens ?? null,
@@ -136,18 +156,18 @@ export default async function ComparePairPage({ params }: { params: Params }) {
       const run = r.terminalBench;
       if (!run) return { value: "—" };
       return run.costPerTaskUsd === null
-        ? { value: "Not reported" }
-        : { value: formatUsd(run.costPerTaskUsd), win, cite };
+        ? { value: "Withheld", note: priceNote(run), cite }
+        : { value: formatUsd(run.costPerTaskUsd), note: priceNote(run), win, cite };
     };
     rows.push(
-      { label: "Cost per task", a: money(a, costWinA, tbA), b: money(b, costWinB, tbB) },
+      { label: "Cost per attempt", a: money(a, costWinA, tbA), b: money(b, costWinB, tbB) },
       {
-        label: "Output tokens per task",
+        label: "Output tokens per attempt",
         a: ra ? { value: formatTokens(ra.tokensPerTask.output), win: tokWinA, cite: tbA } : { value: "—" },
         b: rb ? { value: formatTokens(rb.tokensPerTask.output), win: tokWinB, cite: tbB } : { value: "—" },
       },
       {
-        label: "Minutes per task",
+        label: "Minutes per attempt",
         a: ra?.minutesPerTask != null ? { value: `${Math.round(ra.minutesPerTask)} min`, win: minWinA, cite: tbA } : { value: "—" },
         b: rb?.minutesPerTask != null ? { value: `${Math.round(rb.minutesPerTask)} min`, win: minWinB, cite: tbB } : { value: "—" },
       },
@@ -196,7 +216,7 @@ export default async function ComparePairPage({ params }: { params: Params }) {
   const field = [...new Map([...catalog.current, a, b].map((r) => [r.slug, r])).values()];
 
   return (
-    <article className="catalog-page">
+    <article className="catalog-page pair-page">
       <Breadcrumbs
         trail={[
           { name: "Compare", href: "/compare" },
@@ -216,37 +236,34 @@ export default async function ComparePairPage({ params }: { params: Params }) {
           </span>
         </h1>
         <p className="page-meta">
-          <span>Terminal-Bench, Epoch AI scores and cost per task</span>
-          <span>
-            Data checked{" "}
-            <time dateTime={catalog.dataset.snapshotDate}>
-              {formatFullDate(catalog.dataset.snapshotDate)}
-            </time>
-          </span>
+          <span className="grade-badge">{same ? `Same grade · Terminal-Bench ${ra.version}` : ra && rb ? "Different grades or trial counts" : "No shared Terminal-Bench run"}</span>
+          <Freshness checked={ra?.reviewedOn ?? rb?.reviewedOn ?? catalog.dataset.checkedAt!} />
           <a href="/compare">All comparisons</a>
         </p>
       </header>
-
-      <section aria-labelledby="answer">
-        <h2 id="answer" className="sr-only">
-          Answer
-        </h2>
-        <p className="lead">
-          {copy.lead}
-          {ra && <Cite n={tbA} />}
-          {rb && <Cite n={tbB} />}
-          {!ra && !rb && (a.epoch.length > 0 || b.epoch.length > 0) && <Cite n={epoch} />}{" "}
-          {copy.budget}
+      <ChooseModelPair models={options} pairs={links} initial={{ first: a.slug, second: b.slug, path }} />
+      <section className="pair-answer" aria-label="Answer">
+        <p className="lead">{summary}
+          {ra && <Cite n={tbA} />}{rb && <Cite n={tbB} />}
+          {(!ra || !rb) && (a.epoch.length > 0 || b.epoch.length > 0) && <Cite n={epoch} />}
         </p>
+        <div className="run-cards"><RunDetails release={a} /><RunDetails release={b} /></div>
+        {aligned && !scenario && <p className="onward">
+          <a href={studyPath + "?" + scenarioParams({ ...example, first: a.slug, other: b.slug }) + "#compare-attempts"}>Compare these setups after a miss</a>
+        </p>}
+        {!same && <p className="muted">Retry estimates require five verified attempts per task for both setups under the same grade.</p>}
       </section>
+      {open && <Retry setups={study.filter((s) => s.slug === a.slug || s.slug === b.slug)} initial={open.state} invalid={open.invalid} fallback={scenario!} embedded />}
+      <Feedback first={a.slug} other={b.slug} />
+      {same && <DecisionLinks first={a} other={b} placement="pair" />}
 
-      {charted.length > 0 && (
+      {same && charted.length > 0 && (
         <CatalogChart
           releases={field}
           scale={catalog.chartScale}
           selectedSlug={charted[0]!.slug}
           compareSlug={charted[1]?.slug}
-          caption={`${listOf(charted)} against every current model, one dot per model's Terminal-Bench run. The dashed line is the cost frontier: no model scores higher for less.`}
+          caption={`${listOf(charted)} against every current model, one dot per model's Terminal-Bench run. The dashed line uses reported means. Some individual trial prices are missing.`}
         />
       )}
 
@@ -311,12 +328,6 @@ export default async function ComparePairPage({ params }: { params: Params }) {
             </a>
           </p>
         )}
-        <p className="onward">
-          Compare{" "}
-          <a href="https://vapor.town/models">coding model API rates and subscription tiers on Vapor</a>,
-          or estimate cached session costs in the{" "}
-          <a href="https://vapor.town/tools/agent-cost-calculator">agent cost calculator</a>.
-        </p>
       </section>
 
       <Questions items={copy.questions} />
@@ -327,7 +338,7 @@ export default async function ComparePairPage({ params }: { params: Params }) {
             Terminal-Bench results are each model&apos;s run on the official leaderboard: the agent
             attempts all {TERMINAL_BENCH.tasks} tasks at least five times, errored trials count as
             failures, and passing trials are checked for reward hacking. Each lab&apos;s run uses the
-            agent and setting it was submitted with, and cost per task is what the run reported.
+            agent and setting it was submitted with, and cost per attempt is what the run reported.
             Epoch AI&apos;s scores test each model alone, under CC BY 4.0. API prices come from
             LiteLLM&apos;s price list. Written by aicharts from data checked{" "}
             {formatFullDate(catalog.dataset.snapshotDate)}. Prices and scores change as labs update

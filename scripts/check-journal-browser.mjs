@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile } from "node:fs/promises";
+import { checkDecisions } from "./check-decisions-browser.mjs";
 import { renderPreview } from "../showcase/preview.mjs";
 import { chromium } from "playwright-core";
 
@@ -20,9 +21,9 @@ for (const file of ["local-hardware-language.json","local-hardware-nonlanguage.j
   localHardware.suites.push(...extra.suites);
 }
 const localBenchmarks = JSON.parse(await readFile("data/local-benchmarks.json", "utf8"));
-// A current model with a costed run, so its page draws the chart.
-const model = releases.find((r) => !r.deprecated && r.terminalBench?.costPerTaskUsd != null);
-assert.ok(model, "Keep a current model with a costed Terminal-Bench run");
+// The chart needs a costed run. The score table needs Epoch results.
+const model = releases.find((r) => !r.deprecated && r.terminalBench?.costPerTaskUsd != null && r.epoch.length > 0);
+assert.ok(model, "Keep a model with both a costed run and Epoch results");
 // The changelog filter matches title, summary, category and surfaces.
 const frontierWebsite = entries.filter(
   (e) =>
@@ -33,8 +34,20 @@ const frontierWebsite = entries.filter(
       .includes("frontier"),
 ).length;
 assert.ok(frontierWebsite > 0, "Keep a Website changelog entry about the frontier");
-const noSideScroll = (page) =>
-  page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const noSideScroll = async (page) => {
+  const overflow = await page.evaluate(() => {
+    if (document.documentElement.scrollWidth <= innerWidth) return null;
+    return {
+      viewport: innerWidth,
+      width: document.documentElement.scrollWidth,
+      elements: [...document.querySelectorAll("body *")]
+        .filter((node) => node.getBoundingClientRect().right > innerWidth + 1)
+        .slice(0, 12).map((node) => node.tagName + "." + node.getAttribute("class")),
+    };
+  });
+  if (overflow) console.error(page.url(), overflow);
+  return !overflow;
+};
 async function pickCompact(page, label, query, value) {
   await page.getByRole("button", {name:label, exact:true}).click();
   const panel = page.getByRole("dialog", {name:"Choose " + label, exact:true});
@@ -112,7 +125,10 @@ try {
     browser.version(),
   );
   if (capture) await renderPreview(browser, url);
-  else await checkSite(browser, url);
+  else {
+    await checkSite(browser, url);
+    if (!benchmarkJourney) await checkDecisions(browser, url, pickCompact);
+  }
 } finally {
   try {
     await browser?.close();
@@ -491,7 +507,7 @@ async function checkSite(browser, url) {
     const phoneReport=page.locator(".device-directory a").filter({hasText:"iPhone 16 Pro Max"}).first();
     await phoneReport.click();
     await page.getByRole("heading",{name:"iPhone 16 Pro Max local AI benchmarks"}).waitFor();
-    assert.ok(await page.getByText("LiveChatBench mobile translation",{exact:true}).isVisible());
+    assert.ok(await page.getByRole("heading",{name:"LiveChatBench mobile translation",exact:true}).isVisible());
     assert.ok((await page.locator('link[rel=canonical]').getAttribute("href")).endsWith("/local/devices/iphone-ipad/iphone-16-pro-max"));
     await page.goto(url+"/local");
     assert.equal(await page.locator("#vision-frontier").count(),0);
@@ -645,6 +661,12 @@ async function checkSite(browser, url) {
   assert.ok(await page.locator(".catalog-chart .pareto-svg").isVisible());
   assert.equal(await page.locator(".catalog-chart .chart-controls").isVisible(), false);
   assert.ok(await page.locator("table.data-table").first().isVisible());
+  const unscored = releases.find((r) => !r.deprecated && r.terminalBench && r.epoch.length === 0);
+  if (unscored) {
+    await page.goto(url + "/models/" + unscored.slug);
+    assert.match(await page.locator("main").innerText(), /hasn.t published scores/);
+    assert.equal(await page.locator("table.data-table").count(), 0);
+  }
   // The agent chart also draws without JavaScript.
   await page.goto(url + "/agents");
   assert.ok(await page.locator(".agent-chart .pareto-svg").isVisible());
@@ -663,7 +685,7 @@ async function checkSite(browser, url) {
   assert.equal((await page.request.get(url+"/local/devices/android/unknown-device")).status(),404);
   await page.goto(url + "/local");
   assert.equal(await page.locator(".local-score-table tbody tr").count(), localBenchmarks.workloads[0].overviewPublishers.length);
-  await page.getByText("Browse evaluations",{exact:true}).click();
+  await page.getByText("Browse evaluations by workload",{exact:true}).click();
   await page.getByRole("link", { name: "MusicCaps text consistency", exact: true }).click();
   assert.equal(await page.locator(".local-quality h4").textContent(), "MusicCaps text consistency");
   // Addresses from the earlier aicharts.io keep working.
@@ -672,10 +694,9 @@ async function checkSite(browser, url) {
     ["/models/lab/retired-model/profile", "/models"],
     ["/blog/introducing-ai-charts", "/blog/introducing-aicharts"],
     ["/blog/harnesstax-coding-agent-harness", "/agents"],
-    ["/calculator", "/models"],
-    // The effort pages were retired with the data they compared.
-    ["/effort", "/models"],
-    ["/effort/xhigh-vs-high", "/models"],
+    ["/calculator", "/calculator"],
+    ["/effort", "/effort"],
+    ["/effort/xhigh-vs-high", "/effort"],
   ]) {
     await page.goto(url + from);
     assert.equal(new URL(page.url()).pathname, to, from);

@@ -2,12 +2,12 @@ import { GuideChart } from "@/components/guide-chart";
 import { ArticleAction } from "@/components/article-action";
 import { guide, pageMetadata } from "@/journal/content";
 import { catalog } from "@/lib/catalog";
-import { formatRatio, formatScore, formatUsd } from "@/lib/format";
+import { formatScore, formatUsd } from "@/lib/format";
 import { buildPlottedPoints, computeParetoFrontier, getQualifiedFrontierKeys } from "@/lib/pareto";
 import { EPOCH_BENCHMARKS_URL, TERMINAL_BENCH } from "@/lib/types";
 
 export const metadata = pageMetadata(
-  "Introducing aicharts — How to read the cost chart",
+  "Introducing aicharts | How to read the cost chart",
   guide.summary,
   guide.href,
   true,
@@ -60,20 +60,17 @@ export default function Introduction() {
         In the {TERMINAL_BENCH.label} view, each dot is one model&apos;s run on{" "}
         {TERMINAL_BENCH.tasks} hard tasks done in a terminal, each attempted at
         least five times, with the model driving a coding agent. Higher means
-        more tasks passed. Farther right means a higher cost per task. The
+        more attempts passed. Farther right means a higher reported cost per attempt. The
         dashed line is the Pareto frontier: the runs that no other run beats on
         score for the same cost or less.
       </p>
       {cheap && top && cheap !== top && (
         <p>
-          On today&apos;s frontier, {cheap.release.name} passes{" "}
-          {formatScore(cheap.score, "%")} of the tasks for{" "}
-          {formatUsd(cheap.budget)} per task in {cheap.run.agent}.{" "}
-          {top.release.name} passes {formatScore(top.score, "%")} for{" "}
-          {formatUsd(top.budget)} in {top.run.agent}:{" "}
-          {formatRatio(top.budget / cheap.budget)} the cost for{" "}
-          {(top.score - cheap.score).toFixed(1)} more points. Those two dots
-          put a price on the difference.
+          On Terminal-Bench {top.run.version}, {cheap.release.name} passed{" "}
+          {formatScore(cheap.score, "%")} of its attempts in {cheap.run.agent}, with a reported mean of{" "}
+          {formatUsd(cheap.budget)} per attempt. {top.release.name} passed {formatScore(top.score, "%")} in {top.run.agent}
+          {" "}at a reported {formatUsd(top.budget)}. These are averages from the board.
+          {" "}<a href="/benchmarks/terminal-bench">Check whether the individual prices are available</a> before estimating savings.
         </p>
       )}
       {example && <GuideChart releases={field} initialSlug={example.key} />}

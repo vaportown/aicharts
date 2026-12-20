@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
+import { Freshness } from "@/components/catalog/freshness";
+import { boardPath } from "@/lib/board";
+import { studyPath } from "@/lib/scenario";
 import { JsonLd } from "@/components/catalog/json-ld";
 import { pageMetadata } from "@/journal/content";
 import { API_OBJECTS, RELEASES_HEADERS, RELEASES_URL, type ApiObject } from "@/lib/api";
@@ -16,8 +19,9 @@ export const metadata: Metadata = pageMetadata(
 
 const SHELL_EXAMPLE = `curl -s ${RELEASES_URL} | jq '
   .releases[]
-  | select(.deprecated | not)
-  | {name, score: .terminalBench.accuracy, costPerTask: .terminalBench.costPerTaskUsd}'`;
+  | select((.deprecated | not) and .terminalBench)
+  | {name, score: .terminalBench.accuracy, grade: .terminalBench.version,
+     meanPerAttempt: .terminalBench.costPerTaskUsd, coverage: .terminalBench.costStatus}'`;
 
 const JS_EXAMPLE = `const res = await fetch("${RELEASES_URL}");
 const { releases } = await res.json();
@@ -28,8 +32,8 @@ const ranked = releases
   .sort((a, b) => b.terminalBench.accuracy - a.terminalBench.accuracy);
 
 for (const r of ranked) {
-  const { agent, accuracy, costPerTaskUsd } = r.terminalBench;
-  console.log(r.name, agent, accuracy + "%", costPerTaskUsd);
+  const { version, agent, accuracy, costPerTaskUsd, costStatus } = r.terminalBench;
+  console.log(r.name, version, agent, accuracy + "%", costPerTaskUsd, costStatus);
 }`;
 
 // A current model with every kind of data, so the example shows each object.
@@ -94,6 +98,7 @@ export default function ApiPage() {
       <p>
         Argo-Bench, Roboflow Visual Reasoning and IronBee Code Review are available as benchmark
         snapshots in the <a href="/">explorer</a> outside the release API.
+        The <a href="/api/benchmarks">benchmark manifest</a> lists dates, units, coverage, and sources without copying raw task data.
       </p>
       <section aria-labelledby="endpoint">
         <h2 id="endpoint">Endpoint</h2>
@@ -107,11 +112,11 @@ export default function ApiPage() {
       </section>
       <section aria-labelledby="examples">
         <h2 id="examples">Examples</h2>
-        <p>Current models with their score and cost per task, in a shell with jq:</p>
+        <p>List current models, scores, and cost per attempt with jq.</p>
         <pre className="code-block" tabIndex={0}>
           <code>{SHELL_EXAMPLE}</code>
         </pre>
-        <p>The same in JavaScript, in a browser or Node:</p>
+        <p>Run the same query in a browser or Node.</p>
         <pre className="code-block" tabIndex={0}>
           <code>{JS_EXAMPLE}</code>
         </pre>
@@ -160,9 +165,13 @@ export default function ApiPage() {
       </section>
       <section aria-labelledby="updates">
         <h2 id="updates">Updates and caching</h2>
+        <p><Freshness checked={dataset.checkedAt!} changed={dataset.updatedAt} /></p>
+        <p><a href={boardPath}>Terminal-Bench 4.1 snapshot</a> · <a href={boardPath + "/counts.csv"}>Task counts CSV</a> · <a href={studyPath + "#method"}>Method and limitations</a></p>
+        <p>In the snapshot, match <code>matches[slug].id</code> to <code>entries[].id</code>. A row with unavailable or disputed data has no derived price or task estimate for that measure. A partial total is a board estimate. Task counts run in the same order as the CSV. Errors include timeouts.</p>
         <p>
-          A scheduled job reads the sources five times a day and rebuilds the data only when
-          a release, score or price changed; <code>updatedAt</code> records when. Browsers may keep
+          The catalog is a reviewed snapshot. <code>checkedAt</code> records the last successful catalog check.
+          <code> updatedAt</code> records the last change. Board review dates appear under <code>reviewedOn</code>.
+          Browsers may keep
           a response for five minutes and shared caches for up to an hour, so asking more often
           returns the same data:
         </p>
@@ -171,7 +180,7 @@ export default function ApiPage() {
         </pre>
         <p>
           Agents can start from <a href="/llms.txt">llms.txt</a>, which summarizes the site and
-          links every page.
+          links the benchmark sources and comparisons.
         </p>
       </section>
       <JsonLd

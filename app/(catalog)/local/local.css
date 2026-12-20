@@ -72,3 +72,22 @@
 .phone-source {font-size:.85rem}
 
 @media (scripting: none) { .phone-search {display:none} }
+
+.local-index { margin:.75rem 0 1rem; font-size:.9rem }
+.local-index summary { cursor:pointer }
+.local-index nav, .device-answers { display:grid; gap:.8rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); margin-top:.8rem }
+.local-index nav > div, .device-answers > div { background:var(--surface); border:1px solid var(--border); padding:1rem; border-radius:10px; overflow-wrap:anywhere }
+.local-index a { display:block; padding:.3rem 0 }
+.local-index [aria-current] { font-weight:700 }
+.device-answers > div { font-size:.88rem }
+.device-answers h3 { font-size:1rem; margin:0 0 .4rem }
+.device-answers strong { font-size:1.3rem; font-variant-numeric:tabular-nums }
+.device-answers p { font-size:inherit; margin:.5rem 0 }
+@media(max-width:640px) {
+  .device-samples, .device-samples tbody, .device-samples tr { display:block }
+  .device-samples thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  .device-samples tr { padding:.4rem 0; border-bottom:1px solid var(--border) }
+  .device-samples th:first-child { display:block; width:auto; border:0; padding:.3rem 0 }
+  .device-samples td { display:grid; grid-template-columns:36% 1fr; gap:.6rem; border:0; padding:.25rem 0 }
+  .device-samples td::before { content:attr(data-label); color:var(--fg-muted) }
+}

@@ -100,12 +100,12 @@ export function formatContext(tokens: number): string {
 /** One model's place on the chart, in words, for the line under the chart. */
 export function chartReadout(release: ModelRelease, axis: BudgetAxis): string {
   const run = release.terminalBench;
-  if (!run) return `${release.name} · no Terminal-Bench run yet`;
+  if (!run) return `${release.name} · no reviewed Terminal-Bench run`;
   const budget =
     axis === "cost"
       ? run.costPerTaskUsd === null
-        ? "no cost reported"
-        : `${formatUsd(run.costPerTaskUsd)} per task`
-      : `${formatTokens(run.tokensPerTask.output)} output tokens per task`;
-  return `${release.name} in ${run.agent} · ${formatScore(run.accuracy, "%")} on Terminal-Bench · ${budget}`;
+        ? "cost withheld"
+        : `${formatUsd(run.costPerTaskUsd)} per attempt`
+      : `${formatTokens(run.tokensPerTask.output)} output tokens per attempt`;
+  return `${release.name} in ${run.agent} · ${formatScore(run.accuracy, "%")} on Terminal-Bench ${run.version} · ${budget}${axis === "cost" && run.costStatus === "partial" ? ` · ${run.pricedTrials}/${run.trials} prices visible` : ""}`;
 }

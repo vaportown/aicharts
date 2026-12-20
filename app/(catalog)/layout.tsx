@@ -1,6 +1,7 @@
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import "./catalog.css";
+import "./decisions.css";
 
 export default function CatalogLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

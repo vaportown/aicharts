@@ -1,16 +1,17 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-15T18:13:44Z",
-  "snapshotDate": "2026-12-15",
+  "updatedAt": "2026-12-20T16:33:35Z",
+  "checkedAt": "2026-12-20T16:33:35Z",
+  "snapshotDate": "2026-12-20",
   "sources": [
     {
       "id": "terminal-bench",
       "name": "Terminal-Bench leaderboard",
-      "url": "https://github.com/harbor-framework/terminal-bench/tree/main/leaderboard",
+      "url": "https://www.tbench.ai/?version=4.1",
       "license": "Apache-2.0",
       "licenseUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/LICENSE",
       "attribution": "Terminal-Bench leaderboard submissions, harbor-framework/terminal-bench, Apache License 2.0.",
-      "covers": "Each model's agent run: accuracy, confidence interval, trials, cost, tokens and minutes per trial, agent and effort."
+      "covers": "Grades, trial counts, and reported costs from the 4.1 board. Original agent, effort, token counts, and duration from the linked submissions."
     },
     {
       "id": "epoch-ai",
@@ -33,19 +34,65 @@
     {
       "id": "gamebench-2",
       "name": "DuelLab GameBench 2",
-      "url": "https://benchmarks.duellab.org/releases/gb2-20261212-0684499a15b7/",
+      "url": "https://benchmarks.duellab.org/releases/gb2-20261217-88e46c0c7475/",
       "license": "CC-BY-4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "attribution": "DuelLab, GameBench 2 public release gb2-20261212-0684499a15b7. aicharts selected rows with complete scores and costs, matched model IDs and normalized effort labels.",
+      "attribution": "DuelLab, GameBench 2 public release gb2-20261217-88e46c0c7475. aicharts selected rows with complete scores and costs, matched model IDs and normalized effort labels.",
       "covers": "Reasoning settings, relative scores and mean API costs per generated player program across eight strategy games."
     }
   ],
   "releases": [
     {
+      "slug": "gemini-helium",
+      "name": "Gemini Helium",
+      "provider": "google",
+      "releaseDate": "2026-12-18",
+      "modifiedOn": "2026-12-20",
+      "deprecated": false,
+      "supersededOn": null,
+      "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
+      "pricing": {
+        "inputPer1M": 1.5,
+        "outputPer1M": 7.5,
+        "cachedInputPer1M": 0.075,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Antigravity CLI",
+        "agentVersion": "1.6.0",
+        "agentUrl": "https://antigravity.google/docs/overview?tab=cli",
+        "effort": "xhigh",
+        "accuracy": 60.61,
+        "ci95": 3.39,
+        "trials": 330,
+        "successes": 200,
+        "costPerTaskUsd": 2.2485454545454546,
+        "tokensPerTask": {
+          "total": 7332763,
+          "output": 128633
+        },
+        "minutesPerTask": 30.5,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-12-19-4-1-0-gemini-gemini-helium-xhigh-antigravity-cli.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/bf341a06-fbfb-495e-a5d4-2e7e68b67336",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 200,
+        "pricedTrials": 257,
+        "reportedCostUsd": 742.02,
+        "visibleCostUsd": 600.34,
+        "costStatus": "partial",
+        "tableSuccesses": 200
+      },
+      "epoch": [],
+      "gameBench": []
+    },
+    {
       "slug": "gpt-6-3-astra",
       "name": "GPT-6.3 Astra",
       "provider": "openai",
       "releaseDate": "2026-12-11",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
@@ -65,13 +112,22 @@
         "ci95": 2.1,
         "trials": 330,
         "successes": 225,
-        "costPerTaskUsd": 5.0092,
+        "costPerTaskUsd": 5.009151515151515,
         "tokensPerTask": {
           "total": 4465250,
           "output": 49516
         },
         "minutesPerTask": 25.3,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-12-12-4-1-0-openai-gpt-6-3-astra-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-12-12-4-1-0-openai-gpt-6-3-astra-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/4dea6dbd-2b7a-4805-844d-819d0b86187e",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 225,
+        "pricedTrials": 290,
+        "reportedCostUsd": 1653.02,
+        "visibleCostUsd": 1330.32,
+        "costStatus": "partial",
+        "tableSuccesses": 225
       },
       "epoch": [
         {
@@ -92,19 +148,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 92.05710440181493,
+          "score": 92.03492615421673,
           "costPerProgramUsd": 0.31757900000000006,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 93.8542204037683,
+          "score": 93.86378560688787,
           "costPerProgramUsd": 0.41073899999999997,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 97.82370944043915,
+          "score": 97.81411815076804,
           "costPerProgramUsd": 1.0785939999999998,
           "costBasis": "Standard list-price estimate"
         }
@@ -115,6 +171,7 @@
       "name": "Gemini 4 Neon",
       "provider": "google",
       "releaseDate": "2026-11-18",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://deepmind.google/models/gemini/",
@@ -134,13 +191,22 @@
         "ci95": 2.85,
         "trials": 330,
         "successes": 202,
-        "costPerTaskUsd": 5.825,
+        "costPerTaskUsd": 5.824969696969697,
         "tokensPerTask": {
           "total": 9669451,
           "output": 173583
         },
         "minutesPerTask": 82,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-20-4-1-0-gemini-gemini-4-neon-xhigh-antigravity-cli.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-20-4-1-0-gemini-gemini-4-neon-xhigh-antigravity-cli.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/aff443fe-fb44-41d0-845b-430be5f7a51e",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 202,
+        "pricedTrials": 323,
+        "reportedCostUsd": 1922.24,
+        "visibleCostUsd": 1922.31,
+        "costStatus": "partial",
+        "tableSuccesses": 202
       },
       "epoch": [
         {
@@ -168,19 +234,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 83.78942263949125,
+          "score": 83.77137591724903,
           "costPerProgramUsd": 0.18819824999999998,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 92.67043831701693,
+          "score": 92.68765745787846,
           "costPerProgramUsd": 0.409414125,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 98.06514116566521,
+          "score": 98.05783122941551,
           "costPerProgramUsd": 1.8576172499999999,
           "costBasis": "Standard list-price estimate"
         }
@@ -191,6 +257,7 @@
       "name": "GPT-6.2 Astra",
       "provider": "openai",
       "releaseDate": "2026-11-17",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-12-11",
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
@@ -210,13 +277,22 @@
         "ci95": 2.3,
         "trials": 330,
         "successes": 205,
-        "costPerTaskUsd": 4.2701,
+        "costPerTaskUsd": 4.270121212121213,
         "tokensPerTask": {
           "total": 3379571,
           "output": 49894
         },
         "minutesPerTask": 22.5,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-17-4-1-0-gpt-6-2-astra-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-17-4-1-0-gpt-6-2-astra-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/2ee86a5a-01da-47d9-8d54-4e2a6829915a",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 205,
+        "pricedTrials": 0,
+        "reportedCostUsd": 1409.14,
+        "visibleCostUsd": 0,
+        "costStatus": "partial",
+        "tableSuccesses": 205
       },
       "epoch": [
         {
@@ -244,19 +320,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 91.54998385469376,
+          "score": 91.58882004148775,
           "costPerProgramUsd": 0.15296900000000002,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 93.8453558492168,
+          "score": 93.84813966786521,
           "costPerProgramUsd": 0.22132,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 97.33261089588059,
+          "score": 97.34487666119769,
           "costPerProgramUsd": 0.678774,
           "costBasis": "Standard list-price estimate"
         }
@@ -267,6 +343,7 @@
       "name": "GPT-6.2 Sol",
       "provider": "openai",
       "releaseDate": "2026-11-17",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
@@ -286,13 +363,22 @@
         "ci95": 2.75,
         "trials": 330,
         "successes": 203,
-        "costPerTaskUsd": 1.0581,
+        "costPerTaskUsd": 1.0580606060606061,
         "tokensPerTask": {
           "total": 3288638,
           "output": 48561
         },
         "minutesPerTask": 20.2,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-17-4-1-0-gpt-6-2-sol-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-17-4-1-0-gpt-6-2-sol-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/ecdbb97b-0d45-46b9-846c-59abf8d902a5",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 203,
+        "pricedTrials": 3,
+        "reportedCostUsd": 349.16,
+        "visibleCostUsd": 4.83,
+        "costStatus": "partial",
+        "tableSuccesses": 203
       },
       "epoch": [
         {
@@ -320,19 +406,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 87.65556450928207,
+          "score": 87.63695593767775,
           "costPerProgramUsd": 0.05140225,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 93.6149732129504,
+          "score": 93.61122410367848,
           "costPerProgramUsd": 0.09717475,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 94.98041159034071,
+          "score": 94.97949303194095,
           "costPerProgramUsd": 0.19944099999999998,
           "costBasis": "Standard list-price estimate"
         }
@@ -343,6 +429,7 @@
       "name": "Gemini 4 Hydrogen",
       "provider": "google",
       "releaseDate": "2026-11-12",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/",
@@ -362,13 +449,22 @@
         "ci95": 2.97,
         "trials": 330,
         "successes": 186,
-        "costPerTaskUsd": 2.3765,
+        "costPerTaskUsd": 2.3764848484848486,
         "tokensPerTask": {
           "total": 10869576,
           "output": 119482
         },
         "minutesPerTask": 32.1,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-13-4-1-0-gemini-gemini-4-hydrogen-high-antigravity-cli.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-13-4-1-0-gemini-gemini-4-hydrogen-high-antigravity-cli.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/5492a962-55e8-43fa-925a-2aa93a682547",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 186,
+        "pricedTrials": 330,
+        "reportedCostUsd": 784.24,
+        "visibleCostUsd": 784.18,
+        "costStatus": "complete",
+        "tableSuccesses": 186
       },
       "epoch": [
         {
@@ -389,13 +485,13 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 57.839525283880775,
+          "score": 57.87697873863197,
           "costPerProgramUsd": 0.0554655,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 79.83708879973386,
+          "score": 79.84287516258429,
           "costPerProgramUsd": 0.128996625,
           "costBasis": "Standard list-price estimate"
         }
@@ -406,6 +502,7 @@
       "name": "Claude Fable 5.2",
       "provider": "anthropic",
       "releaseDate": "2026-11-09",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
@@ -425,13 +522,22 @@
         "ci95": 2.85,
         "trials": 330,
         "successes": 217,
-        "costPerTaskUsd": 49.9781,
+        "costPerTaskUsd": 49.9780606060606,
         "tokensPerTask": {
           "total": 47655770,
           "output": 491352
         },
         "minutesPerTask": 122.2,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-10-anthropic-claude-fable-5-2-max-claude-code.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-10-anthropic-claude-fable-5-2-max-claude-code.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/a8c62ada-1715-4553-bd4b-87cbf2527290",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 217,
+        "pricedTrials": 330,
+        "reportedCostUsd": 16492.76,
+        "visibleCostUsd": 16492.71,
+        "costStatus": "complete",
+        "tableSuccesses": 217
       },
       "epoch": [
         {
@@ -459,19 +565,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 91.79951693359585,
+          "score": 91.79176366989185,
           "costPerProgramUsd": 0.468819,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 94.0965055235954,
+          "score": 94.08535642417904,
           "costPerProgramUsd": 0.648709,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 99.41906613935946,
+          "score": 99.41909071166211,
           "costPerProgramUsd": 4.579015,
           "costBasis": "Standard list-price estimate"
         }
@@ -482,6 +588,7 @@
       "name": "Gemini 4 Carbon",
       "provider": "google",
       "releaseDate": "2026-10-28",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/",
@@ -501,13 +608,22 @@
         "ci95": 3.23,
         "trials": 330,
         "successes": 213,
-        "costPerTaskUsd": 4.1159,
+        "costPerTaskUsd": 4.115909090909091,
         "tokensPerTask": {
           "total": 11458164,
           "output": 166082
         },
         "minutesPerTask": 58.3,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-14-4-1-0-gemini-gemini-4-carbon-high-antigravity-cli.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-14-4-1-0-gemini-gemini-4-carbon-high-antigravity-cli.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/11495d14-273c-40d1-a450-d735939f9d17",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.1",
+        "originalSuccesses": 213,
+        "pricedTrials": 330,
+        "reportedCostUsd": 1358.25,
+        "visibleCostUsd": 1358.27,
+        "costStatus": "complete",
+        "tableSuccesses": 213
       },
       "epoch": [
         {
@@ -528,13 +644,13 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 85.66592747468293,
+          "score": 85.71635267307494,
           "costPerProgramUsd": 0.16463,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "high",
-          "score": 94.92535496427219,
+          "score": 94.94592322631568,
           "costPerProgramUsd": 0.79900425,
           "costBasis": "Standard list-price estimate"
         }
@@ -545,6 +661,7 @@
       "name": "GPT-6.1 Terra",
       "provider": "openai",
       "releaseDate": "2026-10-26",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
@@ -564,13 +681,22 @@
         "ci95": 3.09,
         "trials": 330,
         "successes": 176,
-        "costPerTaskUsd": 2.6498,
+        "costPerTaskUsd": 2.649818181818182,
         "tokensPerTask": {
           "total": 25702420,
           "output": 100138
         },
         "minutesPerTask": 38.2,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-12-4-1-0-gpt-6-1-terra-max-codex-regrade.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-12-4-1-0-gpt-6-1-terra-max-codex-regrade.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/6e108bc6-c946-4ff1-a8ac-edb3f9c68f2e",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 171,
+        "pricedTrials": 330,
+        "reportedCostUsd": 874.44,
+        "visibleCostUsd": 874.43,
+        "costStatus": "complete",
+        "tableSuccesses": 176
       },
       "epoch": [
         {
@@ -598,19 +724,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 80.32874615734002,
+          "score": 80.36711784444046,
           "costPerProgramUsd": 0.026974875000000002,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 79.1526898371897,
+          "score": 79.20307662965112,
           "costPerProgramUsd": 0.03952675,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 86.29259706765106,
+          "score": 86.29360505061219,
           "costPerProgramUsd": 0.10675300000000001,
           "costBasis": "Standard list-price estimate"
         }
@@ -621,6 +747,7 @@
       "name": "Claude Haiku 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-10-07",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://www.anthropic.com/claude-haiku-5-5",
@@ -640,13 +767,22 @@
         "ci95": 3.61,
         "trials": 330,
         "successes": 132,
-        "costPerTaskUsd": 2.8863,
+        "costPerTaskUsd": 2.8862727272727273,
         "tokensPerTask": {
           "total": 36595608,
           "output": 386483
         },
         "minutesPerTask": 67.7,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-12-4-1-0-haiku-5-5-max-claude-code-regrade.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-12-4-1-0-haiku-5-5-max-claude-code-regrade.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/968da0aa-608d-4cc2-87f3-d33607641b27",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 132,
+        "pricedTrials": 330,
+        "reportedCostUsd": 952.47,
+        "visibleCostUsd": 952.46,
+        "costStatus": "complete",
+        "tableSuccesses": 132
       },
       "epoch": [
         {
@@ -674,19 +810,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 36.60216904719774,
+          "score": 36.62110435012291,
           "costPerProgramUsd": 0.0031203999999999997,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 55.90258801098607,
+          "score": 55.945781931372146,
           "costPerProgramUsd": 0.0119476,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 75.05007763002357,
+          "score": 75.04384432207792,
           "costPerProgramUsd": 0.046909768750000004,
           "costBasis": "Standard list-price estimate"
         }
@@ -697,6 +833,7 @@
       "name": "Gemini 4 Argon",
       "provider": "google",
       "releaseDate": "2026-09-30",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-argon/",
@@ -716,13 +853,22 @@
         "ci95": 2.85,
         "trials": 330,
         "successes": 183,
-        "costPerTaskUsd": 3.3605,
+        "costPerTaskUsd": 3.3605454545454547,
         "tokensPerTask": {
           "total": 8423350,
           "output": 162988
         },
         "minutesPerTask": 64.9,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-13-4-1-0-gemini-4-argon-high-antigravity-cli-regrade.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-11-13-4-1-0-gemini-4-argon-high-antigravity-cli-regrade.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/ef95fa32-7bb5-410e-96ac-e4a2620ce3d2",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 181,
+        "pricedTrials": 330,
+        "reportedCostUsd": 1108.98,
+        "visibleCostUsd": 1108.92,
+        "costStatus": "complete",
+        "tableSuccesses": 183
       },
       "epoch": [
         {
@@ -750,19 +896,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 78.95249139752679,
+          "score": 78.90635257506652,
           "costPerProgramUsd": 0.08425525,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 76.28465168984316,
+          "score": 76.2774254455952,
           "costPerProgramUsd": 0.09679175,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "high",
-          "score": 89.16886313457519,
+          "score": 89.20726238186973,
           "costPerProgramUsd": 0.440512,
           "costBasis": "Standard list-price estimate"
         }
@@ -773,6 +919,7 @@
       "name": "GPT-6.1 Sol",
       "provider": "openai",
       "releaseDate": "2026-09-29",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-11-17",
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
@@ -783,22 +930,31 @@
         "maxInputTokens": 922000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Codex",
         "agentVersion": "0.159.0",
         "agentUrl": "https://openai.com/codex/",
         "effort": "max",
-        "accuracy": 58.18,
-        "ci95": 3.11,
+        "accuracy": 60.91,
+        "ci95": 2.97,
         "trials": 330,
-        "successes": 192,
-        "costPerTaskUsd": 1.9219,
+        "successes": 201,
+        "costPerTaskUsd": 1.921939393939394,
         "tokensPerTask": {
           "total": 4424050,
           "output": 94892
         },
         "minutesPerTask": 52.9,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-30-openai-gpt-6-1-sol-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-30-openai-gpt-6-1-sol-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/bc484c38-72d1-4b66-b85f-f7353d0d374c",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 192,
+        "pricedTrials": 329,
+        "reportedCostUsd": 634.24,
+        "visibleCostUsd": 634.28,
+        "costStatus": "partial",
+        "tableSuccesses": 201
       },
       "epoch": [
         {
@@ -826,19 +982,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 77.45197476721702,
+          "score": 77.4483924067287,
           "costPerProgramUsd": 0.0485635,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 86.3628913546384,
+          "score": 86.37252031414847,
           "costPerProgramUsd": 0.084337375,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 91.86543572443234,
+          "score": 91.84285938934157,
           "costPerProgramUsd": 0.2665285,
           "costBasis": "Standard list-price estimate"
         }
@@ -849,6 +1005,7 @@
       "name": "Claude Sonnet 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-09-28",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://www.anthropic.com/claude-sonnet-5-5",
@@ -859,22 +1016,31 @@
         "maxInputTokens": 1000000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Claude Code",
         "agentVersion": "2.1.284",
         "agentUrl": "https://claude.com/product/claude-code",
         "effort": "max",
-        "accuracy": 61.82,
-        "ci95": 2.94,
+        "accuracy": 63.94,
+        "ci95": 3,
         "trials": 330,
-        "successes": 204,
-        "costPerTaskUsd": 22.2232,
+        "successes": 211,
+        "costPerTaskUsd": 22.223151515151518,
         "tokensPerTask": {
           "total": 58827416,
           "output": 565388
         },
         "minutesPerTask": 123.9,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-30-anthropic-claude-sonnet-5-5-max-claude-code.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-30-anthropic-claude-sonnet-5-5-max-claude-code.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/cf669033-4634-484b-ba50-b6b09963231e",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 204,
+        "pricedTrials": 330,
+        "reportedCostUsd": 7333.64,
+        "visibleCostUsd": 7333.62,
+        "costStatus": "complete",
+        "tableSuccesses": 211
       },
       "epoch": [
         {
@@ -902,19 +1068,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 39.9790156573174,
+          "score": 39.985679892789555,
           "costPerProgramUsd": 0.040937249999999994,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 49.92958780231669,
+          "score": 49.89039477203299,
           "costPerProgramUsd": 0.06079725,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 92.6549628007304,
+          "score": 92.65959525351727,
           "costPerProgramUsd": 0.54817025,
           "costBasis": "Standard list-price estimate"
         }
@@ -925,6 +1091,7 @@
       "name": "Claude Opus 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-09-22",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://www.anthropic.com/claude-opus-5-5",
@@ -935,22 +1102,31 @@
         "maxInputTokens": 1000000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Claude Code",
         "agentVersion": "2.1.284",
         "agentUrl": "https://claude.com/product/claude-code",
         "effort": "max",
-        "accuracy": 64.85,
+        "accuracy": 65.76,
         "ci95": 3.11,
         "trials": 330,
-        "successes": 214,
-        "costPerTaskUsd": 14.2989,
+        "successes": 217,
+        "costPerTaskUsd": 14.298939393939392,
         "tokensPerTask": {
           "total": 24345704,
           "output": 269135
         },
         "minutesPerTask": 79.8,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-30-anthropic-claude-opus-5-5-max-claude-code.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-30-anthropic-claude-opus-5-5-max-claude-code.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/24f711aa-b0cc-4f09-8627-b5f70a27b73b",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 214,
+        "pricedTrials": 330,
+        "reportedCostUsd": 4718.65,
+        "visibleCostUsd": 4718.64,
+        "costStatus": "complete",
+        "tableSuccesses": 217
       },
       "epoch": [
         {
@@ -985,19 +1161,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 76.7932631587363,
+          "score": 76.84313689846873,
           "costPerProgramUsd": 0.11677924999999999,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 91.377199470907,
+          "score": 91.38606854343092,
           "costPerProgramUsd": 0.33381875,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 95.12915800933266,
+          "score": 95.10431895794359,
           "costPerProgramUsd": 1.98688675,
           "costBasis": "Standard list-price estimate"
         }
@@ -1008,6 +1184,7 @@
       "name": "GPT-6 Sol",
       "provider": "openai",
       "releaseDate": "2026-09-22",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-09-29",
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6-sol",
@@ -1018,22 +1195,31 @@
         "maxInputTokens": 922000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Codex",
         "agentVersion": "0.159.0",
         "agentUrl": "https://openai.com/codex/",
         "effort": "max",
-        "accuracy": 49.39,
+        "accuracy": 50.3,
         "ci95": 3.23,
         "trials": 330,
-        "successes": 163,
-        "costPerTaskUsd": 4.3979,
+        "successes": 166,
+        "costPerTaskUsd": 4.397939393939394,
         "tokensPerTask": {
           "total": 15084667,
           "output": 92642
         },
         "minutesPerTask": 44.4,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-30-openai-gpt-6-sol-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-30-openai-gpt-6-sol-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/700e8017-1e3d-48f4-8af8-882c007a3a16",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 163,
+        "pricedTrials": 329,
+        "reportedCostUsd": 1451.32,
+        "visibleCostUsd": 1451.33,
+        "costStatus": "partial",
+        "tableSuccesses": 166
       },
       "epoch": [
         {
@@ -1061,19 +1247,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 64.87045794555465,
+          "score": 64.88474675175387,
           "costPerProgramUsd": 0.043196000000000005,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 75.7780908992297,
+          "score": 75.80811263001131,
           "costPerProgramUsd": 0.07831456249999999,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 79.22071516455878,
+          "score": 79.2610230326716,
           "costPerProgramUsd": 0.20679475000000003,
           "costBasis": "Standard list-price estimate"
         }
@@ -1084,6 +1270,7 @@
       "name": "GPT-6 Luna",
       "provider": "openai",
       "releaseDate": "2026-09-22",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6-luna",
@@ -1094,22 +1281,31 @@
         "maxInputTokens": 922000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Codex",
         "agentVersion": "0.159.0",
         "agentUrl": "https://openai.com/codex/",
         "effort": "max",
-        "accuracy": 16.36,
-        "ci95": 2.72,
+        "accuracy": 15.15,
+        "ci95": 2.66,
         "trials": 330,
-        "successes": 54,
-        "costPerTaskUsd": 0.2186,
+        "successes": 50,
+        "costPerTaskUsd": 0.2186060606060606,
         "tokensPerTask": {
           "total": 11845833,
           "output": 137851
         },
         "minutesPerTask": 38.1,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-30-openai-gpt-6-luna-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-30-openai-gpt-6-luna-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/d717d657-6675-44a3-bda8-13e0bae434d2",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 54,
+        "pricedTrials": 330,
+        "reportedCostUsd": 72.14,
+        "visibleCostUsd": 72.09,
+        "costStatus": "complete",
+        "tableSuccesses": 50
       },
       "epoch": [
         {
@@ -1137,19 +1333,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 45.12505560401911,
+          "score": 45.101582942575654,
           "costPerProgramUsd": 0.0031813812500000004,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 40.974485436082006,
+          "score": 40.968867701296226,
           "costPerProgramUsd": 0.0038361124999999998,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 55.68946458331032,
+          "score": 55.72897446026523,
           "costPerProgramUsd": 0.0117399875,
           "costBasis": "Standard list-price estimate"
         }
@@ -1160,6 +1356,7 @@
       "name": "GPT-6 Astra",
       "provider": "openai",
       "releaseDate": "2026-09-03",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-11-17",
       "announcementUrl": "https://openai.com/index/gpt-6-astra/",
@@ -1203,19 +1400,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 83.91603776053763,
+          "score": 83.9176539137861,
           "costPerProgramUsd": 0.23918625000000002,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 88.84255415579025,
+          "score": 88.8260481483168,
           "costPerProgramUsd": 0.4090425,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 94.25029368322593,
+          "score": 94.27081024694124,
           "costPerProgramUsd": 1.30343,
           "costBasis": "Standard list-price estimate"
         }
@@ -1226,6 +1423,7 @@
       "name": "Gemini 3.8 Flash",
       "provider": "google",
       "releaseDate": "2026-09-02",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-11-12",
       "announcementUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
@@ -1236,22 +1434,31 @@
         "maxInputTokens": 1048576
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "mini-SWE-agent",
         "agentVersion": "2.4.6",
         "agentUrl": "https://github.com/SWE-agent/mini-swe-agent",
         "effort": "high",
-        "accuracy": 19.09,
+        "accuracy": 18.18,
         "ci95": 3.36,
         "trials": 330,
-        "successes": 63,
-        "costPerTaskUsd": null,
+        "successes": 60,
+        "costPerTaskUsd": 5.541727272727273,
         "tokensPerTask": {
           "total": 52090089,
           "output": 206232
         },
         "minutesPerTask": 33.3,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-01-gemini-gemini-3-8-flash-high-mini-swe-agent.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-01-gemini-gemini-3-8-flash-high-mini-swe-agent.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/619db320-c510-4efb-aa37-8bea87b5298d",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 63,
+        "pricedTrials": 330,
+        "reportedCostUsd": 1828.77,
+        "visibleCostUsd": 1828.79,
+        "costStatus": "complete",
+        "tableSuccesses": 60
       },
       "epoch": [
         {
@@ -1279,19 +1486,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 54.002092053775634,
+          "score": 53.98666473040112,
           "costPerProgramUsd": 0.031941679879238995,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 59.595801257142845,
+          "score": 59.572562661053,
           "costPerProgramUsd": 0.07182689102312519,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "high",
-          "score": 64.215558898735,
+          "score": 64.20897477324363,
           "costPerProgramUsd": 0.14318721034763582,
           "costBasis": "Standard list-price estimate"
         }
@@ -1302,6 +1509,7 @@
       "name": "Claude Fable 5.1",
       "provider": "anthropic",
       "releaseDate": "2026-09-01",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-11-09",
       "announcementUrl": "https://www.anthropic.com/claude-fable-and-mythos-5-1",
@@ -1312,22 +1520,31 @@
         "maxInputTokens": 1000000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Claude Code",
         "agentVersion": "2.1.257",
         "agentUrl": "https://claude.com/product/claude-code",
         "effort": "max",
-        "accuracy": 57.88,
-        "ci95": 3.76,
+        "accuracy": 57.27,
+        "ci95": 3.83,
         "trials": 330,
-        "successes": 191,
-        "costPerTaskUsd": 18.9197,
+        "successes": 189,
+        "costPerTaskUsd": 18.919696969696968,
         "tokensPerTask": {
           "total": 8321884,
           "output": 191277
         },
         "minutesPerTask": 64.9,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-02-anthropic-claude-fable-5-1-max-claude-code.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-02-anthropic-claude-fable-5-1-max-claude-code.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/7b059ed7-88dd-456a-9eda-50ee194458bd",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 191,
+        "pricedTrials": 330,
+        "reportedCostUsd": 6243.5,
+        "visibleCostUsd": 6243.52,
+        "costStatus": "complete",
+        "tableSuccesses": 189
       },
       "epoch": [
         {
@@ -1355,19 +1572,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 84.74041788732835,
+          "score": 84.75691901982567,
           "costPerProgramUsd": 0.7923815012907612,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 82.55225778164177,
+          "score": 82.56494907829286,
           "costPerProgramUsd": 1.1541937045345083,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 93.90572372369294,
+          "score": 93.88213282904296,
           "costPerProgramUsd": 5.15427625,
           "costBasis": "Standard list-price estimate"
         }
@@ -1378,6 +1595,7 @@
       "name": "Gemini 3.7 Flash",
       "provider": "google",
       "releaseDate": "2026-08-13",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-09-02",
       "announcementUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.7-flash",
@@ -1388,22 +1606,31 @@
         "maxInputTokens": 1048576
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "mini-SWE-agent",
         "agentVersion": "2.4.6",
         "agentUrl": "https://github.com/SWE-agent/mini-swe-agent",
         "effort": "high",
-        "accuracy": 11.21,
-        "ci95": 2.45,
+        "accuracy": 12.42,
+        "ci95": 2.52,
         "trials": 330,
-        "successes": 37,
-        "costPerTaskUsd": 3.8238,
+        "successes": 41,
+        "costPerTaskUsd": 3.8238484848484844,
         "tokensPerTask": {
           "total": 33749060,
           "output": 157982
         },
         "minutesPerTask": 28.1,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-09-02-gemini-gemini-3-7-flash-high-mini-swe-agent.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-09-02-gemini-gemini-3-7-flash-high-mini-swe-agent.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/9826f231-f924-444b-92e5-b02a7cc43945",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 37,
+        "pricedTrials": 330,
+        "reportedCostUsd": 1261.87,
+        "visibleCostUsd": 1261.96,
+        "costStatus": "complete",
+        "tableSuccesses": 41
       },
       "epoch": [
         {
@@ -1435,6 +1662,7 @@
       "name": "Claude Opus 5",
       "provider": "anthropic",
       "releaseDate": "2026-07-24",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-09-22",
       "announcementUrl": "https://www.anthropic.com/news/claude-opus-5",
@@ -1445,22 +1673,31 @@
         "maxInputTokens": 1000000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Claude Code",
         "agentVersion": "2.1.231",
         "agentUrl": "https://claude.com/product/claude-code",
         "effort": "max",
-        "accuracy": 51.82,
+        "accuracy": 52.12,
         "ci95": 3.39,
         "trials": 330,
-        "successes": 171,
-        "costPerTaskUsd": 18.0882,
+        "successes": 172,
+        "costPerTaskUsd": null,
         "tokensPerTask": {
           "total": 19779235,
           "output": 200037
         },
         "minutesPerTask": 79.9,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-08-26-anthropic-claude-opus-5-max-claude-code.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-08-26-anthropic-claude-opus-5-max-claude-code.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/78a3e222-165d-4659-8716-a40d13054782",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 171,
+        "pricedTrials": 330,
+        "reportedCostUsd": 5969.11,
+        "visibleCostUsd": 6059.99,
+        "costStatus": "conflict",
+        "tableSuccesses": 174
       },
       "epoch": [
         {
@@ -1506,6 +1743,7 @@
       "name": "Gemini 3.5 Flash-Lite",
       "provider": "google",
       "releaseDate": "2026-07-21",
+      "modifiedOn": "2026-12-20",
       "deprecated": false,
       "supersededOn": null,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/",
@@ -1553,6 +1791,7 @@
       "name": "Gemini 3.6 Flash",
       "provider": "google",
       "releaseDate": "2026-07-21",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-08-13",
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/",
@@ -1607,6 +1846,7 @@
       "name": "Claude Sonnet 5",
       "provider": "anthropic",
       "releaseDate": "2026-06-30",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-09-28",
       "announcementUrl": "https://www.anthropic.com/news/claude-sonnet-5",
@@ -1617,22 +1857,31 @@
         "maxInputTokens": 1000000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Claude Code",
         "agentVersion": "2.1.231",
         "agentUrl": "https://claude.com/product/claude-code",
         "effort": "max",
-        "accuracy": 12.42,
-        "ci95": 3.06,
+        "accuracy": 12.12,
+        "ci95": 3,
         "trials": 330,
-        "successes": 41,
-        "costPerTaskUsd": 29.1026,
+        "successes": 40,
+        "costPerTaskUsd": 29.102606060606064,
         "tokensPerTask": {
           "total": 65339942,
           "output": 353330
         },
         "minutesPerTask": 108.5,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-08-26-anthropic-claude-sonnet-5-max-claude-code.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-08-26-anthropic-claude-sonnet-5-max-claude-code.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/b86efe05-1761-44fe-a744-6e8836b14b97",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 41,
+        "pricedTrials": 329,
+        "reportedCostUsd": 9603.86,
+        "visibleCostUsd": 9604,
+        "costStatus": "partial",
+        "tableSuccesses": 40
       },
       "epoch": [
         {
@@ -1667,19 +1916,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 42.42199148435616,
+          "score": 42.38873798214226,
           "costPerProgramUsd": 0.06167125,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 43.19109792431666,
+          "score": 43.14944462619481,
           "costPerProgramUsd": 0.06562375000000001,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 54.26535297826243,
+          "score": 54.23328350538005,
           "costPerProgramUsd": 0.35099375,
           "costBasis": "Standard list-price estimate"
         }
@@ -1690,6 +1939,7 @@
       "name": "GPT-5.6 Sol",
       "provider": "openai",
       "releaseDate": "2026-06-26",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-09-22",
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
@@ -1700,22 +1950,31 @@
         "maxInputTokens": 922000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Codex",
         "agentVersion": "0.149.1",
         "agentUrl": "https://openai.com/codex/",
         "effort": "max",
-        "accuracy": 37.27,
-        "ci95": 3.78,
+        "accuracy": 38.48,
+        "ci95": 3.83,
         "trials": 330,
-        "successes": 123,
-        "costPerTaskUsd": 7.7021,
+        "successes": 127,
+        "costPerTaskUsd": null,
         "tokensPerTask": {
           "total": 13363482,
           "output": 71065
         },
         "minutesPerTask": 39.8,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-08-26-openai-gpt-5-6-sol-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-08-26-openai-gpt-5-6-sol-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/486aaf37-9109-4456-ad3a-eb22f31a7a4f",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 123,
+        "pricedTrials": 330,
+        "reportedCostUsd": 2541.7,
+        "visibleCostUsd": 2598.09,
+        "costStatus": "conflict",
+        "tableSuccesses": 127
       },
       "epoch": [
         {
@@ -1764,19 +2023,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 54.37417195339644,
+          "score": 54.33391347696539,
           "costPerProgramUsd": 0.12786562499999998,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 66.82144856463432,
+          "score": 66.78904988605926,
           "costPerProgramUsd": 0.229063125,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 80.02387179855302,
+          "score": 79.990138110529,
           "costPerProgramUsd": 0.7965692187500001,
           "costBasis": "Standard list-price estimate"
         }
@@ -1787,6 +2046,7 @@
       "name": "GPT-5.6 Terra",
       "provider": "openai",
       "releaseDate": "2026-06-26",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-10-26",
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
@@ -1797,7 +2057,7 @@
         "maxInputTokens": 922000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Codex",
         "agentVersion": "0.149.1",
         "agentUrl": "https://openai.com/codex/",
@@ -1806,13 +2066,22 @@
         "ci95": 3.25,
         "trials": 330,
         "successes": 71,
-        "costPerTaskUsd": 5.2531,
+        "costPerTaskUsd": 5.2530909090909095,
         "tokensPerTask": {
           "total": 17223654,
           "output": 100681
         },
         "minutesPerTask": 41.9,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-08-26-openai-gpt-5-6-terra-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-08-26-openai-gpt-5-6-terra-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/46bd5665-24ec-4b9b-917f-2b362174f4f7",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 71,
+        "pricedTrials": 329,
+        "reportedCostUsd": 1733.52,
+        "visibleCostUsd": 1733.53,
+        "costStatus": "partial",
+        "tableSuccesses": 71
       },
       "epoch": [
         {
@@ -1854,19 +2123,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 35.10455395673527,
+          "score": 35.12527363563398,
           "costPerProgramUsd": 0.07671781250000001,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 48.60031489611412,
+          "score": 48.59349600596093,
           "costPerProgramUsd": 0.09696234375000001,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 54.29654744864399,
+          "score": 54.26527664824091,
           "costPerProgramUsd": 0.38340421874999997,
           "costBasis": "Standard list-price estimate"
         }
@@ -1877,6 +2146,7 @@
       "name": "GPT-5.6 Luna",
       "provider": "openai",
       "releaseDate": "2026-06-26",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-09-22",
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
@@ -1887,22 +2157,31 @@
         "maxInputTokens": 922000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Codex",
         "agentVersion": "0.149.1",
         "agentUrl": "https://openai.com/codex/",
         "effort": "max",
-        "accuracy": 17.27,
-        "ci95": 2.85,
+        "accuracy": 17.58,
+        "ci95": 2.91,
         "trials": 330,
-        "successes": 57,
-        "costPerTaskUsd": 1.0505,
+        "successes": 58,
+        "costPerTaskUsd": 1.0505151515151516,
         "tokensPerTask": {
           "total": 35022617,
           "output": 185705
         },
         "minutesPerTask": 68.1,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-08-26-openai-gpt-5-6-luna-max-codex.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-08-26-openai-gpt-5-6-luna-max-codex.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/79fc5260-30ee-40db-b48d-2b6f7c8b3c33",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 57,
+        "pricedTrials": 329,
+        "reportedCostUsd": 346.67,
+        "visibleCostUsd": 346.67,
+        "costStatus": "partial",
+        "tableSuccesses": 58
       },
       "epoch": [
         {
@@ -1958,19 +2237,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 23.78695420357296,
+          "score": 23.78342094654084,
           "costPerProgramUsd": 0.004598475,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 42.776059047470355,
+          "score": 42.737992259986186,
           "costPerProgramUsd": 0.00631805625,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 53.44323115303743,
+          "score": 53.443017149237846,
           "costPerProgramUsd": 0.030833324999999998,
           "costBasis": "Standard list-price estimate"
         }
@@ -1981,6 +2260,7 @@
       "name": "Claude Fable 5",
       "provider": "anthropic",
       "releaseDate": "2026-06-09",
+      "modifiedOn": "2026-12-20",
       "deprecated": true,
       "supersededOn": "2026-09-01",
       "announcementUrl": "https://www.anthropic.com/news/claude-fable-5-mythos-5",
@@ -1991,22 +2271,31 @@
         "maxInputTokens": 1000000
       },
       "terminalBench": {
-        "version": "4.0",
+        "version": "4.1",
         "agent": "Claude Code",
         "agentVersion": "2.1.231",
         "agentUrl": "https://claude.com/product/claude-code",
         "effort": "max",
-        "accuracy": 44.55,
-        "ci95": 3.85,
+        "accuracy": 44.85,
+        "ci95": 3.83,
         "trials": 330,
-        "successes": 147,
-        "costPerTaskUsd": 22.0152,
+        "successes": 148,
+        "costPerTaskUsd": 22.01518181818182,
         "tokensPerTask": {
           "total": 11470365,
           "output": 177636
         },
         "minutesPerTask": 70,
-        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-08-26-anthropic-claude-fable-5-max-claude-code.json"
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions/2026-08-26-anthropic-claude-fable-5-max-claude-code.json",
+        "gradeUrl": "https://hub.harborframework.com/orgs/terminal-bench/datasets/terminal-bench/5/leaderboards/4-1-0/entries/fdf6c2a1-4647-4354-9496-0edb32e24e29",
+        "reviewedOn": "2026-12-20",
+        "originalVersion": "4.0",
+        "originalSuccesses": 147,
+        "pricedTrials": 330,
+        "reportedCostUsd": 7265.01,
+        "visibleCostUsd": 7264.99,
+        "costStatus": "complete",
+        "tableSuccesses": 148
       },
       "epoch": [
         {
@@ -2055,23 +2344,52 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 57.84622906536156,
+          "score": 57.842042971037586,
           "costPerProgramUsd": 0.28860625,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 63.9452606486697,
+          "score": 63.93686189393827,
           "costPerProgramUsd": 0.5233875,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 75.0058743004738,
+          "score": 74.97064882347988,
           "costPerProgramUsd": 1.47056875,
           "costBasis": "Standard list-price estimate"
         }
       ]
+    },
+    {
+      "slug": "gemma-4-31b-it-qat",
+      "name": "Gemma 4 31B IT QAT",
+      "provider": "google",
+      "releaseDate": "2026-06-05",
+      "modifiedOn": "2026-12-20",
+      "deprecated": false,
+      "supersededOn": null,
+      "announcementUrl": null,
+      "pricing": null,
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": null,
+          "score": 85.2,
+          "stderr": 2.2,
+          "runOn": "2026-12-10"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": null,
+          "score": 30.9,
+          "stderr": 2.7,
+          "runOn": "2026-12-11"
+        }
+      ],
+      "gameBench": []
     }
   ]
 }

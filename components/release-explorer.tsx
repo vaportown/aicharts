@@ -22,7 +22,7 @@ import {
   formatTokens,
   formatUsd,
 } from "@/lib/format";
-import { BENCHMARK_CHOICES, CHART_BENCHMARKS, type BenchmarkId, type BenchmarkSources, type ChartBenchmark } from "@/lib/benchmarks";
+import { BENCHMARK_CHOICES, CHART_BENCHMARKS, type BenchmarkSources } from "@/lib/benchmarks";
 import { buildLineup } from "@/lib/lineup";
 import { bestEpoch, effortName } from "@/lib/measures";
 import {
@@ -41,122 +41,61 @@ import {
   PROVIDERS,
   TERMINAL_BENCH,
   type BudgetAxis,
-  type ContextMode,
   type CurveEffort,
   type ModelRelease,
   type ProviderId,
   type ReleaseDataset,
 } from "@/lib/types";
 
-/**
- * The feed's two orders. Lineup groups current and superseded models by tier,
- * so siblings from each lab sit together, and charts them against today's
- * field. Releases lists them by date against the field each one launched into.
- */
-type FeedView = "lineup" | "releases";
-const VIEW_CONTEXT: Readonly<Record<FeedView, ContextMode>> = {
-  lineup: "live",
-  releases: "release",
-};
+import {
+  benchmarkScore, explorerQuery, isChartBenchmark, openingRelease, readExplorer, VIEW_CONTEXT,
+  type ExplorerState, type FeedView,
+} from "@/lib/explorer-state";
+import { gradeNote, gradeSource, priceNote } from "@/lib/evidence";
+import { studyPath } from "@/lib/scenario";
+import { effortUrl } from "@/lib/effort";
 
-const DEFAULT_BENCHMARK = "argo-bench";
-const isChartBenchmark = (id: BenchmarkId): id is ChartBenchmark => Object.hasOwn(CHART_BENCHMARKS, id);
-
-function benchmarkScore(release: ModelRelease, benchmark: BenchmarkId): number | null {
-  if (benchmark === "terminal-bench") return release.terminalBench?.accuracy ?? null;
-  if (isChartBenchmark(benchmark)) {
-    const runs = benchmarkEfforts(release, benchmark);
-    return runs.length ? Math.max(...runs.map((run) => run.score)) : null;
-  }
-  return bestEpoch(release, benchmark)?.score ?? null;
-}
-
-/** Start on a release with a point or score on the chosen benchmark. */
-function openingRelease(releases: readonly ModelRelease[], benchmark: BenchmarkId): ModelRelease {
-  return releases.find((r) =>
-    benchmark === "terminal-bench"
-      ? r.terminalBench?.costPerTaskUsd != null
-      : benchmarkScore(r, benchmark) !== null,
-  ) ?? releases[0]!;
-}
-
-export function ReleaseExplorer({
-  dataset,
-  benchmarkSources,
-  initialReleaseSlug,
-  initialAxis,
-  initialContext,
-}: Readonly<{
+export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly<{
   dataset: ReleaseDataset;
   benchmarkSources: BenchmarkSources;
-  initialReleaseSlug?: string;
-  initialAxis?: BudgetAxis;
-  initialContext?: ContextMode;
+  initial: { state: ExplorerState; warning: string };
 }>) {
   const chartSectionRef = useRef<HTMLElement>(null);
   const gameBenchSource = dataset.sources.find((source) => source.id === "gamebench-2");
-  const [benchmark, setBenchmark] = useState<BenchmarkId>(DEFAULT_BENCHMARK);
-  const [activeEffort, setActiveEffort] = useState<CurveEffort | null>(null);
-  const openingSlug = useMemo(
-    () => openingRelease(dataset.releases, benchmark).slug,
-    [dataset.releases, benchmark],
-  );
-  const defaultRelease = useMemo(() => {
-    if (initialReleaseSlug) {
-      const found = dataset.releases.find((r) => r.slug === initialReleaseSlug);
-      if (found) return found;
-    }
-    return openingRelease(dataset.releases, DEFAULT_BENCHMARK);
-  }, [dataset.releases, initialReleaseSlug]);
-
-  const [selectedSlug, setSelectedSlug] = useState<string>(defaultRelease.slug);
-  const [axis, setAxis] = useState<BudgetAxis>(initialAxis ?? "cost");
-  const [view, setView] = useState<FeedView>("lineup");
-  const [contextMode, setContextMode] = useState<ContextMode>(
-    initialContext ?? VIEW_CONTEXT.lineup,
-  );
-  const [providerFilter, setProviderFilter] = useState<ProviderId | "all">("all");
+  const [benchmark, setBenchmark] = useState(initial.state.benchmark);
+  const [activeEffort, setActiveEffort] = useState(initial.state.activeEffort);
+  const [selectedSlug, setSelectedSlug] = useState(initial.state.selectedSlug);
+  const [axis, setAxis] = useState(initial.state.axis);
+  const [view, setView] = useState(initial.state.view);
+  const [contextMode, setContextMode] = useState(initial.state.contextMode);
+  const [providerFilter, setProviderFilter] = useState(initial.state.providerFilter);
+  const [warning, setWarning] = useState(initial.warning);
   const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
-  const [urlHydrated, setUrlHydrated] = useState(false);
+  const lastQuery = useRef<string | null>(null);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("aicharts-theme");
-      if (saved === "light" || saved === "dark") {
-        setTheme(saved);
-      }
+      if (saved === "light" || saved === "dark") setTheme(saved);
     } catch {
-      // ignore storage errors
+      // Keep the system appearance when storage is unavailable.
     }
-
-    const params = new URLSearchParams(window.location.search);
-    const axisParam = params.get("axis");
-    const benchParam = params.get("bench");
-    const requested = BENCHMARK_CHOICES.find((option) => option.id === benchParam)?.id;
-    const wasTerminal = params.get("metric") === "terminalBench4" || axisParam === "tokens";
-    const nextBenchmark = requested === "game-bench" && !gameBenchSource
-      ? DEFAULT_BENCHMARK
-      : requested ?? (wasTerminal ? "terminal-bench" : DEFAULT_BENCHMARK);
-    setBenchmark(nextBenchmark);
-    const relParam = params.get("release");
-    const initial = dataset.releases.find((r) => r.slug === relParam) ??
-      (initialReleaseSlug ? defaultRelease : openingRelease(dataset.releases, nextBenchmark));
-    setSelectedSlug(initial.slug);
-    if (isChartBenchmark(nextBenchmark) && nextBenchmark !== "terminal-bench") {
-      const effort = benchmarkEfforts(initial, nextBenchmark).find((run) => run.effort === params.get("effort"))?.effort;
-      if (effort) setActiveEffort(effort);
-    }
-    if (axisParam === "cost" || axisParam === "tokens") {
-      setAxis(axisParam);
-    }
-    const viewParam: FeedView = params.get("view") === "releases" ? "releases" : "lineup";
-    setView(viewParam);
-    const ctxParam = params.get("ctx");
-    setContextMode(
-      ctxParam === "release" || ctxParam === "live" ? ctxParam : VIEW_CONTEXT[viewParam],
-    );
-    setUrlHydrated(true);
-  }, [dataset.releases, defaultRelease, gameBenchSource, initialReleaseSlug]);
+    const restore = () => {
+      const restored = readExplorer(new URLSearchParams(location.search), dataset);
+      const s = restored.state;
+      lastQuery.current = explorerQuery(s, openingRelease(dataset.releases, s.benchmark).slug);
+      setBenchmark(s.benchmark);
+      setSelectedSlug(s.selectedSlug);
+      setActiveEffort(s.activeEffort);
+      setView(s.view);
+      setContextMode(s.contextMode);
+      setProviderFilter(s.providerFilter);
+      setAxis(s.axis);
+      setWarning(restored.warning);
+    };
+    window.addEventListener("popstate", restore);
+    return () => window.removeEventListener("popstate", restore);
+  }, [dataset]);
 
   const cycleTheme = useCallback(() => {
     setTheme((prev) => {
@@ -176,27 +115,26 @@ export function ReleaseExplorer({
     });
   }, []);
 
-  const selectedRelease = useMemo(
-    () => dataset.releases.find((r) => r.slug === selectedSlug) ?? defaultRelease,
-    [dataset.releases, selectedSlug, defaultRelease],
+  const selectedRelease = dataset.releases.find((r) => r.slug === selectedSlug)!;
+  const selection = explorerQuery(
+    { benchmark, activeEffort, selectedSlug, axis, view, contextMode, providerFilter },
+    openingRelease(dataset.releases, benchmark).slug,
   );
-
   useEffect(() => {
-    if (!urlHydrated || typeof window === "undefined") return;
-    const params = new URLSearchParams();
-    if (selectedRelease.slug !== openingSlug) {
-      params.set("release", selectedRelease.slug);
+    const previous = lastQuery.current;
+    lastQuery.current = selection;
+    if (previous === null || previous === selection) return;
+    setWarning("");
+    history.pushState(null, "", location.pathname + (selection ? "?" + selection : ""));
+  }, [selection]);
+
+  function filterLab(next: ProviderId | "all") {
+    setProviderFilter(next);
+    if (next !== "all" && selectedRelease.provider !== next) {
+      setSelectedSlug(openingRelease(dataset.releases.filter((r) => r.provider === next), benchmark).slug);
+      setActiveEffort(null);
     }
-    const tokens = isChartBenchmark(benchmark) && CHART_BENCHMARKS[benchmark].tokens && axis === "tokens";
-    if (benchmark !== DEFAULT_BENCHMARK || tokens) params.set("bench", benchmark);
-    if (tokens) params.set("axis", "tokens");
-    if (activeEffort) params.set("effort", activeEffort);
-    if (view !== "lineup") params.set("view", view);
-    if (contextMode !== VIEW_CONTEXT[view]) params.set("ctx", contextMode);
-    const qs = params.toString();
-    const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
-    window.history.replaceState(null, "", nextUrl);
-  }, [urlHydrated, selectedRelease.slug, openingSlug, benchmark, activeEffort, axis, view, contextMode]);
+  }
 
   // Each order brings its own field: today's for the lineup, launch day's for releases.
   const selectView = useCallback((next: FeedView) => {
@@ -395,6 +333,7 @@ export function ReleaseExplorer({
           <nav className="journal-nav" aria-label="Product pages">
             <a href="/models">Models</a>
             <a href="/compare">Compare</a>
+            <a href="/effort">Effort</a>
             <a href="/local">Local</a>
             <a href="/agents">Agents</a>
             <a href="/blog">Blog</a>
@@ -424,6 +363,12 @@ export function ReleaseExplorer({
 
       <main className="main-stack">
         <h1 className="explorer-title">AI model benchmarks</h1>
+        {warning && <p className="selection-notice" role="status">{warning}</p>}
+        <div className="study-note">
+          <a href={studyPath}>After a miss, retry or switch?</a>
+          <a href="/compare/gpt-6-3-astra-vs-gemini-4-carbon">Astra vs Carbon</a>
+          <a href="#model-list">Choose a model ↓</a>
+        </div>
         {/* Selected Release Pareto Card */}
         <section
           ref={chartSectionRef}
@@ -447,6 +392,7 @@ export function ReleaseExplorer({
                     {formatFullDate(selectedRelease.releaseDate)}
                   </time>
                   <span className="dot-sep">·</span>
+                  {selectedRelease.deprecated && <span>Superseded</span>}
                   <a className="release-head__page" href={`/models/${selectedRelease.slug}`}>
                     Model page
                   </a>
@@ -474,6 +420,7 @@ export function ReleaseExplorer({
               value={benchmark}
               onSelect={(next) => {
                 setBenchmark(next);
+                if (!isChartBenchmark(next) || !CHART_BENCHMARKS[next].tokens) setAxis("cost");
                 setActiveEffort(null);
                 if (benchmarkScore(selectedRelease, next) === null) {
                   setSelectedSlug(openingRelease(filteredFeedReleases, next).slug);
@@ -526,6 +473,14 @@ export function ReleaseExplorer({
             </div>
           </div>
 
+          {source && <p className="chart-snapshot">
+            Snapshot · <time dateTime={source.date}>{formatFullDate(source.date)}</time>
+            {" · "}{contextMode === "live" ? "Current models with results" : "Models available at release"}
+          </p>}
+          {chartBenchmark === "terminal-bench" && <p className="chart-snapshot">
+            <a href="/benchmarks/terminal-bench">Terminal-Bench {selectedRelease.terminalBench?.version || "leaderboard"}</a>
+            {chartAxis === "cost" && " · Board means per attempt. Some prices are missing."}
+          </p>}
           {chartBenchmark ? (
             <ParetoChart
               releases={contextualReleases}
@@ -561,8 +516,8 @@ export function ReleaseExplorer({
                       {curveBenchmark
                         ? `No ${chartMeta?.label} result for ${selectedRelease.name}.`
                         : selectedRelease.terminalBench
-                        ? "Its Terminal-Bench run reported no cost, so it is on the tokens chart only."
-                        : `No Terminal-Bench run yet, so ${selectedRelease.name} is not on the chart.`}
+                        ? "Cost unavailable. See the tokens chart for this run."
+                        : `The catalog has no reviewed Terminal-Bench run for ${selectedRelease.name}.`}
                     </span>
                   </div>
                 ) : frontierComparison.onFrontier ? (
@@ -630,13 +585,14 @@ export function ReleaseExplorer({
               ) : <MeasureTable release={selectedRelease} />}
             </div>
           )}
+          {curveBenchmark && benchmarkEfforts(selectedRelease, curveBenchmark).length > 1 &&
+            <p className="benchmark-note"><a href={effortUrl(curveBenchmark, selectedRelease.slug)}>Compare the cost of changing effort on {selectedRelease.name}</a></p>}
           {source && (
             <p className="benchmark-note">
               {chartMeta?.description}{" "}
               <a href={source.url}>{source.label}</a> ·{" "}
               {source.credit && <>{source.credit} · </>}
-              <a href={source.referenceUrl}>{source.referenceLabel}</a> ·{" "}
-              <time dateTime={source.date}>{formatFullDate(source.date)}</time>
+              <a href={source.referenceUrl}>{source.referenceLabel}</a>
             </p>
           )}
           {curveBenchmark === "game-bench" && gameBenchSource && (
@@ -649,7 +605,7 @@ export function ReleaseExplorer({
         </section>
 
         {/* Model feed: lineup tiers or release dates */}
-        <section className="feed-section" aria-label="Models">
+        <section id="model-list" className="feed-section" aria-label="Models">
           <div className="feed-header">
             <div className="feed-header__left">
               <h2 className="feed-header__title">Models</h2>
@@ -682,7 +638,7 @@ export function ReleaseExplorer({
                 role="tab"
                 aria-selected={providerFilter === "all"}
                 className={`filter-pill${providerFilter === "all" ? " is-active" : ""}`}
-                onClick={() => setProviderFilter("all")}
+                onClick={() => filterLab("all")}
               >
                 All
               </button>
@@ -693,7 +649,7 @@ export function ReleaseExplorer({
                   role="tab"
                   aria-selected={providerFilter === pid}
                   className={`filter-pill filter-pill--${pid}${providerFilter === pid ? " is-active" : ""}`}
-                  onClick={() => setProviderFilter((curr) => (curr === pid ? "all" : pid))}
+                  onClick={() => filterLab(providerFilter === pid ? "all" : pid)}
                 >
                   <ProviderLogo provider={pid} size={13} />
                   <span>{PROVIDERS[pid].shortName}</span>
@@ -738,7 +694,7 @@ export function ReleaseExplorer({
           )}
         </section>
         <nav className="data-note" aria-label="Benchmark reports and cost tools">
-          <a href="/compare">AI model comparisons</a> · <a href="/benchmarks/terminal-bench">Terminal-Bench leaderboard</a> · <a href="/local">Local AI benchmarks</a> · <a href="https://vapor.town/models">Model pricing on Vapor</a> · <a href="https://vapor.town/tools/agent-cost-calculator">Agent cost calculator</a>
+          <a href="/compare">AI model comparisons</a> · <a href="/benchmarks/terminal-bench">Terminal-Bench leaderboard</a> · <a href="/local">Local AI benchmarks</a> · <a href="/effort">Compare reasoning settings</a>
         </nav>
         <p className="data-note">
           Data from{" "}
@@ -767,9 +723,9 @@ export function ReleaseExplorer({
 function MeasureTable({ release }: Readonly<{ release: ModelRelease }>) {
   const run = release.terminalBench;
   const facts = [
-    run && run.costPerTaskUsd !== null ? `${formatUsd(run.costPerTaskUsd)} per task` : null,
+    run && run.costPerTaskUsd !== null ? `${formatUsd(run.costPerTaskUsd)} per attempt` : null,
     run ? `${formatTokens(run.tokensPerTask.output)} output tokens` : null,
-    run?.minutesPerTask != null ? `${Math.round(run.minutesPerTask)} min per task` : null,
+    run?.minutesPerTask != null ? `${Math.round(run.minutesPerTask)} min per attempt` : null,
     release.pricing
       ? `API ${formatPrice(release.pricing.inputPer1M)}/${formatPrice(release.pricing.outputPer1M)} per 1M tokens`
       : null,
@@ -793,7 +749,7 @@ function MeasureTable({ release }: Readonly<{ release: ModelRelease }>) {
             {run ? formatScore(run.accuracy, "%") : "—"}
           </span>
           <span role="cell" className="effort-row__cell">
-            {run ? `${run.agent} · ${effortName(run.effort)}` : "No run yet"}
+            {run ? `${run.agent} · ${effortName(run.effort)}` : "No reviewed run"}
           </span>
         </div>
         {EPOCH_BENCHMARKS.map((benchmark) => {
@@ -814,6 +770,9 @@ function MeasureTable({ release }: Readonly<{ release: ModelRelease }>) {
         })}
       </div>
       {facts.length > 0 && <p className="measure-facts mono">{facts.join(" · ")}</p>}
+      {run && <p className="benchmark-note">
+        <a href={gradeSource(run)}>{run.successes}/{run.trials} passes</a> · {gradeNote(run)} {priceNote(run)} Reviewed {run.reviewedOn}.
+      </p>}
     </>
   );
 }

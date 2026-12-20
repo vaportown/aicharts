@@ -2,6 +2,10 @@
 
 The explorer uses reduced extracts of the published results below. aicharts matches results to release catalog IDs and keeps the tested effort settings and chart metrics for the matched models.
 
+## Terminal-Bench
+
+The [Terminal-Bench submissions](https://github.com/harbor-framework/terminal-bench/tree/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions) use the [Apache 2.0 license](https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/LICENSE), reproduced below. aicharts links the original submissions to the [4.1 leaderboard](https://www.tbench.ai/?version=4.1) and the [publisher’s regrade notes](https://www.tbench.ai/news/terminal-bench-4-1). The December 20, 2026 study computes aggregate counts, price coverage, and comparisons from published results. The study excludes task text, agent traces, and solutions.
+
 ## Argo-Bench
 
 Gabriel Tomitsuka, Arman Raayatsanati, Emma Xing, Duke Gand and Joseph J. Ma (2026). *Argo-Bench: Evaluating Data Agents on Enterprise-Scale Workflows*. arXiv:2610.02122. aicharts uses mean task scores, model API costs and output tokens from TextQL's v1.4.2 leaderboard snapshot dated November 19, 2026. [Paper](https://arxiv.org/abs/2610.02122), [publisher leaderboard](https://argo-bench.com/#leaderboard).

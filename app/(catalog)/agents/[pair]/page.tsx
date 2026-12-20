@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const pair = findAgentPair((await params).pair);
   if (!pair) return {};
   return pageMetadata(
-    `${searchName(pair.first)} vs ${searchName(pair.second)}: benchmarks and cost per task`,
+    `${searchName(pair.first)} vs ${searchName(pair.second)}: benchmarks and cost per attempt`,
     agentDescription(harnessGroups([pair.first.id, pair.second.id])),
     `/agents/${pair.slug}`,
   );

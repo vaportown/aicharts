@@ -5,38 +5,34 @@ import { metrics, qualityPath, workloads } from "@/lib/local-quality";
 import { entries, guide } from "@/journal/content";
 import { agentPairs } from "@/lib/agents";
 import { catalog, isComparable, SITE_URL } from "@/lib/catalog";
+import { board } from "@/lib/board";
+import { studyDate, studyPath } from "@/lib/scenario";
+import type { ModelRelease } from "@/lib/types";
+
+// Change these when publishing edits to the page text or the comparison method.
+// A check with unchanged inputs does not move a URL's modification date.
+const comparisonEdit = "2026-12-20";
+const deviceEdit = "2026-12-20";
+const latest = (...dates: string[]) => dates.sort().at(-1)!;
+const modified = (r: ModelRelease) => latest(comparisonEdit, r.modifiedOn ?? r.releaseDate);
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const updated = new Date(catalog.dataset.updatedAt);
-  const data = (path: string, priority: number): MetadataRoute.Sitemap[number] => ({
-    url: SITE_URL + path,
-    lastModified: updated,
-    changeFrequency: "daily",
-    priority,
-  });
-  // Pairs without a result in common are noindex; leave them out.
-  const pairs = catalog.pairs.filter(isComparable);
+  const updated = latest(comparisonEdit, catalog.dataset.updatedAt.slice(0, 10));
+  const data = (path: string, date = updated) => ({ url: SITE_URL + path, lastModified: date });
+  const devices = latest(localBenchmarks.date, deviceEdit);
   return [
-    data("", 1),
-    data("/models", 0.9),
-    data("/compare", 0.8),
-    { url: SITE_URL + "/benchmarks/terminal-bench", lastModified: updated },
-    { url: SITE_URL + "/local", lastModified: localBenchmarks.date },
-    {url:SITE_URL+"/local/mobile",lastModified:"2026-11-20"},
-    {url:SITE_URL+"/local/devices",lastModified:localBenchmarks.date},
-    ...reports.map(r=>({url:SITE_URL+"/local/devices/"+r.slug,lastModified:localBenchmarks.date})),
-    ...workloads.flatMap(w => metrics(w).map(m => ({ url: SITE_URL + qualityPath(w, m), lastModified: localBenchmarks.date }))),
-    data("/agents", 0.8),
-    ...agentPairs().map((p) => data(`/agents/${p.slug}`, 0.7)),
-    data("/api", 0.5),
-    ...catalog.current.map((r) => data(`/models/${r.slug}`, 0.8)),
-    ...pairs.filter((p) => p.current).map((p) => data(`/compare/${p.slug}`, 0.6)),
-    ...catalog.superseded.map((r) => data(`/models/${r.slug}`, 0.5)),
-    ...pairs.filter((p) => !p.current).map((p) => data(`/compare/${p.slug}`, 0.4)),
-    ...["/changelog", "/blog"].map((path) => ({
-      url: SITE_URL + path,
-      lastModified: entries[0]!.date,
-    })),
-    { url: SITE_URL + guide.href, lastModified: guide.published },
+    data(""), data("/models"), data("/compare"), data("/agents"), data("/api"),
+    data("/effort"), data("/calculator", comparisonEdit), data(studyPath, studyDate),
+    data("/benchmarks/terminal-bench", latest(comparisonEdit, board.date)),
+    data("/local", devices), data("/local/mobile", "2026-11-20"),
+    data("/local/devices", localBenchmarks.date),
+    ...reports.map(r => data("/local/devices/" + r.slug, devices)),
+    ...workloads.flatMap(w => metrics(w).map(m => data(qualityPath(w, m), devices))),
+    ...agentPairs().map(p => data(`/agents/${p.slug}`)),
+    ...catalog.releases.map(r => data(`/models/${r.slug}`, modified(r))),
+    ...catalog.pairs.filter(isComparable).map(p =>
+      data(`/compare/${p.slug}`, latest(modified(p.first), modified(p.second)))),
+    ...["/changelog", "/blog"].map(path => data(path, entries[0]!.date)),
+    data(guide.href, latest(guide.published, comparisonEdit)),
   ];
 }
