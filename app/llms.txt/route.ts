@@ -1,7 +1,8 @@
 import { agentDescription, agentPairs, harnessGroups } from "@/lib/agents";
 import { bestEpoch, catalog, isComparable, SITE_URL } from "@/lib/catalog";
 import { board, boardPath } from "@/lib/board";
-import { studyResults } from "@/lib/study";
+import { expanded } from "@/lib/study";
+import { groups } from "@/lib/study-pairs";
 import { studyPath } from "@/lib/scenario";
 import { agentLabel } from "@/lib/copy";
 import { formatScore, formatUsd } from "@/lib/format";
@@ -12,7 +13,7 @@ export function GET() {
   const model = (slug: string) => `${SITE_URL}/models/${slug}`;
   const pct = (value: number) => formatScore(value, "%");
   const comparable = catalog.pairs.filter(isComparable);
-  const study = studyResults();
+  const { original: study, all } = groups;
   const lines = [
     "# aicharts",
     "",
@@ -24,8 +25,8 @@ export function GET() {
     "",
     "## Choosing a setup",
     "",
-    `- [Retry or switch?](${SITE_URL}${studyPath}) On December 20, 2026, we compared 12 setups across 66 Terminal-Bench 4.1 tasks with five attempts each. In ${study.positive} of ${study.unequal} pairs with unequal scores, the lower scorer passed more often on the higher scorer’s misses than another attempt by the higher scorer. These are pairings of prior trials. None received the failed attempt. Live recovery is unmeasured.`,
-    `- [Task counts](${SITE_URL}${boardPath}/counts.csv) and [reviewed score records](${SITE_URL}${boardPath}). Prices are means per benchmark attempt. Check coverage before drawing cost conclusions.`,
+    `- [Retry or switch?](${SITE_URL}${studyPath}) On December 20, 2026, we compared 12 setups across 66 Terminal-Bench 4.1 tasks with five attempts each. In ${study.positive} of ${study.unequal} pairs with unequal scores, the lower scorer passed more often on the higher scorer’s misses than another attempt by the higher scorer. Across ${expanded.length} eligible setups, this held in ${all.positive} of ${all.unequal} pairs. These are pairings of prior trials. None received the failed attempt. Live recovery is unmeasured.`,
+    `- [Task counts](${SITE_URL}${boardPath}/counts.csv), [pair counts](${SITE_URL}${boardPath}/pairs.csv), and [reviewed score records](${SITE_URL}${boardPath}). Prices are means per benchmark attempt. Check coverage before drawing cost conclusions.`,
     `- [Reasoning effort](${SITE_URL}/effort) compares adjacent measured settings within the same model and benchmark.`,
     `- [Calculators](${SITE_URL}/calculator) separates retries, reasoning effort, and monthly session costs.`,
     "",

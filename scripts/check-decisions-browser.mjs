@@ -115,6 +115,15 @@ export async function checkDecisions(browser, url, pick) {
           assert.match(await page.locator(".plans").innerText(), /68.18%/);
         }
         await go(study);
+        assert.match(await page.locator(".study .page-head").innerText(), /47 of 65.*123 of 252/s);
+        await page.locator('.study .page-head a[href="#sample"]').click();
+        await page.locator("#sample:target").waitFor();
+        const wider = await page.locator("#sample").innerText();
+        assert.match(wider, /17 of 55/);
+        assert.match(wider, /59 of 132/);
+        assert.match(wider, /12 of 123/);
+        assert.equal(await page.locator('#sample a[href$="/pairs.csv"]').count(), 1);
+        await fits();
         await page.locator(".shared-tasks summary").click();
         assert.equal(await page.locator(".count-grid tbody tr").count(), 66);
         if (javaScriptEnabled) {
@@ -160,6 +169,9 @@ export async function checkDecisions(browser, url, pick) {
   const csv = await fetch(url + "/api/terminal-bench/2026-12-20/counts.csv");
   assert.equal(csv.headers.get("access-control-allow-origin"), "*");
   assert.equal((await csv.text()).trim().split("\n").length, 67);
+  const pairs = await fetch(url + "/api/terminal-bench/2026-12-20/pairs.csv");
+  assert.equal(pairs.headers.get("access-control-allow-origin"), "*");
+  assert.equal((await pairs.text()).trim().split("\n").length, 253);
   const svg = await fetch(url + study + "/chart.svg" + reversed);
   assert.match(await svg.text(), /Gemini 4 Carbon × 1 64.55%/);
   assert.equal((await fetch(url + study + "/chart.svg?first=missing")).status, 400);

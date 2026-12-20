@@ -1,5 +1,17 @@
 [
   {
+    "slug": "retry-or-switch-wider-sample",
+    "date": "2026-12-20",
+    "title": "How the choice of setups changes the retry estimate",
+    "summary": "Compare the original 12 setups with a wider sample of 23 on the same 66 tasks. See how the results vary with the score gap and download the counts for all 252 pairs with unequal scores.",
+    "category": "Improved",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Compare the two samples",
+      "href": "/studies/2026-12-20/retry-or-switch#sample"
+    }
+  },
+  {
     "slug": "retry-or-switch-after-a-miss",
     "date": "2026-12-20",
     "title": "Retry or switch after a coding task fails?",

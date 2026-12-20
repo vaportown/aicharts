@@ -77,6 +77,18 @@
 .study section > ol li {margin-bottom:10px}
 .study section > details {margin-block:14px}
 .study code {overflow-wrap:anywhere}
+.study #sample {scroll-margin-top:72px}
+.sample-gaps {width:100%;max-width:76ch;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:18px 0}
+.sample-gaps caption {text-align:left;font-weight:600;padding-bottom:10px}
+.sample-gaps :is(th,td) {padding:9px 8px;text-align:right;border-bottom:1px solid var(--border)}
+.sample-gaps tr > :first-child {padding-left:0;text-align:left}
+.sample-gaps tr > :last-child {padding-right:0}
+.sample-gaps thead th {vertical-align:bottom;font-size:14px;font-weight:500;color:var(--fg-muted)}
+.sample-gaps tbody th {font-weight:500}
+.sample-gaps td {white-space:nowrap}
+@media (max-width: 440px) {
+  .sample-gaps :is(th,td) {font-size:13px;padding:7px 4px}
+}
 @media (max-width: 620px) {
   .catalog-shell {padding-inline:14px}
   .pair-page > .page-head {margin-top:10px}

@@ -16,7 +16,10 @@ export const manifest = {
     version: board.version, reviewedOn: board.date, submissionsRevision: board.sha,
     setups: board.entries.length, matchedReleases: Object.keys(board.matches).length,
     url: SITE_URL + boardPath, unit: "attempt", priceBasis: "Board total divided by trials. Check costStatus and pricedTrials.",
-    study: { date: studyDate, url: SITE_URL + studyPath, counts: SITE_URL + boardPath + "/counts.csv" },
+    study: {
+      date: studyDate, url: SITE_URL + studyPath,
+      counts: SITE_URL + boardPath + "/counts.csv", pairs: SITE_URL + boardPath + "/pairs.csv",
+    },
   },
   explorerSnapshots: (Object.keys(BENCHMARK_SOURCES) as SnapshotBenchmarkId[]).map(id => {
     const source = BENCHMARK_SOURCES[id];

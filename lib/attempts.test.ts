@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { afterMiss, allocation, overlap, passAt, sensitivity, validateCounts, TRIALS } from "./attempts";
 import { board, coverage, validateBoard } from "./board";
 import { citation, countsCsv, example, pilot, scenarioFrom, scenarioParams, scenarioRates } from "./scenario";
-import { study, studyResults } from "./study";
+import { study } from "./study";
+import { groups } from "./study-pairs";
 
 const find = (slug: string) => study.find((r) => slug === r.slug)!;
 const astra = find(example.first);
@@ -38,7 +39,7 @@ test("all rows reproduce five scores and every directional pair reopens", () => 
     }
   }
   expect(count).toBe(132);
-  expect(studyResults()).toEqual({ pairs: 66, unequal: 65, positive: 47, omission: 38, clean: 45, both: 37, errors: 82 });
+  expect(groups.original).toEqual({ pairs: 66, tied: 0, unequal: 65, positive: 47, omission: 38, clean: 45, both: 37, errors: 82 });
 });
 
 test("example, reverse, counterexample, no verifier, and invalid input", () => {
@@ -79,4 +80,13 @@ test("reject duplicated rows, incomplete prices, and inconsistent task evidence"
   expect(coverage(10, { visibleCostUsd: 8, pricedTrials: 3 })).toBe("partial");
   expect(coverage(10, { visibleCostUsd: 10, pricedTrials: 330 })).toBe("complete");
   expect(coverage(null, { visibleCostUsd: 0, pricedTrials: 0 })).toBe("absent");
+});
+
+test("equal fractions across tasks keep a zero gap, including after error removal", () => {
+  const row = (...passes: number[]) => ({ passes: passes.concat(Array(62).fill(5)), errors: Array(66).fill(0) });
+  const a = row(1, 2, 3, 0);
+  const b = row(3, 2, 1, 0);
+  // Each estimate is 2/7. Summing decimal fractions can change the sign.
+  expect(afterMiss(a, b)?.gap).toBe(0);
+  expect(afterMiss(a, b, -1, true)?.gap).toBe(0);
 });
