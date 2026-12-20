@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CompactPicker } from "../compact-picker";
 import { measure } from "../article-action";
 import { DecisionLinks } from "./decision-links";
@@ -111,10 +111,13 @@ export function Retry({ setups, initial, invalid = false, fallback = example, em
     return () => window.removeEventListener("popstate", pop);
   }, [fallback, setups]);
 
+  // A reader can swap setups before consent. Read the displayed order at
+  // the impression, without starting a second observer on every change.
+  const reportView = useEffectEvent(() => measure("scenario viewed", placement, a.slug, b.slug));
   useEffect(() => {
     const el = root.current;
-    if (el) return observeView(el, 0, () => measure("scenario viewed", placement, initial.first, initial.other));
-  }, [initial, placement]);
+    if (el) return observeView(el, 0, () => reportView());
+  }, [initial.first, initial.other, placement]);
 
   function update(diff: Partial<Scenario>) {
     const next = { ...state, ...diff };

@@ -59,6 +59,19 @@ test("the first click can see a ready policy before a pending retry", () => {
   expect(f.pending()).toBe(false);
 });
 
+test("clicks during the final delay cannot consume the pending policy check", () => {
+  const f = fixture();
+  f.intersection(1);
+  for (let i = 0; i < 6; i++) f.tick();
+  expect(f.pending()).toBe(true);
+  for (let i = 0; i < 7; i++) f.el.dispatchEvent(new Event("click"));
+  expect(f.pending()).toBe(true);
+  f.policy("sent");
+  f.tick();
+  expect(f.attempts.at(-1)).toBe("sent");
+  expect(f.pending()).toBe(false);
+});
+
 test("a later choice can count a current view, never one that left the screen", () => {
   const f = fixture();
   f.policy("choice");

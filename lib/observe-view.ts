@@ -28,19 +28,27 @@ export function observeView(target: HTMLElement, threshold: number, report: () =
   const afterChoice = () => {
     // Let the consent handler finish switching clients first.
     win.clearTimeout(timer);
-    timer = win.setTimeout(check, 0);
+    timer = win.setTimeout(() => {
+      timer = undefined;
+      check();
+    }, 0);
   };
   const check = () => {
-    win.clearTimeout(timer);
     if (stopped || !visible || !target.isConnected || doc.visibilityState !== "visible") return;
     const result = report();
     if (result === "pending") {
-      // Back off through the client's four-second idle timeout.
-      if (doc.readyState === "complete" && delay <= 3200) {
-        timer = win.setTimeout(check, delay);
-        delay *= 2;
+      // Only a fired timer advances the backoff. Clicks during the client's
+      // four-second idle timeout must leave the pending check in place.
+      if (timer === undefined && doc.readyState === "complete" && delay <= 3200) {
+        timer = win.setTimeout(() => {
+          timer = undefined;
+          delay *= 2;
+          check();
+        }, delay);
       }
     } else if (result === "choice") {
+      win.clearTimeout(timer);
+      timer = undefined;
       doc.addEventListener("click", afterChoice);
     } else {
       stop();
