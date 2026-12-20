@@ -45,6 +45,9 @@ export function overlap(a: TaskCounts, b: TaskCounts) {
  * Excluding errors changes denominators by task. Only retain misses where
  * both alternatives have at least one usable draw. */
 export function afterMiss(a: TaskCounts, b: TaskCounts, omit = -1, dropErrors = false) {
+  // With five draws, every usable denominator divides 60. Keep the
+  // weighted sums in integer units so equal rates always have a zero gap.
+  const units = 60;
   let misses = 0;
   let repeat = 0;
   let change = 0;
@@ -57,11 +60,12 @@ export function afterMiss(a: TaskCounts, b: TaskCounts, omit = -1, dropErrors = 
     if (na <= 1 || nb === 0 || na === x) continue;
     const weight = na - x;
     misses += weight;
-    repeat += weight * x / (na - 1);
-    change += weight * y / nb;
+    repeat += weight * x * (units / (na - 1));
+    change += weight * y * (units / nb);
   }
   if (!misses) return null;
-  return { misses, repeat: repeat / misses, change: change / misses, gap: (change - repeat) / misses };
+  const total = units * misses;
+  return { misses, repeat: repeat / total, change: change / total, gap: (change - repeat) / total };
 }
 
 export function sensitivity(a: TaskCounts, b: TaskCounts) {

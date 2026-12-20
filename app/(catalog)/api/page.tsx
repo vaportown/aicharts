@@ -166,7 +166,10 @@ export default function ApiPage() {
       <section aria-labelledby="updates">
         <h2 id="updates">Updates and caching</h2>
         <p><Freshness checked={dataset.checkedAt!} changed={dataset.updatedAt} /></p>
-        <p><a href={boardPath}>Terminal-Bench 4.1 snapshot</a> · <a href={boardPath + "/counts.csv"}>Task counts CSV</a> · <a href={studyPath + "#method"}>Method and limitations</a></p>
+        <p><a href={boardPath}>Terminal-Bench 4.1 snapshot</a> · <a href={boardPath + "/counts.csv"}>Task counts CSV</a> · <a href={boardPath + "/pairs.csv"}>Pair counts CSV</a> · <a href={studyPath + "#method"}>Method and limitations</a></p>
+        <p>The task CSV covers the 12 setups in the calculator. The pair CSV starts with the higher scorer in each unequal pair across 23 setups.
+          Divide passes by pairings separately for a repeat and a switch. Join <code>first</code> and <code>alternative</code> to snapshot slugs.
+          The <a href={studyPath + "#sample"}>sample comparison</a> explains the groups and checks.</p>
         <p>In the snapshot, match <code>matches[slug].id</code> to <code>entries[].id</code>. A row with unavailable or disputed data has no derived price or task estimate for that measure. A partial total is a board estimate. Task counts run in the same order as the CSV. Errors include timeouts.</p>
         <p>
           The catalog is a reviewed snapshot. <code>checkedAt</code> records the last successful catalog check.
