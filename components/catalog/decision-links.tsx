@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { measure } from "@/components/article-action";
+import { observeView } from "@/lib/observe-view";
 import { vaporActions, type Placement } from "@/lib/vapor-links";
 
 type Model = { slug: string; name: string };
@@ -12,18 +13,17 @@ export function DecisionLinks({ first, other, placement }: { first: Model; other
   const seen = useRef(new Set<string>());
   useEffect(() => {
     const el = container.current;
-    if (!el || !window.IntersectionObserver) return;
-    const observer = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.intersectionRatio < .5 || document.visibilityState !== "visible") continue;
-        const action = actions.find(a => a.url === entry.target.getAttribute("href"));
-        if (!action || seen.current.has(action.url)) continue;
-        seen.current.add(action.url);
-        measure(`${action.kind} viewed`, placement, action.first, action.other);
-      }
-    }, { threshold: .5 });
-    el.querySelectorAll("a").forEach((link) => observer.observe(link));
-    return () => observer.disconnect();
+    if (!el) return;
+    const stops = Array.from(el.querySelectorAll("a"), link => {
+      const action = actions.find(a => a.url === link.getAttribute("href"));
+      if (!action || seen.current.has(action.url)) return;
+      return observeView(link, .5, () => {
+        const result = measure(`${action.kind} viewed`, placement, action.first, action.other);
+        if (result === "sent") seen.current.add(action.url);
+        return result;
+      });
+    });
+    return () => stops.forEach(stop => stop?.());
   }, [actions, placement]);
   if (actions.length === 0) return null;
   return <div className="decision-links" ref={container}>

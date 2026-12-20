@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CompactPicker } from "../compact-picker";
 import { measure } from "../article-action";
 import { DecisionLinks } from "./decision-links";
+import { observeView } from "@/lib/observe-view";
 import { afterMiss, allocation, overlap, sensitivity, TRIALS } from "@/lib/attempts";
 import {
   citation, example, percent, scenarioFrom, scenarioParams, scenarioRates, studyPath, studyUrl,
@@ -112,15 +113,7 @@ export function Retry({ setups, initial, invalid = false, fallback = example, em
 
   useEffect(() => {
     const el = root.current;
-    if (!el || !window.IntersectionObserver) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting && document.visibilityState === "visible") {
-        measure("scenario viewed", placement, initial.first, initial.other);
-        observer.disconnect();
-      }
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
+    if (el) return observeView(el, 0, () => measure("scenario viewed", placement, initial.first, initial.other));
   }, [initial, placement]);
 
   function update(diff: Partial<Scenario>) {
@@ -133,16 +126,14 @@ export function Retry({ setups, initial, invalid = false, fallback = example, em
     setNotice(false);
     resetMessages();
     setState(next);
-    changed.current = true;
-    measure("scenario changed", placement, next.first, next.other);
+    changed.current = measure("scenario changed", placement, next.first, next.other) === "sent";
     history.pushState(null, "", `${location.pathname}?${scenarioParams(next)}#compare-attempts`);
   }
 
   function action(name: "task inspected" | "evidence opened" | "citation copied" | "counts exported" | "chart exported") {
-    measure(name, placement, a.slug, b.slug);
-    if (changed.current && !used.current) {
-      used.current = true;
-      measure("scenario used", placement, a.slug, b.slug);
+    const measured = measure(name, placement, a.slug, b.slug);
+    if (measured === "sent" && changed.current && !used.current) {
+      used.current = measure("scenario used", placement, a.slug, b.slug) === "sent";
     }
   }
 

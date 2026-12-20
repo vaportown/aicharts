@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createAnalytics, type Analytics } from "@hraness/analytics/browser";
+import type { ViewResult } from "@/lib/observe-view";
 
 type Action = "scenario viewed" | "scenario changed" | "scenario used" | "task inspected" |
   "evidence opened" | "citation copied" | "counts exported" | "chart exported" |
@@ -36,15 +37,19 @@ function analytics() {
 
 // Only use public catalog IDs selected from the rendered options. Personal
 // check costs, budgets, form text, and search terms stay in the browser.
-export function measure(event: Action, placement: "pair" | "study" | "model" | "effort", first: string, other?: string) {
+export function measure(event: Action, placement: "pair" | "study" | "model" | "effort", first: string, other?: string): ViewResult {
   const api = analytics();
-  if (api.policy()?.analytics !== "persistent" || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)) return;
+  if (!api.counting() || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)) return "blocked";
   const valid = (slug: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length < 64;
-  if (!valid(first) || (other !== undefined && !valid(other))) return;
+  if (!valid(first) || (other !== undefined && !valid(other))) return "blocked";
+  const policy = api.policy();
+  if (!policy) return "pending";
+  if (policy.analytics !== "persistent") return policy.ask === "all" ? "choice" : "blocked";
   api.track(event, {
     placement, first_model: first, ...(other && { other_model: other }),
     snapshot: "2026-12-20", layout: matchMedia("(max-width: 700px)").matches ? "narrow" : "wide",
   });
+  return "sent";
 }
 
 export function SiteAnalytics() {
