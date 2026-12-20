@@ -44,7 +44,7 @@ export function AgentChart({
   return (
     <figure className="catalog-chart agent-chart">
       <div className="chart-controls">
-        <CompactPicker label="Budget" disabled={!interactive} value={axis} options={[{value:"cost",label:"Cost per task"},{value:"tokens",label:"Output tokens"}]} onChange={v => setAxis(v === "tokens" ? "tokens" : "cost")} />
+        <CompactPicker label="Budget" disabled={!interactive} value={axis} options={[{value:"cost",label:"Cost per attempt"},{value:"tokens",label:"Output tokens"}]} onChange={v => setAxis(v === "tokens" ? "tokens" : "cost")} />
       </div>
       <p className="chart-legend">
         {legend.map((item) => (
@@ -63,7 +63,7 @@ export function AgentChart({
         selectedRelease={selected}
         compareRelease={compare ?? null}
         axis={axis}
-        ariaLabel={`Terminal-Bench score against ${axis === "cost" ? "cost" : "output tokens"} per task for every current model run in ${agents.join(", ")}`}
+        ariaLabel={`Terminal-Bench score against ${axis === "cost" ? "cost" : "output tokens"} per attempt for every current model run in ${agents.join(", ")}`}
         onSelectRelease={(slug) => window.location.assign(`/models/${slug}`)}
       />
       <output className="chart-readout">{chartReadout(selected, axis)}</output>

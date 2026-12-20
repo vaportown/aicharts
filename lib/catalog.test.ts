@@ -102,14 +102,14 @@ describe("catalog fixture", () => {
   test("writes a model page from a run, from Epoch scores alone, or from a price alone", () => {
     const sol = modelCopy(NEW_SOL, cat);
     expect(sol.lead).toBe(
-      "GPT-9.1 Sol is OpenAI's model released Mar 1, 2027. On Terminal-Bench it passed 61.0% of 330 trials in Codex 1.0.0 at High effort, for $1.40 per task. Epoch AI measures it at 85.0% on GPQA Diamond.",
+      "GPT-9.1 Sol is OpenAI's model released Mar 1, 2027. On Terminal-Bench 4.1 it passed 201/330 trials (61.0%) in Codex 1.0.0 at High effort, for $1.40 per attempt. Epoch AI measures it at 85.0% on GPQA Diamond.",
     );
     expect(sol.standing).toBe(
-      "It earns a frontier star: no current model scores higher on Terminal-Bench for $1.40 per task or less.",
+      "It earns a frontier star: no current model scores higher on Terminal-Bench for $1.40 per attempt or less.",
     );
     expect(sol.questions.map((q) => q.q)).toEqual([
       "How does GPT-9.1 Sol score on Terminal-Bench?",
-      "How much does GPT-9.1 Sol cost per task?",
+      "How much does GPT-9.1 Sol cost per attempt?",
       "How does GPT-9.1 Sol do on Epoch AI's benchmarks?",
       "Is GPT-9.1 Sol better than GPT-9 Sol?",
       "When was GPT-9.1 Sol released?",
@@ -118,13 +118,13 @@ describe("catalog fixture", () => {
       "It passed 201 of 330 trials, 61.0% (±3.0 points at 95% confidence), running in Codex 1.0.0 at High effort. Terminal-Bench has 66 tasks; this run tried each 5 times and was graded on version 4.1 of the tasks.",
     );
     expect(sol.questions[3]!.a).toBe(
-      "On Terminal-Bench GPT-9.1 Sol passes 61.0% against 52.0% for GPT-9 Sol (+9.0 points). It costs $1.40 per task against $1.50. On Epoch AI's benchmarks: GPQA Diamond 85.0% against 80.0%.",
+      "On Terminal-Bench GPT-9.1 Sol passes 61.0% against 52.0% for GPT-9 Sol (+9.0 points). It costs $1.40 per attempt against $1.50. On Epoch AI's benchmarks: GPQA Diamond 85.0% against 80.0%.",
     );
     expect(modelCopy(OPUS, cat).lead).toContain(
       "Epoch AI measures it at 70.0% on MirrorCode and 90.0% on GPQA Diamond, its best settings.",
     );
     expect(modelCopy(OLD_SOL, cat).standing).toBe(
-      "OpenAI superseded it on Mar 1, 2027 with GPT-9.1 Sol. GPT-9.1 Sol passes 61.0% of Terminal-Bench for $1.40 per task.",
+      "OpenAI superseded it on Mar 1, 2027 with GPT-9.1 Sol. GPT-9.1 Sol passes 61.0% of Terminal-Bench for $1.40 per attempt.",
     );
     const neon = modelCopy(NEON, cat);
     expect(neon.lead).toBe(
@@ -137,17 +137,17 @@ describe("catalog fixture", () => {
   test("writes a pair page that calls close scores level", () => {
     const copy = pairCopy(cat.findPair("gpt-9-1-sol-vs-claude-opus-9")!, cat);
     expect(copy.lead).toBe(
-      "GPT-9.1 Sol and Claude Opus 9 are level on Terminal-Bench: 61.0% in Codex against 64.0% in Claude Code, within two tasks' worth of each other.",
+      "On Terminal-Bench 4.1, GPT-9.1 Sol passed 201/330 (61.00%) in Codex at High effort. Claude Opus 9 passed 211/330 (64.00%) in Claude Code at High effort. The gap is smaller than two tasks out of 66.",
     );
     expect(copy.budget).toBe(
-      "Claude Opus 9 costs $2.50 per task against $1.40 for GPT-9.1 Sol. For scores this close, the cheaper run gives about the same for less.",
+      "Claude Opus 9 costs $2.50 per attempt against $1.40 for GPT-9.1 Sol. For scores this close, the cheaper run gives about the same for less.",
     );
     expect(copy.choose.map((c) => [c.release.slug, c.reasons])).toEqual([
       [
         "gpt-9-1-sol",
         [
-          "You want to spend less per task: $1.40 against $2.50 on Terminal-Bench.",
-          "You want fewer output tokens: 28.0k per task against 50.0k.",
+          "You want to spend less per attempt: $1.40 against $2.50 on Terminal-Bench.",
+          "You want fewer output tokens: 28.0k per attempt against 50.0k.",
           "You work in Codex, OpenAI's own coding agent, where its Terminal-Bench run was made.",
         ],
       ],
@@ -155,7 +155,7 @@ describe("catalog fixture", () => {
       ["claude-opus-9", ["You work in Claude Code, Anthropic's own coding agent, where its Terminal-Bench run was made."]],
     ]);
     expect(pairCopy(cat.findPair("gemini-9-neon-vs-gpt-9-1-sol")!, cat).lead).toBe(
-      "GPT-9.1 Sol passes 61.0% of Terminal-Bench in Codex; Gemini 9 Neon has no run on the leaderboard yet.",
+      "Gemini 9 Neon has no Terminal-Bench result in this snapshot. Compare list prices of $2/$10 and $2/$10 per million input/output tokens, respectively. No shared coding test is available.",
     );
   });
 });

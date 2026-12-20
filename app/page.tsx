@@ -2,13 +2,15 @@ import { JsonLd } from "@/components/catalog/json-ld";
 import { ReleaseExplorer } from "@/components/release-explorer";
 import { BENCHMARK_SOURCES, withBenchmarkSnapshots } from "@/lib/benchmark-snapshots";
 import { dataset, SITE_URL } from "@/lib/catalog";
+import { queryParams, readExplorer, type SearchValues } from "@/lib/explorer-state";
 
 const explorerDataset = withBenchmarkSnapshots(dataset);
 
-export default function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<SearchValues> }) {
+  const initial = readExplorer(queryParams(await searchParams), explorerDataset);
   return (
     <>
-      <ReleaseExplorer dataset={explorerDataset} benchmarkSources={BENCHMARK_SOURCES} />
+      <ReleaseExplorer initial={initial} dataset={explorerDataset} benchmarkSources={BENCHMARK_SOURCES} />
       <JsonLd
         data={{
           "@context": "https://schema.org",

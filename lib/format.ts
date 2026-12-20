@@ -104,8 +104,8 @@ export function chartReadout(release: ModelRelease, axis: BudgetAxis): string {
   const budget =
     axis === "cost"
       ? run.costPerTaskUsd === null
-        ? "no cost reported"
-        : `${formatUsd(run.costPerTaskUsd)} per task`
-      : `${formatTokens(run.tokensPerTask.output)} output tokens per task`;
-  return `${release.name} in ${run.agent} · ${formatScore(run.accuracy, "%")} on Terminal-Bench · ${budget}`;
+        ? "cost withheld"
+        : `${formatUsd(run.costPerTaskUsd)} per attempt`
+      : `${formatTokens(run.tokensPerTask.output)} output tokens per attempt`;
+  return `${release.name} in ${run.agent} · ${formatScore(run.accuracy, "%")} on Terminal-Bench ${run.version} · ${budget}${axis === "cost" && run.costStatus === "partial" ? ` · ${run.pricedTrials}/${run.trials} prices visible` : ""}`;
 }

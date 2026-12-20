@@ -360,7 +360,7 @@ describe("refresh invariants", () => {
         i === index ? { ...target, terminalBench: { ...target.terminalBench!, accuracy: target.terminalBench!.accuracy + 0.5 } } : r,
       ),
     };
-    validateDataset(regraded);
+    expect(() => validateDataset(regraded)).toThrow("Inconsistent trials");
     expect(hasDatasetChanges(dataset, regraded)).toBe(true);
     const relicensed: ReleaseDataset = {
       ...dataset,

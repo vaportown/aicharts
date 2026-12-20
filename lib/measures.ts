@@ -1,3 +1,4 @@
+import { compatible } from "./evidence";
 import {
   EPOCH_BENCHMARKS,
   type CurveEffort,
@@ -72,7 +73,7 @@ export function hasResults(release: ModelRelease): boolean {
  */
 export function sharedMeasures(a: ModelRelease, b: ModelRelease): string[] {
   const shared: string[] = [];
-  if (a.terminalBench && b.terminalBench) shared.push("terminal-bench");
+  if (a.terminalBench && b.terminalBench && compatible(a.terminalBench, b.terminalBench)) shared.push("terminal-bench");
   for (const id of epochBenchmarksOf(a)) {
     if (b.epoch.some((s) => s.benchmark === id)) shared.push(id);
   }

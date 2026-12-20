@@ -40,8 +40,8 @@ export const CHART_BENCHMARKS: Readonly<Record<ChartBenchmark, ChartBenchmarkMet
     description: TERMINAL_BENCH.description,
     scoreUnit: "%",
     scoreLabel: "Passed trials",
-    costLabel: "Cost",
-    workload: "task",
+    costLabel: "Reported mean",
+    workload: "attempt",
     tokens: true,
   },
   roboflow: {

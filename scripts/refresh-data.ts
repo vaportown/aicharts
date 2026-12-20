@@ -13,7 +13,10 @@
 //       read <dir>/tb/*.json, <dir>/epoch/benchmark_data.zip and
 //       <dir>/litellm/prices.json instead of fetching. Include
 //       <dir>/gamebench/reasoning-variants.json for GameBench 2 results.
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { board, reviewedRun, validateBoard } from "../lib/board";
+import { TRIALS } from "../lib/attempts";
 import path from "node:path";
 import { inflateRawSync } from "node:zlib";
 import {
@@ -48,12 +51,12 @@ export const SOURCES: readonly DataSource[] = [
   {
     id: "terminal-bench",
     name: "Terminal-Bench leaderboard",
-    url: "https://github.com/harbor-framework/terminal-bench/tree/main/leaderboard",
+    url: "https://www.tbench.ai/?version=4.1",
     license: "Apache-2.0",
     licenseUrl: "https://github.com/harbor-framework/terminal-bench/blob/main/LICENSE",
     attribution: "Terminal-Bench leaderboard submissions, harbor-framework/terminal-bench, Apache License 2.0.",
     covers:
-      "Each model's agent run: accuracy, confidence interval, trials, cost, tokens and minutes per trial, agent and effort.",
+      "Grades, trial counts, and reported costs from the 4.1 board. Original agent, effort, token counts, and duration from the linked submissions.",
   },
   {
     id: "epoch-ai",
@@ -735,6 +738,8 @@ export function validateDataset(ds: ReleaseDataset): void {
       if (!(run.trials > 0 && run.successes >= 0 && run.successes <= run.trials)) {
         throw new Error(`Bad trial counts ${at}`);
       }
+      if (run.trials !== TRIALS || !Number.isInteger(run.successes) ||
+          Math.abs(run.accuracy - (run.successes * 100 / run.trials)) > 0.00501) throw new Error(`Inconsistent trials ${at}`);
       if (run.costPerTaskUsd !== null && !(run.costPerTaskUsd > 0)) throw new Error(`Bad cost ${at}`);
       if (!(run.tokensPerTask.output >= 0 && run.tokensPerTask.total >= run.tokensPerTask.output)) {
         throw new Error(`Bad token counts ${at}`);
@@ -758,6 +763,71 @@ export function validateDataset(ds: ReleaseDataset): void {
       }
     }
   });
+}
+
+export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], previous?: ReleaseDataset | null): ReleaseDataset {
+  validateBoard(board);
+  const raw = new Map(files.map((file) => [file.name, file.text]));
+  if (raw.size !== files.length) throw new Error("Duplicate submission filename");
+  for (const match of Object.values(board.matches)) {
+    const text = raw.get(match.file);
+    if (!text || createHash("sha256").update(text).digest("hex") !== match.sha256) {
+      throw new Error(`Missing or changed Terminal-Bench submission ${match.file}. Review the board before publishing.`);
+    }
+  }
+  const { schemaVersion, updatedAt, snapshotDate, sources } = ds;
+  return {
+    schemaVersion, updatedAt, checkedAt: updatedAt, snapshotDate, sources,
+    releases: ds.releases.map((r) => {
+      const prior = previous?.releases.find((p) => p.slug === r.slug);
+      const { slug, name, provider, releaseDate, ...rest } = r;
+      const result = { slug, name, provider, releaseDate, modifiedOn: snapshotDate, ...rest, terminalBench: reviewedRun(r) };
+      const material = (row: ModelRelease) => JSON.stringify(row, (key, value) =>
+        key === "modifiedOn" || key === "reviewedOn" ? undefined : value);
+      if (prior?.modifiedOn && material(result) === material(prior)) result.modifiedOn = prior.modifiedOn;
+      return result;
+    }),
+  };
+}
+
+export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDataset | null) {
+  validateDataset(ds);
+  validateBoard(board);
+  if (!ds.checkedAt || !Number.isFinite(Date.parse(ds.checkedAt)) || ds.checkedAt < ds.updatedAt) {
+    throw new Error("Invalid source check time");
+  }
+  const live = new Map(ds.releases.map((r) => [r.slug, r]));
+  for (const slug of Object.keys(board.matches)) {
+    if (!live.get(slug)?.terminalBench) throw new Error(`Missing reviewed run for ${slug}`);
+  }
+  for (const r of ds.releases) {
+    if (!r.modifiedOn || !isDate(r.modifiedOn) || r.modifiedOn > ds.snapshotDate) throw new Error(`Bad change date on ${r.slug}`);
+    if (JSON.stringify(r.terminalBench) !== JSON.stringify(reviewedRun(r))) {
+      throw new Error(`Catalog and reviewed grade disagree on ${r.slug}`);
+    }
+  }
+  // Losing a source needs review. A successful HTTP response can be partial.
+  for (const before of previous?.releases ?? []) {
+    const next = live.get(before.slug);
+    if (!next || (before.pricing && !next.pricing) || (before.epoch.length && !next.epoch.length) ||
+        (before.gameBench?.length && !next.gameBench?.length)) {
+      throw new Error(`Partial refresh for ${before.slug}. Review the source change.`);
+    }
+  }
+}
+
+export function publish(ds: ReleaseDataset, target: string, replace = renameSync) {
+  const previous = loadExistingDataset(target);
+  if (existsSync(target) && !previous) throw new Error("Cannot read the last catalog");
+  validatePublication(ds, previous);
+  mkdirSync(path.dirname(target), { recursive: true });
+  const stage = `${target}.${randomUUID()}.tmp`;
+  try {
+    writeFileSync(stage, `${JSON.stringify(ds, null, 2)}\n`, { flag: "wx" });
+    replace(stage, target);
+  } finally {
+    rmSync(stage, { force: true });
+  }
 }
 
 // ---------------------------------------------------------------------- Input
@@ -837,7 +907,7 @@ if (import.meta.main) {
   const args = process.argv.slice(2);
   if (args.includes("--check")) {
     const existing = JSON.parse(readFileSync(DATA_PATH, "utf8")) as ReleaseDataset;
-    validateDataset(existing);
+    validatePublication(existing);
     console.log(
       `✓ Checked data/releases.json: ${describe(existing)}; latest ${existing.releases[0]?.name} (${existing.releases[0]?.releaseDate}).`,
     );
@@ -851,15 +921,21 @@ if (import.meta.main) {
 
   const existing = loadExistingDataset(DATA_PATH);
   const raw = fromRawDir ? readInputs(fromRawDir) : await fetchInputs();
-  const dataset = buildDataset(raw, today);
-  validateDataset(dataset);
+  const draft = buildDataset(raw, today);
+  if (args.includes("--candidate")) {
+    // An unreviewed export can only go to stdout, never the publication path.
+    console.log(JSON.stringify(draft, null, 2));
+    process.exit(0);
+  }
+  const dataset = reviewDataset(draft, raw.tb, existing);
+  validatePublication(dataset, existing);
 
-  if (!forceWrite && !hasDatasetChanges(existing, dataset)) {
+  if (existing && !hasDatasetChanges(existing, dataset)) {
+    if (forceWrite || args.includes("--record-check")) publish({ ...existing, checkedAt: dataset.checkedAt }, DATA_PATH);
     console.log(`✓ Checked upstream (${describe(dataset)}): no release or benchmark updates.`);
     process.exit(0);
   }
 
-  mkdirSync(path.dirname(DATA_PATH), { recursive: true });
-  writeFileSync(DATA_PATH, `${JSON.stringify(dataset, null, 2)}\n`);
+  publish(dataset, DATA_PATH);
   console.log(`✓ Wrote data/releases.json: ${describe(dataset)} (snapshot ${dataset.snapshotDate}).`);
 }

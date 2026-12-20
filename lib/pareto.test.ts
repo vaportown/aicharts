@@ -186,16 +186,17 @@ describe("Pareto frontier & release context", () => {
       }
     }
     expect(getChartScale([]).cost).toBeNull();
-    // The case the scale fixes: siblings launched two months apart see
-    // different fields at release, with different top scores.
-    const find = (name: string) => dataset.releases.find((r) => r.name === name)!;
-    const top = (name: string) =>
-      Math.max(
-        ...buildPlottedPoints(
-          getContextualReleases(dataset.releases, find(name), "release"),
-          "cost",
-        ).map((p) => p.score),
-      );
-    expect(top("Claude Opus 5.5")).not.toBe(top("GPT-6.2 Sol"));
+    // Different release fields can share a top score after regrading. Test
+    // the scale with two deterministic fields that force different peaks.
+    const a = release("one", "One", "openai", "2026-08-01", null, run(40, 1));
+    const b = release("two", "Two", "anthropic", "2026-09-01", null, run(60, 2));
+    const fields = [a, b].map((r) =>
+      buildPlottedPoints(getContextualReleases([a, b], r, "release"), "cost"));
+    expect(fields.map((pts) => Math.max(...pts.map((p) => p.score)))).toEqual([40, 60]);
+    const bounds = getChartScale([a, b]).cost!;
+    for (const { score } of fields.flat()) {
+      expect(score).toBeGreaterThanOrEqual(bounds.score[0]);
+      expect(score).toBeLessThanOrEqual(bounds.score[1]);
+    }
   });
 });

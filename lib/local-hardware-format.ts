@@ -92,7 +92,10 @@ export const tasks: Record<string, string> = {
 
 
 export const speedKeys = ["generation", "tokenLatency", "requestMs", "firstToken", "audio", "synthesis", "latency", "embeddings", "rerank", "graphMs", "whisperEncodeMs", "prompt", "pipelineMedianMs", "pipelineMeanMs", "forwardMeanMs", "executionMs", "forwardRate", "audioTimeRatio", "combinedTokens", "coldLoadMs","queryP90Ms","sampleRate","finalTextMs","firstAudio","ttsInputRate","inferenceTokens"];
-export function measuredMemory(run: Run, suite?: string) {
+export const tokforgeMemoryNote = "TokForge reports an app peak with unknown scope. Working memory and the RAM needed to run this model are unknown.";
+
+export function measuredMemory(run: Run, suite: string) {
+  if (suite === "tokforge-mobile") return null;
   if (run.values.runtimePeakGiB !== undefined) return {gib:run.values.runtimePeakGiB,kind:"Runtime-reported peak"};
   if (run.values.bufferMiB !== undefined) return {gib:run.values.bufferMiB / 1024,kind:"Model and runtime buffers"};
   if (run.values.tenSecondPeakMiB !== undefined) return {gib:run.values.tenSecondPeakMiB / 1024,kind:"Peak memory on 10 s of audio"};
@@ -106,4 +109,3 @@ export function measuredMemory(run: Run, suite?: string) {
   if (run.values.memoryMB !== undefined) return { gib: run.values.memoryMB * 1e6 / 2 ** 30, kind: run.platform === "NVIDIA GPUs" ? "Reported VRAM" : "Reported RAM" };
   return null;
 }
-

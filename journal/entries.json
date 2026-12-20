@@ -1,5 +1,92 @@
 [
   {
+    "slug": "retry-or-switch-after-a-miss",
+    "date": "2026-12-20",
+    "title": "Retry or switch after a coding task fails?",
+    "summary": "Compare two setups on 66 shared tasks, change the number of attempts, or turn off verification. Inspect the counts and copy a dated result. The estimates use published attempts without feedback from a failed run.",
+    "category": "New",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Explore the December 20 study",
+      "href": "/studies/2026-12-20/retry-or-switch"
+    }
+  },
+  {
+    "slug": "terminal-bench-41-grades-and-costs",
+    "date": "2026-12-20",
+    "title": "Regrades and cost coverage on Terminal-Bench 4.1",
+    "summary": "Check which grade each setup received, how many trial prices are visible, and where the original submission differs. The leaderboard includes an option to see all measured setups, including other providers and routers.",
+    "category": "Fixed",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Inspect the leaderboard",
+      "href": "/benchmarks/terminal-bench"
+    }
+  },
+  {
+    "slug": "reasoning-effort-and-calculator",
+    "date": "2026-12-20",
+    "title": "What did extra reasoning effort buy?",
+    "summary": "Compare tested settings for one model on Argo-Bench, GameBench 2, Roboflow, or IronBee. The calculator directory separates attempt costs from monthly coding sessions.",
+    "category": "New",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Compare reasoning settings",
+      "href": "/effort"
+    }
+  },
+  {
+    "slug": "share-an-explorer-selection",
+    "date": "2026-12-20",
+    "title": "Reopen a chart with the same lab and settings",
+    "summary": "Share the selected benchmark, release, lab, cohort, effort, and budget axis. The explorer restores shared settings on the server and follows browser history.",
+    "category": "Improved",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Use the explorer",
+      "href": "/"
+    }
+  },
+  {
+    "slug": "mobile-model-and-pair-answers",
+    "date": "2026-12-20",
+    "title": "Compare scores and attempt costs on a phone",
+    "summary": "Read the grade, effort setting, pass count, and price coverage together. A comparison without two matched runs shows the evidence available for both models. Links to Vapor use supported setups.",
+    "category": "Improved",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Choose two models",
+      "href": "/compare"
+    }
+  },
+  {
+    "slug": "local-workload-source-notes",
+    "date": "2026-12-20",
+    "title": "Device timings and memory limits",
+    "summary": "Read examples of transcription, speech synthesis, and text generation where measured. Inspect the test conditions and browse quality evaluations by workload. App peaks with unknown scope stay out of memory budgets.",
+    "category": "Fixed",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "Browse local measurements",
+      "href": "/local"
+    }
+  },
+  {
+    "slug": "dated-benchmark-data-and-method",
+    "date": "2026-12-20",
+    "title": "Download counts and inspect the calculation",
+    "summary": "The API guide and repository describe the dated board, the source checks, and how to verify comparison data. Download counts for the 12 study setups as CSV.",
+    "category": "Docs",
+    "surfaces": [
+      "Website",
+      "API"
+    ],
+    "link": {
+      "label": "Read the API guide",
+      "href": "/api"
+    }
+  },
+  {
     "slug": "vapor-footer-and-gpt-6-3-astra",
     "date": "2026-12-15",
     "title": "Vapor footer links and GPT-6.3 Astra benchmarks",

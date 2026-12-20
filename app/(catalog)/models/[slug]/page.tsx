@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProviderLogo } from "@/components/brand-icon";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
+import { gradeSource } from "@/lib/evidence";
+import { Freshness } from "@/components/catalog/freshness";
+import { Provenance } from "@/components/catalog/run-details";
+import { DecisionLinks } from "@/components/catalog/decision-links";
 import { CatalogChart } from "@/components/catalog/catalog-chart";
 import { PairList } from "@/components/catalog/pair-list";
 import { Questions } from "@/components/catalog/questions";
@@ -33,9 +37,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const release = catalog.find((await params).slug);
   if (!release) return {};
   return pageMetadata(
-    `${release.name} benchmarks, pricing and cost per task`,
+    `${release.name} benchmarks${release.pricing ? " and pricing" : ""}${release.terminalBench ? ` | Terminal-Bench ${release.terminalBench.version}` : ""}`,
     modelCopy(release).description,
     `/models/${release.slug}`,
+    false,
+    `/api/share/${release.slug}`,
   );
 }
 
@@ -69,7 +75,7 @@ export default async function ModelPage({ params }: { params: Params }) {
     run
       ? {
           name: `Terminal-Bench leaderboard: ${run.agent} with ${release.name}`,
-          url: run.sourceUrl,
+          url: gradeSource(run),
         }
       : { name: "Terminal-Bench leaderboard", url: TERMINAL_BENCH.url },
     {
@@ -119,6 +125,7 @@ export default async function ModelPage({ params }: { params: Params }) {
               "Current"
             )}
           </span>
+          <Freshness checked={run?.reviewedOn ?? catalog.dataset.checkedAt!} />
           {starredToday && <FrontierStar size={9} labelled />}
         </p>
       </header>
@@ -129,6 +136,7 @@ export default async function ModelPage({ params }: { params: Params }) {
         {release.epoch.length > 0 && <Cite n={cite.epoch} />} {copy.standing}
       </p>
 
+      {run && <Provenance run={run} />}
       <dl className="stats">
         <div>
           <dt>Terminal-Bench</dt>
@@ -140,7 +148,7 @@ export default async function ModelPage({ params }: { params: Params }) {
           </dd>
         </div>
         <div>
-          <dt>Cost per task</dt>
+          <dt>Cost per attempt</dt>
           <dd>
             {run?.costPerTaskUsd != null ? formatUsd(run.costPerTaskUsd) : "—"}
             <span>
@@ -175,7 +183,7 @@ export default async function ModelPage({ params }: { params: Params }) {
           releases={field}
           scale={catalog.chartScale}
           selectedSlug={release.slug}
-          caption={`${release.name}'s Terminal-Bench run against every current model. The dashed line is the cost frontier: no model scores higher for less. Choose another model's dot to open its page.`}
+          caption={`${release.name}'s Terminal-Bench run against every current model. The dashed line uses reported means. Some prices are incomplete. Choose another model's dot to open its page.`}
         />
       )}
 
@@ -203,22 +211,22 @@ export default async function ModelPage({ params }: { params: Params }) {
                 <dd>{effortName(run.effort)}</dd>
               </div>
               <div>
-                <dt>Cost per task</dt>
+                <dt>Cost per attempt</dt>
                 <dd>
-                  {run.costPerTaskUsd !== null ? formatUsd(run.costPerTaskUsd) : "Not reported"}
+                  {run.costPerTaskUsd !== null ? formatUsd(run.costPerTaskUsd) : "Withheld"}
                 </dd>
               </div>
               <div>
-                <dt>Output tokens per task</dt>
+                <dt>Output tokens per attempt</dt>
                 <dd>{formatTokens(run.tokensPerTask.output)}</dd>
               </div>
               <div>
-                <dt>All tokens per task</dt>
+                <dt>All tokens per attempt</dt>
                 <dd>{formatTokens(run.tokensPerTask.total)}</dd>
               </div>
               {run.minutesPerTask !== null && (
                 <div>
-                  <dt>Minutes per task</dt>
+                  <dt>Minutes per attempt</dt>
                   <dd>{Math.round(run.minutesPerTask)}</dd>
                 </div>
               )}
@@ -231,7 +239,7 @@ export default async function ModelPage({ params }: { params: Params }) {
         ) : (
           <p>
             {release.name} has no run on the official Terminal-Bench leaderboard yet, so it has no
-            cost per task and no place on the chart. This page adds one when a run is published.
+            cost per attempt and no place on the chart. This page adds one when a run is published.
             <Cite n={cite.tb} />
           </p>
         )}
@@ -251,8 +259,7 @@ export default async function ModelPage({ params }: { params: Params }) {
               </div>
             </dl>
             <p className="legend">
-              A star marks a model on the cost frontier: for its cost per task, no other model
-              scores higher on Terminal-Bench.{" "}
+              A star marks the frontier of reported means. The board lacks some individual prices.{" "}
               {release.deprecated ? "" : "Today counts the current models; "}At release counts the
               models out on {formatFullDate(release.releaseDate)}. Models under 75% of the top score
               do not earn one.
@@ -369,9 +376,9 @@ export default async function ModelPage({ params }: { params: Params }) {
                 <>
                   {" "}
                   In its Terminal-Bench run, {release.name} wrote{" "}
-                  {formatTokens(run.tokensPerTask.output)} output tokens per task
+                  {formatTokens(run.tokensPerTask.output)} output tokens per attempt
                   {run.costPerTaskUsd !== null
-                    ? ` and reported ${formatUsd(run.costPerTaskUsd)} per task`
+                    ? ` and reported ${formatUsd(run.costPerTaskUsd)} per attempt`
                     : ""}
                   .<Cite n={cite.tb} />
                 </>
@@ -384,12 +391,7 @@ export default async function ModelPage({ params }: { params: Params }) {
             <Cite n={cite.prices} />
           </p>
         )}
-        <p className="onward">
-          Running {release.name} in a coding agent? See{" "}
-          <a href="https://vapor.town/models">API rates and subscription tiers on Vapor</a> or
-          estimate cached session costs in the{" "}
-          <a href="https://vapor.town/tools/agent-cost-calculator">agent cost calculator</a>.
-        </p>
+        <DecisionLinks first={{ slug: release.slug, name: release.name }} placement="model" />
       </section>
 
       {pairs.length > 0 && (
@@ -414,7 +416,7 @@ export default async function ModelPage({ params }: { params: Params }) {
           <>
             The Terminal-Bench result is this model&apos;s run on the official leaderboard: the
             agent attempts all {TERMINAL_BENCH.tasks} tasks at least five times, errored trials
-            count as failures, and passing trials are checked for reward hacking. Cost per task is
+            count as failures, and passing trials are checked for reward hacking. Cost per attempt is
             what the run reported. Epoch AI&apos;s scores test the model alone, under CC BY 4.0. API
             prices come from LiteLLM&apos;s price list. Frontier stars compare current models only.
             Written by aicharts from data checked {formatFullDate(catalog.dataset.snapshotDate)}.

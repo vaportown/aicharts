@@ -1,3 +1,6 @@
+import { completeCost, gradeSource, priceNote } from "@/lib/evidence";
+import { board } from "@/lib/board";
+import { Freshness } from "./freshness";
 import { Fragment } from "react";
 import { FrontierStarIcon, ProviderLogo } from "../brand-icon";
 import { AgentChart, type AgentLegendItem } from "./agent-chart";
@@ -107,6 +110,7 @@ function factRows(groups: readonly HarnessGroup[], cite: Readonly<{ tb: number; 
     },
   ];
 
+  const priced = groups.every((g) => g.runs.every((r) => completeCost(r.run)));
   const cheapest = groups.map((g) => cheapestRun(g.runs));
   const cheapWins = marks(
     cheapest.map((r) => r?.run.costPerTaskUsd ?? null),
@@ -115,15 +119,15 @@ function factRows(groups: readonly HarnessGroup[], cite: Readonly<{ tb: number; 
     "Lower",
   );
   rows.push({
-    label: "Lowest cost per task",
+    label: "Lowest reported mean",
     cells: cheapest.map((run, i) =>
       run
-        ? { value: cost(run), note: `${run.release.name} · scores ${pct(run.run.accuracy)}`, win: cheapWins[i], cite: cite.tb }
+        ? { value: cost(run), note: `${run.release.name} · scores ${pct(run.run.accuracy)}`, win: priced ? cheapWins[i] : undefined, cite: cite.tb }
         : { value: "No cost reported" },
     ),
   });
 
-  for (const budget of BUDGETS) {
+  for (const budget of priced ? BUDGETS : []) {
     const picks = groups.map((g) => bestUnder(g.runs, budget));
     if (picks.every((p) => p === null)) continue;
     const wins = marks(
@@ -133,7 +137,7 @@ function factRows(groups: readonly HarnessGroup[], cite: Readonly<{ tb: number; 
       "Higher",
     );
     rows.push({
-      label: `Best under ${formatUsd(budget)} per task`,
+      label: `Best under ${formatUsd(budget)} per attempt`,
       cells: picks.map((run, i) =>
         run
           ? { value: pct(run.run.accuracy), note: `${run.release.name} · ${cost(run)}`, win: wins[i], cite: cite.tb }
@@ -146,20 +150,20 @@ function factRows(groups: readonly HarnessGroup[], cite: Readonly<{ tb: number; 
   }
 
   // The run a reader would pick: the cheapest within two tasks of the agent's best.
-  const picks = groups.map((g) => pickRun(g.runs)!);
+  const picks = groups.map((g) => priced ? pickRun(g.runs)! : bestRun(g.runs));
   const tokenWins = ratioMarks(picks.map((r) => r.run.tokensPerTask.output), 1.5, "Fewer");
   rows.push({
-    label: "Output tokens per task",
+    label: "Output tokens per attempt",
     cells: picks.map((run, i) => ({
       value: formatTokens(run.run.tokensPerTask.output),
-      note: `${run.release.name}, the cheapest run near its best`,
+      note: `${run.release.name}, selected run`,
       win: tokenWins[i],
       cite: cite.tb,
     })),
   });
   const minuteWins = ratioMarks(picks.map((r) => r.run.minutesPerTask), 1.3, "Quicker");
   rows.push({
-    label: "Minutes per task",
+    label: "Minutes per attempt",
     cells: picks.map((run, i) => ({
       value: run.run.minutesPerTask === null ? "Not reported" : `${Math.round(run.run.minutesPerTask)} min`,
       note: run.release.name,
@@ -250,7 +254,7 @@ export function AgentComparison({
   const sources: Source[] = [
     {
       name: "Terminal-Bench leaderboard submissions",
-      url: "https://github.com/harbor-framework/terminal-bench/tree/main/leaderboard",
+      url: TERMINAL_BENCH.url,
     },
     { name: "Epoch AI, Capabilities & benchmarking (CC BY 4.0)", url: EPOCH_BENCHMARKS_URL },
   ];
@@ -308,8 +312,8 @@ export function AgentComparison({
         <p className="page-meta">
           <span>
             {pair
-              ? "Every current model's Terminal-Bench run inside each coding agent"
-              : "The best AI coding agent, measured on Terminal-Bench with every current model"}
+              ? `Terminal-Bench ${board.version} · Current setups from each lab`
+              : `Terminal-Bench ${board.version} · Three labs using their own coding agents`}
           </span>
           {hasGoogle && (
             <span>
@@ -317,12 +321,7 @@ export function AgentComparison({
               <Cite n={google} />
             </span>
           )}
-          <span>
-            Data checked{" "}
-            <time dateTime={catalog.dataset.snapshotDate}>
-              {formatFullDate(catalog.dataset.snapshotDate)}
-            </time>
-          </span>
+          <Freshness checked={board.date} />
           {pair ? <a href="/agents">All coding agents</a> : <a href="/compare">Compare models</a>}
         </p>
       </header>
@@ -343,7 +342,7 @@ export function AgentComparison({
         selectedSlug={emphasized[0]!.release.slug}
         compareSlug={emphasized[1]?.release.slug}
         legend={legendFor(groups, emphasized)}
-        caption="Each dot is one current model's Terminal-Bench run inside the agent named. The dashed grey line is the cost frontier of every run here: whichever agent owns it at a budget gives the highest score for that spend."
+        caption="Each dot is one current model's Terminal-Bench run inside the agent named. The dashed line uses reported means, including partially documented totals."
       />
 
       <section aria-labelledby="glance">
@@ -397,7 +396,7 @@ export function AgentComparison({
               <tr>
                 <th scope="col">Model and setting</th>
                 <th scope="col">Terminal-Bench</th>
-                <th scope="col">Cost per task</th>
+                <th scope="col">Cost per attempt</th>
                 <th scope="col">Output tokens</th>
                 <th scope="col">Minutes</th>
               </tr>
@@ -434,7 +433,8 @@ export function AgentComparison({
                       </span>
                     </th>
                     <td>
-                      {pct(run.run.accuracy)}
+                      <a href={gradeSource(run.run)}>{pct(run.run.accuracy)}</a>
+                      <span className="cell-note">{run.run.successes}/{run.run.trials} · {run.run.version}{run.run.originalVersion !== run.run.version && " regrade"}</span>
                       {older.includes(run) && (
                         <span className="cell-note">
                           Version {run.run.version}
@@ -442,7 +442,7 @@ export function AgentComparison({
                         </span>
                       )}
                     </td>
-                    <td>{cost(run)}</td>
+                    <td>{cost(run)}<span className="cell-note">{priceNote(run.run)}</span></td>
                     <td>{formatTokens(run.run.tokensPerTask.output)}</td>
                     <td>{run.run.minutesPerTask === null ? "—" : Math.round(run.run.minutesPerTask)}</td>
                   </tr>
@@ -455,7 +455,7 @@ export function AgentComparison({
           <span className="effort-cell__star">
             <FrontierStarIcon size={9} />
           </span>{" "}
-          marks runs on the cost frontier of this page: nothing here scores higher for less.
+          marks the frontier calculated from reported means.
           Runs scoring under three quarters of the top score aren&apos;t marked.
         </p>
       </section>
@@ -566,24 +566,11 @@ export function AgentComparison({
       </section>
 
       <section aria-labelledby="subscriptions-and-pooling">
-        <h2 id="subscriptions-and-pooling">Subscription pools and local cost tracking</h2>
-        <p>
-          Terminal-Bench prices every run at public API token rates. If you run Codex, Claude Code,
-          or Antigravity on flat-rate monthly plans,{" "}
-          <a href="https://vapor.town">Vapor</a> pools accounts across macOS and Linux with live
-          quota runway,{" "}
-          <a href="https://vapor.town/tools/agent-cost-calculator">
-            prices local JSONL transcripts across prompt-cache tiers
-          </a>
-          , and compares{" "}
-          <a href="https://vapor.town/compare/codex-vs-claude-code">
-            Codex and Claude Code repository workflows
-          </a>{" "}
-          alongside our{" "}
-          <a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">
-            subscription subsidy study
-          </a>
-          .
+        <h2 id="subscriptions-and-pooling">How does this translate to my subscription?</h2>
+        <p>The benchmark reports API costs. Subscription limits and cached turns have different units.
+          {" "}<a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">See the subscription cost study on Vapor</a>.
+          {groups.some((g) => g.harness.id === "codex") && groups.some((g) => g.harness.id === "claude-code") &&
+            <> <a href="https://vapor.town/compare/codex-vs-claude-code">Walk through the same repository task with Codex and Claude Code</a>.</>}
         </p>
       </section>
 

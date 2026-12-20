@@ -35,6 +35,8 @@
         "scripts/check-journal-browser.mjs",
         "components/benchmark-picker.tsx",
         "components/release-explorer.tsx",
+        "lib/explorer-state.ts",
+        "app/page.tsx",
         "components/pareto-chart.tsx"
       ]
     }

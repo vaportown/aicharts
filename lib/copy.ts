@@ -1,5 +1,6 @@
 // Page text, computed from the dataset. Every number in a sentence comes from
 // a Terminal-Bench run, an Epoch AI score or a LiteLLM price.
+import { compatible, completeCost, priceNote } from "./evidence";
 import {
   bestEpoch,
   catalog as defaultCatalog,
@@ -63,8 +64,8 @@ function apiPriceSentence(r: ModelRelease): string {
 
 function costPhrase(run: TerminalBenchRun): string {
   return run.costPerTaskUsd !== null
-    ? `for ${formatUsd(run.costPerTaskUsd)} per task`
-    : "in a run that reported no cost";
+    ? `${completeCost(run) ? "for" : "at a board mean of"} ${formatUsd(run.costPerTaskUsd)} per attempt`
+    : "with no usable cost total";
 }
 
 function trialsPerTask(run: TerminalBenchRun): string {
@@ -123,17 +124,24 @@ function standingText(release: ModelRelease, cat: Catalog): string {
   // The lead already says the model has no run yet.
   if (!run) return "";
   if (run.costPerTaskUsd === null) {
-    return "Its run reported no cost, so it sits on the tokens chart only.";
+    return `${priceNote(run)} See output tokens for this run.`;
+  }
+  if (!completeCost(run)) return priceNote(run);
+  // A partial board mean can be plotted, but cannot justify a cost recommendation.
+  const current = cat.current.flatMap(r => r.terminalBench ?? []);
+  if (current.some(row => !compatible(run, row))) return "Grades differ across the current catalog. Compare matching runs only.";
+  if (current.some(row => row.costPerTaskUsd !== null && !completeCost(row))) {
+    return "The cost chart uses board means. Some other setups have incomplete trial prices.";
   }
   if (cat.liveFrontier.has(release.slug)) {
-    return `It earns a frontier star: no current model scores higher on Terminal-Bench for ${formatUsd(run.costPerTaskUsd)} per task or less.`;
+    return `It earns a frontier star: no current model scores higher on Terminal-Bench for ${formatUsd(run.costPerTaskUsd)} per attempt or less.`;
   }
   const points = buildPlottedPoints(cat.current, "cost");
   const own = points.find((p) => p.key === release.slug);
   const comparison = own ? comparePointToFrontier(own, computeParetoFrontier(points)) : null;
   if (comparison && !comparison.onFrontier) {
     const rival = comparison.dominator;
-    return `No frontier star today: ${rival.release.name} passes ${pct(rival.score)} for ${formatUsd(rival.budget)} per task, ${comparison.scoreDeficit > 0.05 ? "above" : "matching"} ${release.name}'s ${pct(run.accuracy)} for no more.`;
+    return `No frontier star today: ${rival.release.name} passes ${pct(rival.score)} for ${formatUsd(rival.budget)} per attempt, ${comparison.scoreDeficit > 0.05 ? "above" : "matching"} ${release.name}'s ${pct(run.accuracy)} for no more.`;
   }
   return "Its run sits on the live cost frontier, but below the bar for a frontier star: 75% of the top Terminal-Bench score.";
 }
@@ -142,14 +150,15 @@ function upgradeAnswer(newer: ModelRelease, older: ModelRelease): string {
   const parts: string[] = [];
   const a = newer.terminalBench;
   const b = older.terminalBench;
-  if (a && b) {
+  if (a && b && !compatible(a, b)) parts.push(`Terminal-Bench ${a.version} and ${b.version} use different grading or trial counts. Compare shared tests below.`);
+  if (a && b && compatible(a, b)) {
     const gap = a.accuracy - b.accuracy;
     parts.push(
       `On Terminal-Bench ${newer.name} passes ${pct(a.accuracy)} against ${pct(b.accuracy)} for ${older.name} (${formatDelta(gap)} points${Math.abs(gap) < TB_TIE ? ", within two tasks' worth" : ""}).`,
     );
-    if (a.costPerTaskUsd !== null && b.costPerTaskUsd !== null) {
+    if (a.costPerTaskUsd !== null && b.costPerTaskUsd !== null && completeCost(a) && completeCost(b)) {
       parts.push(
-        `It costs ${formatUsd(a.costPerTaskUsd)} per task against ${formatUsd(b.costPerTaskUsd)}.`,
+        `It costs ${formatUsd(a.costPerTaskUsd)} per attempt against ${formatUsd(b.costPerTaskUsd)}.`,
       );
     }
   }
@@ -172,8 +181,8 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
   let lead: string;
   let description: string;
   if (run) {
-    lead = `${intro} On Terminal-Bench it passed ${pct(run.accuracy)} of ${run.trials} trials in ${agentLabel(run)} ${effortPhrase(run.effort)}, ${costPhrase(run)}.${epoch ? ` ${epoch}` : ""}`;
-    description = `${name} passes ${pct(run.accuracy)} of Terminal-Bench in ${run.agent}${run.costPerTaskUsd !== null ? ` for ${formatUsd(run.costPerTaskUsd)} per task` : ""}. API prices, Epoch AI scores and rival models compared.`;
+    lead = `${intro} On Terminal-Bench ${run.version} it passed ${run.successes}/${run.trials} trials (${pct(run.accuracy)}) in ${agentLabel(run)} ${effortPhrase(run.effort)}, ${costPhrase(run)}.${epoch ? ` ${epoch}` : ""}`;
+    description = `${name} on Terminal-Bench ${run.version} with ${run.agent} passed ${run.successes}/${run.trials} trials${run.costPerTaskUsd !== null ? ` at a reported ${formatUsd(run.costPerTaskUsd)} per attempt` : ""}. See scores, sources, and prices.`;
   } else if (epoch) {
     lead = `${intro} It has no run on the Terminal-Bench leaderboard yet. ${epoch}`;
     const top = bestScores(release)[0]!;
@@ -191,17 +200,17 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
       a: `It passed ${run.successes} of ${run.trials} trials, ${pct(run.accuracy)}${run.ci95 !== null ? ` (±${run.ci95.toFixed(1)} points at 95% confidence)` : ""}, running in ${agentLabel(run)} ${effortPhrase(run.effort)}. Terminal-Bench has ${TERMINAL_BENCH.tasks} tasks; this run tried each ${trialsPerTask(run)} and was graded on version ${run.version} of the tasks.`,
     });
     questions.push({
-      q: `How much does ${name} cost per task?`,
+      q: `How much does ${name} cost per attempt?`,
       a: `${
         run.costPerTaskUsd !== null
-          ? `Its Terminal-Bench run reported ${formatUsd(run.costPerTaskUsd)} per task`
-          : "Its Terminal-Bench run reported no cost"
-      } and used ${formatTokens(run.tokensPerTask.output)} output tokens per task. ${apiPriceSentence(release)}`.trim(),
+          ? `Its Terminal-Bench run reported ${formatUsd(run.costPerTaskUsd)} per attempt`
+          : "It has no usable Terminal-Bench cost"
+      } and used ${formatTokens(run.tokensPerTask.output)} output tokens per attempt. ${priceNote(run)} ${apiPriceSentence(release)}`.trim(),
     });
   } else if (release.pricing) {
     questions.push({
       q: `How much does ${name} cost?`,
-      a: `${apiPriceSentence(release)} There is no Terminal-Bench run yet to give a cost per task.`,
+      a: `${apiPriceSentence(release)} There is no Terminal-Bench run yet to give a cost per attempt.`,
     });
   }
   if (release.epoch.length > 0) {
@@ -254,7 +263,7 @@ function chooseReasons(x: ModelRelease, y: ModelRelease, cat: Catalog): string[]
   const reasons: string[] = [];
   const rx = x.terminalBench;
   const ry = y.terminalBench;
-  if (rx && ry) {
+  if (rx && ry && compatible(rx, ry)) {
     if (rx.accuracy - ry.accuracy >= TB_TIE) {
       reasons.push(
         `You want the higher Terminal-Bench score: ${pct(rx.accuracy)} against ${pct(ry.accuracy)}.`,
@@ -262,20 +271,20 @@ function chooseReasons(x: ModelRelease, y: ModelRelease, cat: Catalog): string[]
     }
     const cx = rx.costPerTaskUsd;
     const cy = ry.costPerTaskUsd;
-    if (cx !== null && cy !== null && cy / cx >= 1.2) {
-      reasons.push(`You want to spend less per task: ${formatUsd(cx)} against ${formatUsd(cy)} on Terminal-Bench.`);
+    if (cx !== null && cy !== null && completeCost(rx) && completeCost(ry) && cy / cx >= 1.2) {
+      reasons.push(`You want to spend less per attempt: ${formatUsd(cx)} against ${formatUsd(cy)} on Terminal-Bench.`);
     }
     const ox = rx.tokensPerTask.output;
     const oy = ry.tokensPerTask.output;
     if (ox > 0 && oy / ox >= 1.2) {
-      reasons.push(`You want fewer output tokens: ${formatTokens(ox)} per task against ${formatTokens(oy)}.`);
+      reasons.push(`You want fewer output tokens: ${formatTokens(ox)} per attempt against ${formatTokens(oy)}.`);
     }
     const mx = rx.minutesPerTask;
     const my = ry.minutesPerTask;
     if (mx !== null && my !== null && my / mx >= 1.2) {
-      reasons.push(`You want quicker runs: ${Math.round(mx)} minutes per task against ${Math.round(my)}.`);
+      reasons.push(`You want quicker runs: ${Math.round(mx)} minutes per attempt against ${Math.round(my)}.`);
     }
-  } else if (rx) {
+  } else if (rx && !ry) {
     reasons.push(
       `You want a measured coding agent result: ${pct(rx.accuracy)} of Terminal-Bench in ${rx.agent}, where ${y.name} has no run yet.`,
     );
@@ -317,19 +326,22 @@ function chooseReasons(x: ModelRelease, y: ModelRelease, cat: Catalog): string[]
   return reasons;
 }
 
-/** The two runs' cost per task, or their output tokens when a cost is missing. */
+/** The two runs' cost per attempt, or their output tokens when a cost is missing. */
 export function budgetText(a: ModelRelease, b: ModelRelease): string {
   const ra = a.terminalBench;
   const rb = b.terminalBench;
-  if (!ra || !rb) return "";
+  if (!ra || !rb || !compatible(ra, rb)) return "";
   const ca = ra.costPerTaskUsd;
   const cb = rb.costPerTaskUsd;
+  if (ca !== null && cb !== null && (!completeCost(ra) || !completeCost(rb))) {
+    return `Reported means per attempt are ${formatUsd(ca)} for ${a.name} and ${formatUsd(cb)} for ${b.name}. Some trial prices are missing.`;
+  }
   if (ca !== null && cb !== null) {
     const [cheap, dear] = ca <= cb ? [a, b] : [b, a];
     const low = Math.min(ca, cb);
     const high = Math.max(ca, cb);
     if (high / low < 1.05) {
-      return `They cost about the same per task: ${formatUsd(ca)} for ${a.name} and ${formatUsd(cb)} for ${b.name}.`;
+      return `They cost about the same per attempt: ${formatUsd(ca)} for ${a.name} and ${formatUsd(cb)} for ${b.name}.`;
     }
     const gap = dear.terminalBench!.accuracy - cheap.terminalBench!.accuracy;
     const verdict =
@@ -338,39 +350,55 @@ export function budgetText(a: ModelRelease, b: ModelRelease): string {
         : gap > -TB_TIE
           ? " For scores this close, the cheaper run gives about the same for less."
           : ` ${cheap.name} also scores higher.`;
-    return `${dear.name} costs ${formatUsd(high)} per task against ${formatUsd(low)} for ${cheap.name}.${verdict}`;
+    return `${dear.name} costs ${formatUsd(high)} per attempt against ${formatUsd(low)} for ${cheap.name}.${verdict}`;
   }
-  return `${ca === null ? a.name : b.name}'s run reported no cost. In output tokens per task, ${a.name} used ${formatTokens(ra.tokensPerTask.output)} and ${b.name} ${formatTokens(rb.tokensPerTask.output)}.`;
+  return `Cost comparison unavailable. In output tokens per attempt, ${a.name} used ${formatTokens(ra.tokensPerTask.output)} and ${b.name} ${formatTokens(rb.tokensPerTask.output)}.`;
+}
+
+export function commonScore(a: ModelRelease, b: ModelRelease) {
+  for (const meta of EPOCH_BENCHMARKS) {
+    const x = bestEpoch(a, meta.id);
+    const y = bestEpoch(b, meta.id);
+    if (x && y) return { meta, x, y };
+  }
+  return null;
+}
+
+export function pairTitle({ first: a, second: b }: ReleasePair) {
+  const left = a.terminalBench;
+  const right = b.terminalBench;
+  const names = `${a.name} vs ${b.name}`;
+  if (left && right) {
+    if (!compatible(left, right)) return `${names} | Separate Terminal-Bench grades`;
+    const price = left.costPerTaskUsd && right.costPerTaskUsd ? " and cost" : "";
+    return `${names} | Terminal-Bench ${left.version}${price}`;
+  }
+  const shared = commonScore(a, b);
+  if (shared) return `${names} | ${shared.meta.label} scores and test coverage`;
+  return `${names} | ${a.pricing && b.pricing ? "API prices" : "Release dates"} and missing tests`;
 }
 
 function pairLead(a: ModelRelease, b: ModelRelease): string {
   const ra = a.terminalBench;
   const rb = b.terminalBench;
   if (ra && rb) {
-    const gap = ra.accuracy - rb.accuracy;
-    if (Math.abs(gap) < TB_TIE) {
-      return `${a.name} and ${b.name} are level on Terminal-Bench: ${pct(ra.accuracy)} in ${ra.agent} against ${pct(rb.accuracy)} in ${rb.agent}, within two tasks' worth of each other.`;
+    if (!compatible(ra, rb)) {
+      return `${a.name} ran on Terminal-Bench ${ra.version} (${ra.trials} trials) and ${b.name} on ${rb.version} (${rb.trials}). The grading or trial counts differ, so we withhold a ranking.`;
     }
-    const [hi, lo] = gap > 0 ? [a, b] : [b, a];
-    const h = hi.terminalBench!;
-    const l = lo.terminalBench!;
-    return `${hi.name} passes more of Terminal-Bench: ${pct(h.accuracy)} in ${h.agent} ${effortPhrase(h.effort)}, against ${pct(l.accuracy)} for ${lo.name} in ${l.agent}.`;
+    const gap = Math.abs(ra.accuracy - rb.accuracy);
+    const detail = gap === 0 ? "Both setups passed the same number of trials."
+      : gap < TB_TIE ? "The gap is smaller than two tasks out of 66."
+      : `${ra.accuracy > rb.accuracy ? a.name : b.name} led by ${gap.toFixed(2)} points in these runs.`;
+    return `On Terminal-Bench ${ra.version}, ${a.name} passed ${ra.successes}/${ra.trials} (${ra.accuracy.toFixed(2)}%) in ${ra.agent} ${effortPhrase(ra.effort)}. ${b.name} passed ${rb.successes}/${rb.trials} (${rb.accuracy.toFixed(2)}%) in ${rb.agent} ${effortPhrase(rb.effort)}. ${detail}`;
   }
-  if (ra || rb) {
-    const [has, lacks] = ra ? [a, b] : [b, a];
-    const r = has.terminalBench!;
-    const epoch = epochSentence(lacks, lacks.name);
-    return `${has.name} passes ${pct(r.accuracy)} of Terminal-Bench in ${r.agent}; ${lacks.name} has no run on the leaderboard yet.${epoch ? ` ${epoch}` : ""}`;
+  const shared = commonScore(a, b);
+  const noRun = ra || rb ? `${ra ? b.name : a.name} has no Terminal-Bench result in this snapshot.`
+    : "Neither model has a Terminal-Bench result in this snapshot.";
+  if (shared) {
+    return `${noRun} On Epoch AI’s ${shared.meta.label}, ${a.name} scored ${pct(shared.x.score)} and ${b.name} scored ${pct(shared.y.score)} at their best published settings. This tests models outside a coding agent.`;
   }
-  const shared = EPOCH_BENCHMARKS.flatMap((meta) => {
-    const x = bestEpoch(a, meta.id);
-    const y = bestEpoch(b, meta.id);
-    return x && y ? [`${meta.label} ${pct(x.score)} against ${pct(y.score)}`] : [];
-  });
-  if (shared.length > 0) {
-    return `Neither has a Terminal-Bench run yet. On Epoch AI's benchmarks, ${a.name} against ${b.name}: ${listNames(shared)}.`;
-  }
-  return `${a.name} and ${b.name} have no benchmark results in common yet; this page compares their prices and dates until they do.`;
+  if (a.pricing && b.pricing) return `${noRun} Compare list prices of ${priceText(a)} and ${priceText(b)} per million input/output tokens, respectively. No shared coding test is available.`;
+  return `${noRun} The catalog has no shared test for ${a.name} and ${b.name}.`;
 }
 
 export function pairCopy(pair: ReleasePair, cat: Catalog = defaultCatalog): PairCopy {
@@ -384,7 +412,8 @@ export function pairCopy(pair: ReleasePair, cat: Catalog = defaultCatalog): Pair
     const run = r.terminalBench;
     const price = priceText(r);
     const perTask =
-      run?.costPerTaskUsd != null ? `${formatUsd(run.costPerTaskUsd)} per Terminal-Bench task` : null;
+      run?.costPerTaskUsd != null ? `${formatUsd(run.costPerTaskUsd)} per Terminal-Bench attempt${completeCost(run) ? "" : " (board mean with incomplete prices)"}` :
+        run?.costStatus === "conflict" ? "benchmark cost withheld because totals differ" : null;
     const perToken = price ? `${price} per million input/output tokens` : null;
     const parts = [perTask, perToken].filter(Boolean);
     return parts.length > 0 ? `${r.name}: ${parts.join(", ")}.` : `${r.name}: no price listed.`;
@@ -420,14 +449,11 @@ export function pairCopy(pair: ReleasePair, cat: Catalog = defaultCatalog): Pair
     a: `${lab(a)} released ${a.name} on ${formatFullDate(a.releaseDate)}; ${lab(b)} released ${b.name} on ${formatFullDate(b.releaseDate)}.${a.deprecated ? ` ${supersededText(a, cat, a.name)}` : ""}${b.deprecated ? ` ${supersededText(b, cat, b.name)}` : ""}`,
   });
 
-  const description =
-    ra && rb
-      ? `${a.name} vs ${b.name} on Terminal-Bench: ${pct(ra.accuracy)} against ${pct(rb.accuracy)}${
-          ra.costPerTaskUsd !== null && rb.costPerTaskUsd !== null
-            ? `, ${formatUsd(ra.costPerTaskUsd)} against ${formatUsd(rb.costPerTaskUsd)} per task`
-            : ""
-        }. Epoch AI scores and API prices side by side.`
-      : `${a.name} vs ${b.name}: Terminal-Bench and Epoch AI results where published, API prices and release dates side by side.`;
+  const description = ra && rb && compatible(ra, rb)
+    ? `${a.name} vs ${b.name} on Terminal-Bench ${ra.version}. ${ra.successes}/${ra.trials} vs ${rb.successes}/${rb.trials} passes. ${ra.costPerTaskUsd && rb.costPerTaskUsd
+      ? `Reported means of ${formatUsd(ra.costPerTaskUsd)} vs ${formatUsd(rb.costPerTaskUsd)} per attempt.`
+      : "Cost comparison withheld."}`
+    : `${a.name} vs ${b.name}. ${lead}`;
 
   return {
     description,

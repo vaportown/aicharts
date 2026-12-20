@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
+import { Freshness } from "@/components/catalog/freshness";
+import { studyPath } from "@/lib/scenario";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { ChooseModelPair } from "@/components/catalog/choose-model-pair";
 import { PairList } from "@/components/catalog/pair-list";
 import { pageMetadata } from "@/journal/content";
 import { catalog, isComparable, type ReleasePair } from "@/lib/catalog";
-import { formatFullDate } from "@/lib/format";
+import { PROVIDERS } from "@/lib/types";
 
 // Only pairs with a result in common get listed; the rest have little to compare.
 const pairs = catalog.pairs.filter(isComparable);
 
 export const metadata: Metadata = pageMetadata(
   "AI Model Comparison | Compare Benchmark Scores and Cost",
-  `${pairs.length} head-to-head comparisons of OpenAI, Anthropic and Google models: Terminal-Bench scores, cost per task, Epoch AI scores and API prices side by side.`,
+  `${pairs.length} head-to-head comparisons of OpenAI, Anthropic, and Google models with Terminal-Bench scores, cost per attempt, Epoch AI scores and API prices side by side.`,
   "/compare",
 );
 
@@ -20,7 +22,7 @@ export default function ComparePage() {
   const upgrades = pairs.filter((p) => p.relation === "upgrade");
   const earlier = pairs.filter((p) => !p.current && p.relation !== "upgrade");
   const eligible = new Set(current.flatMap(pair => [pair.first.slug, pair.second.slug]));
-  const options = catalog.current.filter(model => eligible.has(model.slug)).map(({ slug, name }) => ({ slug, name }));
+  const options = catalog.current.filter(model => eligible.has(model.slug)).map(({ slug, name, provider }) => ({ slug, name, group: PROVIDERS[provider].name }));
   const groups = new Map<string, ReleasePair[]>();
   for (const pair of current) {
     const list = groups.get(pair.first.slug) ?? [];
@@ -34,31 +36,20 @@ export default function ComparePage() {
         <h1>AI model comparison</h1>
         <p className="page-meta">
           <span>{pairs.length} comparisons</span>
-          <span>
-            Data checked{" "}
-            <time dateTime={catalog.dataset.snapshotDate}>
-              {formatFullDate(catalog.dataset.snapshotDate)}
-            </time>
-          </span>
+          <Freshness checked={catalog.dataset.checkedAt ?? catalog.dataset.snapshotDate} changed={catalog.dataset.updatedAt} />
         </p>
       </header>
       <p className="lead">
-        Each comparison puts two models on one chart and answers which passes more of
-        Terminal-Bench for what it costs per task, with Epoch AI&apos;s scores and API prices beside
-        them. Pages exist for every two models that were current at the same time and for each
-        model against the one it replaced.
+        Choose two releases to see what each setup passed, the cost of an attempt, and which tests they share.
+        For matched tasks, see when a different setup passed after the first one missed.
       </p>
       <ChooseModelPair models={options} pairs={current.map(pair => ({
         first: pair.first.slug, second: pair.second.slug, path: `/compare/${pair.slug}`,
       }))} />
-      <p>
-        <a href="/benchmarks/terminal-bench">See the Terminal-Bench leaderboard</a>
-      </p>
       <p className="onward">
-        Comparing models for Claude Code, Codex, or Antigravity? See{" "}
-        <a href="https://vapor.town/models">coding model API rates and subscription tiers on Vapor</a>{" "}
-        or estimate cached session costs in the{" "}
-        <a href="https://vapor.town/tools/agent-cost-calculator">agent cost calculator</a>.
+        <a href={studyPath}>Should I retry or switch after a failed run?</a>{" · "}
+        <a href="/effort">What did extra effort buy?</a>{" · "}
+        <a href="/benchmarks/terminal-bench">See all Terminal-Bench setups</a>
       </p>
       <section aria-labelledby="current-pairs">
         <h2 id="current-pairs">Current models</h2>

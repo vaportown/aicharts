@@ -2,10 +2,14 @@
 import { useEffect, useRef, useState } from "react";
 import { createAnalytics, type Analytics } from "@hraness/analytics/browser";
 
-let client: Analytics<"article cta viewed"> | undefined;
+type Action = "scenario viewed" | "scenario changed" | "scenario used" | "task inspected" |
+  "evidence opened" | "citation copied" | "counts exported" | "chart exported" |
+  "answer helpful" | "answer unhelpful" | "rates viewed" | "rates opened" | "calculator viewed" | "calculator opened";
+type Event = "article cta viewed" | Action;
+let client: Analytics<Event> | undefined;
 const seen = new Set<string>();
 function analytics() {
-  return (client ??= createAnalytics<"article cta viewed">({
+  return (client ??= createAnalytics<Event>({
     token: "phc_xqEpQgmKxZDYda3DvForfnKDuVL6urqD2YTtqDPmUL4u",
     hosts: ["aicharts.io"],
     siteId: "aicharts",
@@ -28,6 +32,19 @@ function analytics() {
       adsOff: "Your preference is saved.",
     },
   }));
+}
+
+// Only use public catalog IDs selected from the rendered options. Personal
+// check costs, budgets, form text, and search terms stay in the browser.
+export function measure(event: Action, placement: "pair" | "study" | "model" | "effort", first: string, other?: string) {
+  const api = analytics();
+  if (api.policy()?.analytics !== "persistent" || ("globalPrivacyControl" in navigator && navigator.globalPrivacyControl)) return;
+  const valid = (slug: string) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length < 64;
+  if (!valid(first) || (other !== undefined && !valid(other))) return;
+  api.track(event, {
+    placement, first_model: first, ...(other && { other_model: other }),
+    snapshot: "2026-12-20", layout: matchMedia("(max-width: 700px)").matches ? "narrow" : "wide",
+  });
 }
 
 export function SiteAnalytics() {
@@ -111,10 +128,13 @@ export function ArticleAction({
 }
 export function PrivacyChoices() {
   const [saved, setSaved] = useState(false);
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   return (
     <>
       <button
         className="privacy-choice"
+        disabled={!ready}
         onClick={() => {
           analytics().choose("all", "no");
           setSaved(true);

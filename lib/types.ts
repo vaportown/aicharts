@@ -51,14 +51,23 @@ export type TerminalBenchRun = Readonly<{
   ci95: number | null;
   trials: number;
   successes: number;
-  /** The run's API bill divided by its trials; null when the run reported no cost. */
+  /** Board mean per attempt. Null for missing or conflicting totals. */
   costPerTaskUsd: number | null;
   /** Tokens per trial: everything, and the output alone. */
   tokensPerTask: Readonly<{ total: number; output: number }>;
   /** Average wall-clock minutes per trial; null when unknown. */
   minutesPerTask: number | null;
-  /** The submission file on GitHub. */
+  /** The submission file on GitHub. See gradeUrl for the published verdict. */
   sourceUrl: string;
+  gradeUrl?: string;
+  reviewedOn?: string;
+  originalVersion?: string;
+  originalSuccesses?: number;
+  pricedTrials?: number;
+  reportedCostUsd?: number | null;
+  visibleCostUsd?: number;
+  costStatus?: "complete" | "partial" | "conflict" | "absent";
+  tableSuccesses?: number;
 }>;
 
 export type EpochBenchmarkId = "mirrorCode" | "gpqaDiamond" | "frontierMath";
@@ -88,6 +97,7 @@ export type ModelRelease = Readonly<{
   name: string;
   provider: ProviderId;
   releaseDate: string;
+  modifiedOn?: string;
   deprecated: boolean;
   supersededOn: string | null;
   /** The lab's launch post or model page; null when no source links one. */
@@ -118,6 +128,7 @@ export type DataSource = Readonly<{
 export type ReleaseDataset = Readonly<{
   schemaVersion: 2;
   updatedAt: string;
+  checkedAt?: string;
   snapshotDate: string;
   sources: readonly DataSource[];
   releases: readonly ModelRelease[];
@@ -136,9 +147,9 @@ export const TERMINAL_BENCH = {
   label: "Terminal-Bench",
   /** Tasks in the full dataset; 4.1 added and removed none. */
   tasks: 66,
-  url: "https://tbench.ai",
+  url: "https://www.tbench.ai/?version=4.1",
   repoUrl: "https://github.com/harbor-framework/terminal-bench",
-  releaseNotesUrl: "https://github.com/harbor-framework/terminal-bench/releases/tag/v4.1.0",
+  releaseNotesUrl: "https://www.tbench.ai/news/terminal-bench-4-1",
   description:
     "Hard, realistic tasks done in a terminal, from building software to science and data work. Each run is a coding agent driving the model, five attempts per task.",
 } as const;

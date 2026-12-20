@@ -3,7 +3,7 @@ import { AiChartsMark } from "./brand-icon";
 export function SiteHeader() {
   return (
     <header className="topbar">
-      <a className="topbar__brand" href="/">
+      <a className="topbar__brand" href="/" aria-label="aicharts explorer">
         <AiChartsMark size={25} />
         <span className="topbar__title">aicharts</span>
       </a>
@@ -11,6 +11,7 @@ export function SiteHeader() {
         <a href="/">Explorer</a>
         <a href="/models">Models</a>
         <a href="/compare">Compare</a>
+        <a href="/effort">Effort</a>
         <a href="/local">Local</a>
         <a href="/agents">Agents</a>
         <a href="/blog">Blog</a>

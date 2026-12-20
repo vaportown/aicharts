@@ -25,6 +25,8 @@ export function run(
     trials: 330,
     successes: Math.round((score / 100) * 330),
     costPerTaskUsd: cost,
+    costStatus: cost === null ? "absent" : "complete",
+    pricedTrials: cost === null ? 0 : 330,
     tokensPerTask: { total: output * 20, output },
     minutesPerTask: 30,
     sourceUrl: "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/test.json",
