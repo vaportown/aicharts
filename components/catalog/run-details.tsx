@@ -7,7 +7,7 @@ import type { ModelRelease, TerminalBenchRun } from "@/lib/types";
 export function Provenance({ run }: { run: TerminalBenchRun }) {
   return <div className="provenance">
     <p>{gradeNote(run)} {priceNote(run)}</p>
-    <a href={gradeSource(run)}>Official score and trials ↗</a>{" · "}
+    {run.gradeUrl && <><a href={run.gradeUrl}>Official score and trials ↗</a>{" · "}</>}
     <a href={run.sourceUrl}>Submission ↗</a>
   </div>;
 }
@@ -33,8 +33,13 @@ export function RunDetails({ release }: { release: ModelRelease }) {
       <p>{run.agent} · {effortName(run.effort)}</p>
       <p><a href={gradeSource(run)}>{run.successes}/{run.trials} passed</a>
         {run.originalVersion !== run.version && run.originalVersion && " · regraded"}</p>
-      {run.costStatus !== "complete" && <small>{run.costStatus === "partial" ?
-        `Board mean · ${run.pricedTrials}/${run.trials} prices visible` : "Price unavailable"}</small>}
+      {run.costStatus !== "complete" && <small>{
+        run.costStatus === "partial"
+          ? `Board mean · ${run.pricedTrials}/${run.trials} prices visible`
+          : (run.costStatus === undefined || run.costStatus === "unreviewed") && run.costPerTaskUsd !== null
+            ? "Reported submission cost (unverified)"
+            : "Price unavailable"
+      }</small>}
       <details><summary>Run details</summary>
         <p>{run.agent} {run.agentVersion} · Terminal-Bench {run.version}
           {run.ci95 !== null && ` · 95% CI ±${run.ci95} points`}</p>

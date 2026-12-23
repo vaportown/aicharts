@@ -1,12 +1,23 @@
-import type { ModelRelease, ProviderId } from "./types";
+import { PROVIDER_IDS, type ModelRelease, type ProviderId } from "./types";
 
 /** The model line inside a lab: "GPT-6.2 Sol" is "sol", "Claude Opus 5.5" is "opus". */
 export function familyOf(name: string): string {
-  return name
+  const normalized = name
     .toLowerCase()
+    .replace(/[()]/g, " ")
+    .replace(/\b(?:qwen|glm|kimi)\d*(?:\.\d+)?-/g, (m) => (m.startsWith("glm") ? "glm " : ""))
+    .replace(/\bglm-\d+(?:\.\d+)?\b/g, "glm");
+  const cleaned = normalized
     .split(/\s+/)
-    .filter((word) => !/^(claude|gemini|gpt-[\d.]+|[\d.]+)$/.test(word))
+    .filter(
+      (word) =>
+        word !== "" &&
+        !/^(claude|gemini|deepseek|kimi|qwen\d*(?:\.\d+)?|gpt-[\d.]+|v\d+(?:\.\d+)?|k\d+(?:\.\d+)?|[\d.]+|\d{4})$/.test(
+          word,
+        ),
+    )
     .join(" ");
+  return cleaned || name.toLowerCase().trim();
 }
 
 /**
@@ -18,12 +29,16 @@ const LINEUPS: Readonly<Record<ProviderId, readonly (readonly string[])[]>> = {
   anthropic: [["fable"], ["opus"], ["sonnet"], ["haiku"]],
   openai: [["astra"], ["sol"], ["terra"], ["luna"]],
   google: [["carbon"], ["neon"], ["argon"], ["hydrogen", "flash", "flash-lite"]],
+  deepseek: [["pro"], ["flash"], [], []],
+  moonshot: [["pro"], ["kimi k3", "kimi"], ["code"], []],
+  zai: [["glm"], ["glm flash"], ["glm flashx"], []],
+  qwen: [["max"], ["plus"], ["flash", "omni-flash"], ["27b", "35b-a3b"]],
 };
 
 export const TIER_LABELS = ["Flagships", "Tier 2", "Tier 3", "Smallest"] as const;
 
 /** Labs in the order the site lists them. */
-const LAB_ORDER: readonly ProviderId[] = ["anthropic", "openai", "google"];
+const LAB_ORDER: readonly ProviderId[] = PROVIDER_IDS;
 
 function lineTier(release: ModelRelease): number | undefined {
   const line = familyOf(release.name);

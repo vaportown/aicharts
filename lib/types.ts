@@ -1,4 +1,14 @@
-export type ProviderId = "anthropic" | "openai" | "google";
+export const PROVIDER_IDS = [
+  "anthropic",
+  "openai",
+  "google",
+  "deepseek",
+  "moonshot",
+  "zai",
+  "qwen",
+] as const;
+
+export type ProviderId = (typeof PROVIDER_IDS)[number];
 
 export type BudgetAxis = "cost" | "tokens";
 
@@ -59,15 +69,15 @@ export type TerminalBenchRun = Readonly<{
   minutesPerTask: number | null;
   /** The submission file on GitHub. See gradeUrl for the published verdict. */
   sourceUrl: string;
-  gradeUrl?: string;
-  reviewedOn?: string;
+  gradeUrl?: string | null;
+  reviewedOn?: string | null;
   originalVersion?: string;
   originalSuccesses?: number;
   pricedTrials?: number;
   reportedCostUsd?: number | null;
   visibleCostUsd?: number;
-  costStatus?: "complete" | "partial" | "conflict" | "absent";
-  tableSuccesses?: number;
+  costStatus?: "complete" | "partial" | "conflict" | "absent" | "unreviewed";
+  tableSuccesses?: number | null;
 }>;
 
 export type EpochBenchmarkId = "mirrorCode" | "gpqaDiamond" | "frontierMath";
@@ -100,9 +110,11 @@ export type ModelRelease = Readonly<{
   modifiedOn?: string;
   deprecated: boolean;
   supersededOn: string | null;
+  /** True when the lab publishes downloadable weights (from OpenRouter metadata). */
+  openWeight?: boolean;
   /** The lab's launch post or model page; null when no source links one. */
   announcementUrl: string | null;
-  /** List API prices from LiteLLM; null when it does not list the model. */
+  /** List API prices from LiteLLM, OpenRouter, or models.dev; null when unlisted. */
   pricing: ModelPricing | null;
   /** The model's Terminal-Bench run; null when it has none on the leaderboard. */
   terminalBench: TerminalBenchRun | null;
@@ -113,7 +125,13 @@ export type ModelRelease = Readonly<{
   benchmarkRuns?: Readonly<Partial<Record<SnapshotBenchmarkId, readonly BenchmarkEffortRun[]>>>;
 }>;
 
-export type DataSourceId = "terminal-bench" | "epoch-ai" | "litellm" | "gamebench-2";
+export type DataSourceId =
+  | "terminal-bench"
+  | "epoch-ai"
+  | "litellm"
+  | "gamebench-2"
+  | "openrouter"
+  | "models-dev";
 
 export type DataSource = Readonly<{
   id: DataSourceId;
@@ -219,5 +237,33 @@ export const PROVIDERS: Readonly<
     shortName: "Google",
     harness: "Antigravity CLI",
     url: "https://deepmind.google",
+  },
+  deepseek: {
+    id: "deepseek",
+    name: "DeepSeek",
+    shortName: "DeepSeek",
+    harness: "OpenCode",
+    url: "https://www.deepseek.com",
+  },
+  moonshot: {
+    id: "moonshot",
+    name: "Moonshot AI",
+    shortName: "Kimi",
+    harness: "OpenCode",
+    url: "https://www.moonshot.ai",
+  },
+  zai: {
+    id: "zai",
+    name: "Z.ai",
+    shortName: "GLM",
+    harness: "OpenCode",
+    url: "https://z.ai",
+  },
+  qwen: {
+    id: "qwen",
+    name: "Qwen",
+    shortName: "Qwen",
+    harness: "OpenCode",
+    url: "https://qwenlm.github.io",
   },
 };

@@ -38,6 +38,7 @@ import {
 } from "@/lib/pareto";
 import {
   EPOCH_BENCHMARKS,
+  PROVIDER_IDS,
   PROVIDERS,
   TERMINAL_BENCH,
   type BudgetAxis,
@@ -48,8 +49,8 @@ import {
 } from "@/lib/types";
 
 import {
-  benchmarkScore, explorerQuery, isChartBenchmark, openingRelease, readExplorer, VIEW_CONTEXT,
-  type ExplorerState, type FeedView,
+  benchmarkScore, explorerQuery, isChartBenchmark, matchesLabFilter, openingRelease, readExplorer, VIEW_CONTEXT,
+  type ExplorerState, type FeedView, type LabFilter,
 } from "@/lib/explorer-state";
 import { gradeNote, gradeSource, priceNote } from "@/lib/evidence";
 import { studyPath } from "@/lib/scenario";
@@ -128,11 +129,14 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
     history.pushState(null, "", location.pathname + (selection ? "?" + selection : ""));
   }, [selection]);
 
-  function filterLab(next: ProviderId | "all") {
+  function filterLab(next: LabFilter) {
     setProviderFilter(next);
-    if (next !== "all" && selectedRelease.provider !== next) {
-      setSelectedSlug(openingRelease(dataset.releases.filter((r) => r.provider === next), benchmark).slug);
-      setActiveEffort(null);
+    if (next !== "all" && !matchesLabFilter(selectedRelease, next)) {
+      const matching = dataset.releases.filter((r) => matchesLabFilter(r, next));
+      if (matching.length > 0) {
+        setSelectedSlug(openingRelease(matching, benchmark).slug);
+        setActiveEffort(null);
+      }
     }
   }
 
@@ -160,7 +164,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
 
   const filteredFeedReleases = useMemo(() => {
     if (providerFilter === "all") return dataset.releases;
-    return dataset.releases.filter((r) => r.provider === providerFilter);
+    return dataset.releases.filter((r) => matchesLabFilter(r, providerFilter));
   }, [dataset.releases, providerFilter]);
 
   const lineupSections = useMemo(() => {
@@ -169,9 +173,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
       groups
         .map((g) => ({
           ...g,
-          releases: g.releases.filter(
-            (r) => providerFilter === "all" || r.provider === providerFilter,
-          ),
+          releases: g.releases.filter((r) => matchesLabFilter(r, providerFilter)),
         }))
         .filter((g) => g.releases.length > 0);
     return [
@@ -229,20 +231,17 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
   }, [feedOrder, selectedRelease.slug, handleSelectRelease]);
 
   const enabledProvidersSet = useMemo(() => {
-    if (providerFilter === "all") return undefined;
+    if (providerFilter === "all" || providerFilter === "open") return undefined;
     return new Set<ProviderId>([providerFilter]);
   }, [providerFilter]);
 
-  const contextualReleases = useMemo(
-    () =>
-      getContextualReleases(
-        dataset.releases,
-        selectedRelease,
-        contextMode,
-        enabledProvidersSet,
-      ),
-    [dataset.releases, selectedRelease, contextMode, enabledProvidersSet],
-  );
+  const contextualReleases = useMemo(() => {
+    const pool =
+      providerFilter === "open"
+        ? dataset.releases.filter((r) => r.openWeight || r.slug === selectedRelease.slug)
+        : dataset.releases;
+    return getContextualReleases(pool, selectedRelease, contextMode, enabledProvidersSet);
+  }, [dataset.releases, selectedRelease, contextMode, enabledProvidersSet, providerFilter]);
 
   const plottedPoints = useMemo(
     () => chartBenchmark ? buildBenchmarkPoints(contextualReleases, chartAxis, chartBenchmark) : [],
@@ -383,6 +382,9 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
                   <h2 className="release-head__name">{selectedRelease.name}</h2>
                   {frontierStars.has(selectedRelease.slug) && (
                     <FrontierStar size={9} labelled context={contextMode} />
+                  )}
+                  {selectedRelease.openWeight && (
+                    <span className="open-weight-badge">Open weights</span>
                   )}
                 </div>
                 <div className="release-head__meta">
@@ -642,7 +644,18 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
               >
                 All
               </button>
-              {(["anthropic", "openai", "google"] as const).map((pid) => (
+              {dataset.releases.some((r) => r.openWeight) && (
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={providerFilter === "open"}
+                  className={`filter-pill filter-pill--open${providerFilter === "open" ? " is-active" : ""}`}
+                  onClick={() => filterLab(providerFilter === "open" ? "all" : "open")}
+                >
+                  Open weights
+                </button>
+              )}
+              {PROVIDER_IDS.filter((pid) => dataset.releases.some((r) => r.provider === pid)).map((pid) => (
                 <button
                   key={pid}
                   type="button"
@@ -771,7 +784,8 @@ function MeasureTable({ release }: Readonly<{ release: ModelRelease }>) {
       </div>
       {facts.length > 0 && <p className="measure-facts mono">{facts.join(" · ")}</p>}
       {run && <p className="benchmark-note">
-        <a href={gradeSource(run)}>{run.successes}/{run.trials} passes</a> · {gradeNote(run)} {priceNote(run)} Reviewed {run.reviewedOn}.
+        <a href={gradeSource(run)}>{run.successes}/{run.trials} passes</a> · {gradeNote(run)} {priceNote(run)}{" "}
+        {run.reviewedOn ? `Reviewed ${run.reviewedOn}.` : "From upstream submission (pending board review)."}
       </p>}
     </>
   );

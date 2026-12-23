@@ -11,16 +11,16 @@ import {
   getQualifiedFrontierKeys,
 } from "./pareto";
 import { release, run } from "./test-fixtures";
-import type { ProviderId, ReleaseDataset } from "./types";
+import { PROVIDER_IDS, type ProviderId, type ReleaseDataset } from "./types";
 
 const dataset = rawDataset as unknown as ReleaseDataset;
 const AXES = ["cost", "tokens"] as const;
 
 describe("Pareto frontier & release context", () => {
-  test("dataset starts with the most recent release and covers Anthropic, OpenAI, and Google", () => {
+  test("dataset starts with the most recent release and covers frontier and open-weight labs", () => {
     expect(dataset.releases.length).toBeGreaterThanOrEqual(15);
     const providers = new Set(dataset.releases.map((r) => r.provider));
-    expect(providers).toEqual(new Set(["anthropic", "openai", "google"]));
+    expect(providers).toEqual(new Set(PROVIDER_IDS));
 
     // Chronologically sorted newest-first
     for (let i = 1; i < dataset.releases.length; i++) {

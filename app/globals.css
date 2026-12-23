@@ -37,6 +37,22 @@
   --brand-google-soft: rgba(30, 142, 62, 0.1);
   --brand-google-border: rgba(30, 142, 62, 0.26);
 
+  --brand-deepseek: #4f46e5;
+  --brand-deepseek-soft: rgba(79, 70, 229, 0.1);
+  --brand-deepseek-border: rgba(79, 70, 229, 0.26);
+
+  --brand-moonshot: #0d9488;
+  --brand-moonshot-soft: rgba(13, 148, 136, 0.1);
+  --brand-moonshot-border: rgba(13, 148, 136, 0.26);
+
+  --brand-zai: #7c3aed;
+  --brand-zai-soft: rgba(124, 58, 237, 0.1);
+  --brand-zai-border: rgba(124, 58, 237, 0.26);
+
+  --brand-qwen: #c026d3;
+  --brand-qwen-soft: rgba(192, 38, 211, 0.1);
+  --brand-qwen-border: rgba(192, 38, 211, 0.26);
+
   /* Semantic Frontier Award (Warm Gold — distinct from all 3 brand colors) */
   --award: #b45309;
   --award-soft: rgba(217, 119, 6, 0.1);
@@ -77,6 +93,22 @@
     --brand-google-soft: rgba(52, 168, 83, 0.13);
     --brand-google-border: rgba(52, 168, 83, 0.32);
 
+    --brand-deepseek: #818cf8;
+    --brand-deepseek-soft: rgba(129, 140, 248, 0.14);
+    --brand-deepseek-border: rgba(129, 140, 248, 0.34);
+
+    --brand-moonshot: #2dd4bf;
+    --brand-moonshot-soft: rgba(45, 212, 191, 0.13);
+    --brand-moonshot-border: rgba(45, 212, 191, 0.32);
+
+    --brand-zai: #a78bfa;
+    --brand-zai-soft: rgba(167, 139, 250, 0.14);
+    --brand-zai-border: rgba(167, 139, 250, 0.34);
+
+    --brand-qwen: #e879f9;
+    --brand-qwen-soft: rgba(232, 121, 249, 0.13);
+    --brand-qwen-border: rgba(232, 121, 249, 0.32);
+
     --award: #f5b83d;
     --award-soft: rgba(245, 184, 61, 0.12);
     --award-border: rgba(245, 184, 61, 0.3);
@@ -111,6 +143,22 @@
   --brand-google: #34a853;
   --brand-google-soft: rgba(52, 168, 83, 0.13);
   --brand-google-border: rgba(52, 168, 83, 0.32);
+
+  --brand-deepseek: #818cf8;
+  --brand-deepseek-soft: rgba(129, 140, 248, 0.14);
+  --brand-deepseek-border: rgba(129, 140, 248, 0.34);
+
+  --brand-moonshot: #2dd4bf;
+  --brand-moonshot-soft: rgba(45, 212, 191, 0.13);
+  --brand-moonshot-border: rgba(45, 212, 191, 0.32);
+
+  --brand-zai: #a78bfa;
+  --brand-zai-soft: rgba(167, 139, 250, 0.14);
+  --brand-zai-border: rgba(167, 139, 250, 0.34);
+
+  --brand-qwen: #e879f9;
+  --brand-qwen-soft: rgba(232, 121, 249, 0.13);
+  --brand-qwen-border: rgba(232, 121, 249, 0.32);
 
   --award: #f5b83d;
   --award-soft: rgba(245, 184, 61, 0.12);
@@ -183,6 +231,18 @@ a:focus-visible {
 }
 .provider-icon--google {
   color: var(--brand-google);
+}
+.provider-icon--deepseek {
+  color: var(--brand-deepseek);
+}
+.provider-icon--moonshot {
+  color: var(--brand-moonshot);
+}
+.provider-icon--zai {
+  color: var(--brand-zai);
+}
+.provider-icon--qwen {
+  color: var(--brand-qwen);
 }
 
 /* App Shell */
@@ -293,6 +353,30 @@ a:focus-visible {
   --active-brand: var(--brand-google);
   --active-brand-soft: var(--brand-google-soft);
   --active-brand-border: var(--brand-google-border);
+}
+
+.pareto-card--deepseek {
+  --active-brand: var(--brand-deepseek);
+  --active-brand-soft: var(--brand-deepseek-soft);
+  --active-brand-border: var(--brand-deepseek-border);
+}
+
+.pareto-card--moonshot {
+  --active-brand: var(--brand-moonshot);
+  --active-brand-soft: var(--brand-moonshot-soft);
+  --active-brand-border: var(--brand-moonshot-border);
+}
+
+.pareto-card--zai {
+  --active-brand: var(--brand-zai);
+  --active-brand-soft: var(--brand-zai-soft);
+  --active-brand-border: var(--brand-zai-border);
+}
+
+.pareto-card--qwen {
+  --active-brand: var(--brand-qwen);
+  --active-brand-soft: var(--brand-qwen-soft);
+  --active-brand-border: var(--brand-qwen-border);
 }
 
 @media (min-width: 640px) {
@@ -700,6 +784,18 @@ a:focus-visible {
 .peer-series--google {
   --peer-color: var(--brand-google);
 }
+.peer-series--deepseek {
+  --peer-color: var(--brand-deepseek);
+}
+.peer-series--moonshot {
+  --peer-color: var(--brand-moonshot);
+}
+.peer-series--zai {
+  --peer-color: var(--brand-zai);
+}
+.peer-series--qwen {
+  --peer-color: var(--brand-qwen);
+}
 
 .peer-curve,
 .hero-curve {
@@ -759,6 +855,18 @@ a:focus-visible {
 }
 .hero-series--google {
   --hero-color: var(--brand-google);
+}
+.hero-series--deepseek {
+  --hero-color: var(--brand-deepseek);
+}
+.hero-series--moonshot {
+  --hero-color: var(--brand-moonshot);
+}
+.hero-series--zai {
+  --hero-color: var(--brand-zai);
+}
+.hero-series--qwen {
+  --hero-color: var(--brand-qwen);
 }
 
 .hero-curve {
@@ -1090,6 +1198,10 @@ a:focus-visible {
 .epoch-score--anthropic { --score-color: var(--brand-anthropic); }
 .epoch-score--openai { --score-color: var(--brand-openai); }
 .epoch-score--google { --score-color: var(--brand-google); }
+.epoch-score--deepseek { --score-color: var(--brand-deepseek); }
+.epoch-score--moonshot { --score-color: var(--brand-moonshot); }
+.epoch-score--zai { --score-color: var(--brand-zai); }
+.epoch-score--qwen { --score-color: var(--brand-qwen); }
 
 .epoch-score:hover { background: var(--surface-hover); }
 .epoch-score[aria-pressed="true"] {
@@ -1213,6 +1325,24 @@ a:focus-visible {
   font-weight: 600;
 }
 
+.filter-pill--open.is-active {
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+.open-weight-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--fg-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  white-space: nowrap;
+}
 .filter-pill--anthropic.is-active {
   background: var(--brand-anthropic-soft);
   border-color: var(--brand-anthropic-border);
@@ -1224,6 +1354,22 @@ a:focus-visible {
 .filter-pill--google.is-active {
   background: var(--brand-google-soft);
   border-color: var(--brand-google-border);
+}
+.filter-pill--deepseek.is-active {
+  background: var(--brand-deepseek-soft);
+  border-color: var(--brand-deepseek-border);
+}
+.filter-pill--moonshot.is-active {
+  background: var(--brand-moonshot-soft);
+  border-color: var(--brand-moonshot-border);
+}
+.filter-pill--zai.is-active {
+  background: var(--brand-zai-soft);
+  border-color: var(--brand-zai-border);
+}
+.filter-pill--qwen.is-active {
+  background: var(--brand-qwen-soft);
+  border-color: var(--brand-qwen-border);
 }
 
 /* Single-Line Clean Feed Rows */
@@ -1322,6 +1468,22 @@ a:focus-visible {
   --row-brand: var(--brand-google);
   --row-soft: var(--brand-google-soft);
 }
+.feed-row--deepseek {
+  --row-brand: var(--brand-deepseek);
+  --row-soft: var(--brand-deepseek-soft);
+}
+.feed-row--moonshot {
+  --row-brand: var(--brand-moonshot);
+  --row-soft: var(--brand-moonshot-soft);
+}
+.feed-row--zai {
+  --row-brand: var(--brand-zai);
+  --row-soft: var(--brand-zai-soft);
+}
+.feed-row--qwen {
+  --row-brand: var(--brand-qwen);
+  --row-soft: var(--brand-qwen-soft);
+}
 
 .feed-row.is-selected {
   background: var(--row-soft);
@@ -1403,6 +1565,18 @@ a:focus-visible {
 }
 .score-fill--google {
   background: var(--brand-google);
+}
+.score-fill--deepseek {
+  background: var(--brand-deepseek);
+}
+.score-fill--moonshot {
+  background: var(--brand-moonshot);
+}
+.score-fill--zai {
+  background: var(--brand-zai);
+}
+.score-fill--qwen {
+  background: var(--brand-qwen);
 }
 
 .feed-row__score {

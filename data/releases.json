@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-20T16:33:35Z",
-  "checkedAt": "2026-12-20T16:33:35Z",
-  "snapshotDate": "2026-12-20",
+  "updatedAt": "2026-12-23T21:01:00Z",
+  "checkedAt": "2026-12-23T21:01:00Z",
+  "snapshotDate": "2026-12-23",
   "sources": [
     {
       "id": "terminal-bench",
@@ -39,17 +39,165 @@
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "attribution": "DuelLab, GameBench 2 public release gb2-20261217-88e46c0c7475. aicharts selected rows with complete scores and costs, matched model IDs and normalized effort labels.",
       "covers": "Reasoning settings, relative scores and mean API costs per generated player program across eight strategy games."
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter models catalog",
+      "url": "https://openrouter.ai/models",
+      "license": "Public API",
+      "licenseUrl": "https://openrouter.ai/terms",
+      "attribution": "OpenRouter public model catalog API (openrouter.ai/api/v1/models).",
+      "covers": "API token pricing, context windows, open-weight flags, and live model catalog exhaustiveness checks."
+    },
+    {
+      "id": "models-dev",
+      "name": "models.dev catalog",
+      "url": "https://models.dev",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/anomalyco/models.dev/blob/dev/LICENSE",
+      "attribution": "models.dev open model database (models.dev/api.json), MIT License.",
+      "covers": "Model release metadata, API pricing fallback, context limits, and open-weight catalog exhaustiveness checks."
     }
   ],
   "releases": [
+    {
+      "slug": "claude-opus-5-6",
+      "name": "Claude Opus 5.6",
+      "provider": "anthropic",
+      "releaseDate": "2026-12-21",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": "https://platform.claude.com/docs/en/models/opus-5-6/overview",
+      "pricing": {
+        "inputPer1M": 4,
+        "outputPer1M": 20,
+        "cachedInputPer1M": 0.2,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.354",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 70.3,
+        "ci95": 2.34,
+        "trials": 330,
+        "successes": 232,
+        "costPerTaskUsd": 11.270757575757575,
+        "tokensPerTask": {
+          "total": 13030011,
+          "output": 279239
+        },
+        "minutesPerTask": 61.7,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-12-22-4-1-0-anthropic-claude-opus-5-6-max-claude-code.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 232,
+        "pricedTrials": 0,
+        "reportedCostUsd": 3719.35,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [],
+      "gameBench": []
+    },
+    {
+      "slug": "claude-sonnet-5-6",
+      "name": "Claude Sonnet 5.6",
+      "provider": "anthropic",
+      "releaseDate": "2026-12-21",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": "https://platform.claude.com/docs/en/models/sonnet-5-6/overview",
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 10,
+        "cachedInputPer1M": 0.1,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.354",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 69.39,
+        "ci95": 2.66,
+        "trials": 330,
+        "successes": 229,
+        "costPerTaskUsd": 5.0636363636363635,
+        "tokensPerTask": {
+          "total": 11983484,
+          "output": 198781
+        },
+        "minutesPerTask": 66.1,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-12-22-4-1-0-anthropic-claude-sonnet-5-6-max-claude-code.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 229,
+        "pricedTrials": 0,
+        "reportedCostUsd": 1671,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [],
+      "gameBench": []
+    },
+    {
+      "slug": "gpt-ada",
+      "name": "GPT-Ada",
+      "provider": "openai",
+      "releaseDate": "2026-12-21",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": null,
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "max",
+          "score": 91.1,
+          "stderr": 6.9,
+          "runOn": "2026-12-01"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 96.4,
+          "stderr": 1.3,
+          "runOn": "2026-12-01"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 94.4,
+          "stderr": 1.4,
+          "runOn": "2026-12-01"
+        }
+      ],
+      "gameBench": []
+    },
     {
       "slug": "gemini-helium",
       "name": "Gemini Helium",
       "provider": "google",
       "releaseDate": "2026-12-18",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-helium/",
       "pricing": {
         "inputPer1M": 1.5,
@@ -84,6 +232,67 @@
         "costStatus": "partial",
         "tableSuccesses": 200
       },
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 93.6,
+          "stderr": 1.6,
+          "runOn": "2026-12-21"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "xhigh",
+          "score": 88.8,
+          "stderr": 1.9,
+          "runOn": "2026-12-21"
+        }
+      ],
+      "gameBench": []
+    },
+    {
+      "slug": "deepseek-v4-1-flash-1214",
+      "name": "DeepSeek V4.1 Flash 1214",
+      "provider": "deepseek",
+      "releaseDate": "2026-12-14",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214",
+      "pricing": {
+        "inputPer1M": 0.02,
+        "outputPer1M": 0.1,
+        "cachedInputPer1M": 0.018,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.346",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 56.97,
+        "ci95": 3.61,
+        "trials": 330,
+        "successes": 188,
+        "costPerTaskUsd": 0.20815151515151514,
+        "tokensPerTask": {
+          "total": 33390003,
+          "output": 244239
+        },
+        "minutesPerTask": 39.2,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-12-16-4-1-0-openrouter-deepseek-deepseek-v4-1-flash-1214-max-claude-code.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 188,
+        "pricedTrials": 0,
+        "reportedCostUsd": 68.69,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
       "epoch": [],
       "gameBench": []
     },
@@ -92,9 +301,10 @@
       "name": "GPT-6.3 Astra",
       "provider": "openai",
       "releaseDate": "2026-12-11",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.3-astra",
       "pricing": {
         "inputPer1M": 8,
@@ -167,13 +377,136 @@
       ]
     },
     {
+      "slug": "qwen4-35b-a3b",
+      "name": "Qwen4-35B-A3B",
+      "provider": "qwen",
+      "releaseDate": "2026-12-04",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.02,
+        "outputPer1M": 0.15,
+        "cachedInputPer1M": null,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 88,
+          "stderr": 2,
+          "runOn": "2026-12-08"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "xhigh",
+          "score": 49.5,
+          "stderr": 3,
+          "runOn": "2026-12-10"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "high",
+          "score": 51.44498154632226,
+          "costPerProgramUsd": 0.012205539,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "glm-5-4",
+      "name": "GLM-5.4",
+      "provider": "zai",
+      "releaseDate": "2026-11-23",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": "https://openrouter.ai/z-ai/glm-5.4",
+      "pricing": {
+        "inputPer1M": 1.4,
+        "outputPer1M": 4.4,
+        "cachedInputPer1M": 0.26,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.311",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 44.24,
+        "ci95": 3.36,
+        "trials": 330,
+        "successes": 146,
+        "costPerTaskUsd": 4.599454545454545,
+        "tokensPerTask": {
+          "total": 11981979,
+          "output": 237708
+        },
+        "minutesPerTask": 81.2,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-12-03-4-1-0-openrouter-z-ai-glm-5-4-max-claude-code.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 146,
+        "pricedTrials": 0,
+        "reportedCostUsd": 1517.82,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 90.5,
+          "stderr": 1.8,
+          "runOn": "2026-12-03"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 67.4,
+          "stderr": 2.8,
+          "runOn": "2026-12-03"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 42.43559423455168,
+          "costPerProgramUsd": 0.022922475,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 51.271676936925466,
+          "costPerProgramUsd": 0.05878265000000001,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 78.56812770219378,
+          "costPerProgramUsd": 0.15448325000000002,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
       "slug": "gemini-4-neon",
       "name": "Gemini 4 Neon",
       "provider": "google",
       "releaseDate": "2026-11-18",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://deepmind.google/models/gemini/",
       "pricing": {
         "inputPer1M": 3,
@@ -257,9 +590,10 @@
       "name": "GPT-6.2 Astra",
       "provider": "openai",
       "releaseDate": "2026-11-17",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-12-11",
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.2-astra",
       "pricing": {
         "inputPer1M": 8,
@@ -343,9 +677,10 @@
       "name": "GPT-6.2 Sol",
       "provider": "openai",
       "releaseDate": "2026-11-17",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.2-sol",
       "pricing": {
         "inputPer1M": 2,
@@ -425,13 +760,101 @@
       ]
     },
     {
+      "slug": "qwen4-max",
+      "name": "Qwen4-Max",
+      "provider": "qwen",
+      "releaseDate": "2026-11-16",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": "https://docs.qwencloud.com/developer-guides/getting-started/latest-model",
+      "pricing": {
+        "inputPer1M": 1.5,
+        "outputPer1M": 4.5,
+        "cachedInputPer1M": 0.075,
+        "maxInputTokens": 991808
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "mini-swe-agent",
+        "agentVersion": "2.4.6",
+        "agentUrl": "https://mini-swe-agent.com/",
+        "effort": "xhigh",
+        "accuracy": 45.15,
+        "ci95": 3.54,
+        "trials": 330,
+        "successes": 149,
+        "costPerTaskUsd": 3.8985454545454545,
+        "tokensPerTask": {
+          "total": 35199217,
+          "output": 153221
+        },
+        "minutesPerTask": 72,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-12-01-4-1-0-dashscope-qwen4-max-xhigh-mini-swe-agent.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 149,
+        "pricedTrials": 0,
+        "reportedCostUsd": 1286.52,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "xhigh",
+          "score": 47.8,
+          "stderr": 11.3,
+          "runOn": "2026-11-21"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 94,
+          "stderr": 1.6,
+          "runOn": "2026-11-20"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "xhigh",
+          "score": 78.6,
+          "stderr": 2.4,
+          "runOn": "2026-11-20"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 47.049274731141935,
+          "costPerProgramUsd": 0.063051684375,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 82.43059457709083,
+          "costPerProgramUsd": 0.18071694375000003,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "xhigh",
+          "score": 76.05318574848674,
+          "costPerProgramUsd": 0.20502956718749998,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
       "slug": "gemini-4-hydrogen",
       "name": "Gemini 4 Hydrogen",
       "provider": "google",
       "releaseDate": "2026-11-12",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/",
       "pricing": {
         "inputPer1M": 1.5,
@@ -468,6 +891,13 @@
       },
       "epoch": [
         {
+          "benchmark": "mirrorCode",
+          "effort": "xhigh",
+          "score": 58.9,
+          "stderr": 11.5,
+          "runOn": "2026-12-14"
+        },
+        {
           "benchmark": "gpqaDiamond",
           "effort": "xhigh",
           "score": 96.8,
@@ -502,9 +932,10 @@
       "name": "Claude Fable 5.2",
       "provider": "anthropic",
       "releaseDate": "2026-11-09",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/claude-fable-and-mythos-5-2",
       "pricing": {
         "inputPer1M": 8,
@@ -588,9 +1019,10 @@
       "name": "Gemini 4 Carbon",
       "provider": "google",
       "releaseDate": "2026-10-28",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/",
       "pricing": {
         "inputPer1M": 4,
@@ -661,9 +1093,10 @@
       "name": "GPT-6.1 Terra",
       "provider": "openai",
       "releaseDate": "2026-10-26",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.1-terra",
       "pricing": {
         "inputPer1M": 1,
@@ -743,13 +1176,181 @@
       ]
     },
     {
+      "slug": "kimi-k3-1-pro",
+      "name": "Kimi K3.1 Pro",
+      "provider": "moonshot",
+      "releaseDate": "2026-10-23",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": "https://www.kimi.ai/blog/kimi-k3-1-pro",
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 10,
+        "cachedInputPer1M": 0.2,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.311",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 59.7,
+        "ci95": 4.18,
+        "trials": 330,
+        "successes": 197,
+        "costPerTaskUsd": 3.2929090909090912,
+        "tokensPerTask": {
+          "total": 9585350,
+          "output": 80956
+        },
+        "minutesPerTask": 67.5,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-12-4-1-0-kimi-k3-1-pro-max-claude-code-regrade.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 197,
+        "pricedTrials": 0,
+        "reportedCostUsd": 1086.66,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "max",
+          "score": 43.3,
+          "stderr": 10.4,
+          "runOn": "2026-11-17"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 94.2,
+          "stderr": 1.4,
+          "runOn": "2026-11-06"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 78.2,
+          "stderr": 2.4,
+          "runOn": "2026-11-06"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 79.90515416704608,
+          "costPerProgramUsd": 0.2003284,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 72.87173184637561,
+          "costPerProgramUsd": 0.1761925,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 83.90377026803813,
+          "costPerProgramUsd": 0.45841275000000004,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "deepseek-v4-1-flash-1017",
+      "name": "DeepSeek V4.1 Flash 1017",
+      "provider": "deepseek",
+      "releaseDate": "2026-10-17",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-12-14",
+      "openWeight": true,
+      "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "pricing": {
+        "inputPer1M": 0.098,
+        "outputPer1M": 0.294,
+        "cachedInputPer1M": 0.0029,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.311",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 38.48,
+        "ci95": 3.76,
+        "trials": 330,
+        "successes": 127,
+        "costPerTaskUsd": 0.5602727272727273,
+        "tokensPerTask": {
+          "total": 24809464,
+          "output": 497265
+        },
+        "minutesPerTask": null,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-12-4-1-0-deepseek-v4-1-flash-1017-max-claude-code-regrade.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 127,
+        "pricedTrials": 0,
+        "reportedCostUsd": 184.89,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 93.2,
+          "stderr": 1.6,
+          "runOn": "2026-10-19"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 71.2,
+          "stderr": 2.7,
+          "runOn": "2026-10-19"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 49.48767324478506,
+          "costPerProgramUsd": 0.0058554465,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 63.86798647636938,
+          "costPerProgramUsd": 0.04201661175,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 70.56488621119804,
+          "costPerProgramUsd": 0.07554854925,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
       "slug": "claude-haiku-5-5",
       "name": "Claude Haiku 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-10-07",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/claude-haiku-5-5",
       "pricing": {
         "inputPer1M": 0.1,
@@ -833,9 +1434,10 @@
       "name": "Gemini 4 Argon",
       "provider": "google",
       "releaseDate": "2026-09-30",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-argon/",
       "pricing": {
         "inputPer1M": 4,
@@ -919,9 +1521,10 @@
       "name": "GPT-6.1 Sol",
       "provider": "openai",
       "releaseDate": "2026-09-29",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-11-17",
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6.1-sol",
       "pricing": {
         "inputPer1M": 2,
@@ -1005,9 +1608,10 @@
       "name": "Claude Sonnet 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-09-28",
-      "modifiedOn": "2026-12-20",
-      "deprecated": false,
-      "supersededOn": null,
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-12-21",
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/claude-sonnet-5-5",
       "pricing": {
         "inputPer1M": 2,
@@ -1091,9 +1695,10 @@
       "name": "Claude Opus 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-09-22",
-      "modifiedOn": "2026-12-20",
-      "deprecated": false,
-      "supersededOn": null,
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-12-21",
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/claude-opus-5-5",
       "pricing": {
         "inputPer1M": 4,
@@ -1184,9 +1789,10 @@
       "name": "GPT-6 Sol",
       "provider": "openai",
       "releaseDate": "2026-09-22",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-09-29",
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6-sol",
       "pricing": {
         "inputPer1M": 2,
@@ -1270,9 +1876,10 @@
       "name": "GPT-6 Luna",
       "provider": "openai",
       "releaseDate": "2026-09-22",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-6-luna",
       "pricing": {
         "inputPer1M": 0.1,
@@ -1352,13 +1959,141 @@
       ]
     },
     {
+      "slug": "glm-5-3-flashx",
+      "name": "GLM-5.3-FlashX",
+      "provider": "zai",
+      "releaseDate": "2026-09-18",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.37,
+        "outputPer1M": 1.25,
+        "cachedInputPer1M": 0.075,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 49.054147260939715,
+          "costPerProgramUsd": 0.0085203375,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 50.206155735548265,
+          "costPerProgramUsd": 0.026445697500000004,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 68.50907980855348,
+          "costPerProgramUsd": 0.060370179999999996,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "qwen3-8-omni-flash",
+      "name": "Qwen3.8 Omni Flash",
+      "provider": "qwen",
+      "releaseDate": "2026-09-17",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.47,
+        "cachedInputPer1M": 0.016,
+        "maxInputTokens": 991808
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 37.85168365380282,
+          "costPerProgramUsd": 0.00400792875,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "deepseek-v4-1-flash",
+      "name": "DeepSeek V4.1 Flash",
+      "provider": "deepseek",
+      "releaseDate": "2026-09-09",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-10-17",
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.13,
+        "outputPer1M": 0.59,
+        "cachedInputPer1M": 0.002,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "max",
+          "score": 64.4,
+          "stderr": 11.4,
+          "runOn": "2026-10-21"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 89.8,
+          "stderr": 1.7,
+          "runOn": "2026-10-09"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 67.4,
+          "stderr": 2.8,
+          "runOn": "2026-10-08"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 34.57066483822325,
+          "costPerProgramUsd": 0.00359850675,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 56.22039017267331,
+          "costPerProgramUsd": 0.0190911675,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 68.73364150807377,
+          "costPerProgramUsd": 0.02640173625,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
       "slug": "gpt-6-astra",
       "name": "GPT-6 Astra",
       "provider": "openai",
       "releaseDate": "2026-09-03",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-11-17",
+      "openWeight": false,
       "announcementUrl": "https://openai.com/index/gpt-6-astra/",
       "pricing": {
         "inputPer1M": 10,
@@ -1423,9 +2158,10 @@
       "name": "Gemini 3.8 Flash",
       "provider": "google",
       "releaseDate": "2026-09-02",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-11-12",
+      "openWeight": false,
       "announcementUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.8-flash",
       "pricing": {
         "inputPer1M": 0.75,
@@ -1509,9 +2245,10 @@
       "name": "Claude Fable 5.1",
       "provider": "anthropic",
       "releaseDate": "2026-09-01",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-11-09",
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/claude-fable-and-mythos-5-1",
       "pricing": {
         "inputPer1M": 10,
@@ -1591,13 +2328,265 @@
       ]
     },
     {
+      "slug": "qwen3-8-max-0902",
+      "name": "Qwen3.8 Max (0902)",
+      "provider": "qwen",
+      "releaseDate": "2026-09-01",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-11-16",
+      "openWeight": false,
+      "announcementUrl": "https://www.alibabacloud.com/en/notice/model_studio_update_notice_for_qwen38max_models_863",
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 6,
+        "cachedInputPer1M": 0.25,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "xhigh",
+          "score": 47.8,
+          "stderr": 10.3,
+          "runOn": "2026-10-21"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 92.3,
+          "stderr": 1.7,
+          "runOn": "2026-09-02"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "xhigh",
+          "score": 65.6,
+          "stderr": 2.8,
+          "runOn": "2026-09-02"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 49.60699593442916,
+          "costPerProgramUsd": 0.12122175,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "medium",
+          "score": 43.13632554251776,
+          "costPerProgramUsd": 0.10921525,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "xhigh",
+          "score": 69.67281672009995,
+          "costPerProgramUsd": 0.398628,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "qwen3-8-flash",
+      "name": "Qwen3.8 Flash",
+      "provider": "qwen",
+      "releaseDate": "2026-08-26",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.47,
+        "cachedInputPer1M": 0.016,
+        "maxInputTokens": 991808
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 30.837375269673224,
+          "costPerProgramUsd": 0.00343607875,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "glm-5-3-flash",
+      "name": "GLM-5.3-Flash",
+      "provider": "zai",
+      "releaseDate": "2026-08-20",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": "https://openrouter.ai/z-ai/glm-5.3-flash",
+      "pricing": {
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.5,
+        "cachedInputPer1M": 0.03,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.311",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 36.97,
+        "ci95": 3.64,
+        "trials": 330,
+        "successes": 122,
+        "costPerTaskUsd": 1.1355151515151516,
+        "tokensPerTask": {
+          "total": 24789407,
+          "output": 459702
+        },
+        "minutesPerTask": 109.3,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-12-4-1-0-glm-5-3-flash-max-claude-code-regrade.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 122,
+        "pricedTrials": 0,
+        "reportedCostUsd": 374.72,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 90.2,
+          "stderr": 1.7,
+          "runOn": "2026-08-26"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 55.8,
+          "stderr": 2.9,
+          "runOn": "2026-08-27"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 46.353699547191944,
+          "costPerProgramUsd": 0.0037309874999999996,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 60.66477243715979,
+          "costPerProgramUsd": 0.00578608125,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 56.894554659540546,
+          "costPerProgramUsd": 0.014901165624999999,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "glm-5-3",
+      "name": "GLM-5.3",
+      "provider": "zai",
+      "releaseDate": "2026-08-14",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-11-23",
+      "openWeight": true,
+      "announcementUrl": "https://docs.z.ai/guides/llm/glm-5.3",
+      "pricing": {
+        "inputPer1M": 1.4,
+        "outputPer1M": 4.4,
+        "cachedInputPer1M": 0.26,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 90.9,
+          "stderr": 1.6,
+          "runOn": "2026-08-24"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 68.8,
+          "stderr": 2.7,
+          "runOn": "2026-08-25"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 50.9479096200491,
+          "costPerProgramUsd": 0.053977109999999995,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 70.53162706070637,
+          "costPerProgramUsd": 0.156944395,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "qwen3-8-27b",
+      "name": "Qwen 3.8 27B",
+      "provider": "qwen",
+      "releaseDate": "2026-08-14",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.06,
+        "outputPer1M": 1.96,
+        "cachedInputPer1M": 0.059,
+        "maxInputTokens": 1024000
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 89.2,
+          "stderr": 2,
+          "runOn": "2026-12-01"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "xhigh",
+          "score": 43.61802274354744,
+          "costPerProgramUsd": 0.19569013062499999,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
       "slug": "gemini-3-7-flash",
       "name": "Gemini 3.7 Flash",
       "provider": "google",
       "releaseDate": "2026-08-13",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-09-02",
+      "openWeight": false,
       "announcementUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.7-flash",
       "pricing": {
         "inputPer1M": 0.75,
@@ -1658,13 +2647,236 @@
       "gameBench": []
     },
     {
+      "slug": "deepseek-v4-pro-0813",
+      "name": "DeepSeek V4 Pro 0813",
+      "provider": "deepseek",
+      "releaseDate": "2026-08-12",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4-pro-0813",
+      "pricing": {
+        "inputPer1M": 0.66,
+        "outputPer1M": 1.98,
+        "cachedInputPer1M": 0.022,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.311",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 6.67,
+        "ci95": 2.52,
+        "trials": 330,
+        "successes": 22,
+        "costPerTaskUsd": 2.203090909090909,
+        "tokensPerTask": {
+          "total": 11606725,
+          "output": 245205
+        },
+        "minutesPerTask": 52.3,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-12-4-1-0-deepseek-v4-pro-0813-max-claude-code-regrade.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 22,
+        "pricedTrials": 0,
+        "reportedCostUsd": 727.02,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "max",
+          "score": 33.3,
+          "stderr": 10,
+          "runOn": "2026-10-20"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 91.7,
+          "stderr": 1.5,
+          "runOn": "2026-08-18"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 64.6,
+          "stderr": 2.8,
+          "runOn": "2026-08-19"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 26.938065896815537,
+          "costPerProgramUsd": 0.02704530848,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 45.89898611750509,
+          "costPerProgramUsd": 0.12355654023,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 53.17406741272018,
+          "costPerProgramUsd": 0.14657020603499998,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "qwen3-8-2-4t-a95b",
+      "name": "Qwen3.8 2.4T A95B",
+      "provider": "qwen",
+      "releaseDate": "2026-08-12",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 6,
+        "cachedInputPer1M": 0.25,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 49.39847506577167,
+          "costPerProgramUsd": 0.1497312219916341,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "medium",
+          "score": 42.60002024596094,
+          "costPerProgramUsd": 0.10235142090592425,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "xhigh",
+          "score": 66.99238107730181,
+          "costPerProgramUsd": 0.4317783571024416,
+          "costBasis": "Standard list-price estimate"
+        }
+      ]
+    },
+    {
+      "slug": "qwen3-8-max",
+      "name": "Qwen 3.8 Max",
+      "provider": "qwen",
+      "releaseDate": "2026-08-02",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-09-01",
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 6,
+        "cachedInputPer1M": 0.25,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "xhigh",
+          "score": 52.2,
+          "stderr": 10.9,
+          "runOn": "2026-10-21"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 92.7,
+          "stderr": 1.7,
+          "runOn": "2026-08-04"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "xhigh",
+          "score": 74.7,
+          "stderr": 2.6,
+          "runOn": "2026-08-04"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "minimal",
+          "score": 48.27155050811528,
+          "costPerProgramUsd": 0.1197105,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "medium",
+          "score": 49.548323955500045,
+          "costPerProgramUsd": 0.104435,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "xhigh",
+          "score": 50.78683329939298,
+          "costPerProgramUsd": 0.3468699583333334,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "deepseek-v4-flash-0731",
+      "name": "DeepSeek V4 Flash 0731",
+      "provider": "deepseek",
+      "releaseDate": "2026-07-31",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-09-09",
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.06,
+        "outputPer1M": 0.18,
+        "cachedInputPer1M": 0.015,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 91,
+          "stderr": 1.8,
+          "runOn": "2026-08-02"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 57.5,
+          "stderr": 2.9,
+          "runOn": "2026-08-02"
+        }
+      ],
+      "gameBench": []
+    },
+    {
       "slug": "claude-opus-5",
       "name": "Claude Opus 5",
       "provider": "anthropic",
       "releaseDate": "2026-07-24",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-09-22",
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/news/claude-opus-5",
       "pricing": {
         "inputPer1M": 5,
@@ -1743,9 +2955,10 @@
       "name": "Gemini 3.5 Flash-Lite",
       "provider": "google",
       "releaseDate": "2026-07-21",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/",
       "pricing": {
         "inputPer1M": 0.3,
@@ -1791,9 +3004,10 @@
       "name": "Gemini 3.6 Flash",
       "provider": "google",
       "releaseDate": "2026-07-21",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-08-13",
+      "openWeight": false,
       "announcementUrl": "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/",
       "pricing": {
         "inputPer1M": 0.75,
@@ -1842,13 +3056,145 @@
       "gameBench": []
     },
     {
+      "slug": "kimi-k3",
+      "name": "Kimi K3",
+      "provider": "moonshot",
+      "releaseDate": "2026-07-16",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": "https://openrouter.ai/moonshotai/kimi-k3",
+      "pricing": {
+        "inputPer1M": 3,
+        "outputPer1M": 15,
+        "cachedInputPer1M": 0.3,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": {
+        "version": "4.1",
+        "agent": "Claude Code",
+        "agentVersion": "2.1.311",
+        "agentUrl": "https://claude.com/product/claude-code",
+        "effort": "max",
+        "accuracy": 23.03,
+        "ci95": 3.73,
+        "trials": 330,
+        "successes": 76,
+        "costPerTaskUsd": 5.817666666666667,
+        "tokensPerTask": {
+          "total": 14919238,
+          "output": 195427
+        },
+        "minutesPerTask": 55.9,
+        "sourceUrl": "https://github.com/harbor-framework/terminal-bench/blob/main/leaderboard/submissions/2026-11-12-4-1-0-kimi-k3-max-claude-code-regrade.json",
+        "gradeUrl": null,
+        "reviewedOn": null,
+        "originalVersion": "4.1",
+        "originalSuccesses": 76,
+        "pricedTrials": 0,
+        "reportedCostUsd": 1919.83,
+        "visibleCostUsd": 0,
+        "costStatus": "unreviewed",
+        "tableSuccesses": null
+      },
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "max",
+          "score": 50,
+          "stderr": 10.8,
+          "runOn": "2026-12-11"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "low",
+          "score": 84.8,
+          "stderr": 2.6,
+          "runOn": "2026-08-07"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "high",
+          "score": 91.9,
+          "stderr": 1.9,
+          "runOn": "2026-08-07"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 93.1,
+          "stderr": 1.5,
+          "runOn": "2026-07-16"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 72.2,
+          "stderr": 2.7,
+          "runOn": "2026-07-17"
+        }
+      ],
+      "gameBench": []
+    },
+    {
+      "slug": "qwen3-7-flash",
+      "name": "Qwen3.7 Flash",
+      "provider": "qwen",
+      "releaseDate": "2026-07-15",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-08-26",
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.03,
+        "outputPer1M": 0.13,
+        "cachedInputPer1M": 0.006,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": null,
+          "score": 82.3,
+          "stderr": 2.7,
+          "runOn": "2026-08-07"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "none",
+          "score": 80.8,
+          "stderr": 2.8,
+          "runOn": "2026-08-07"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": null,
+          "score": 19.3,
+          "stderr": 2.3,
+          "runOn": "2026-08-29"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "none",
+          "score": 19.3,
+          "stderr": 2.3,
+          "runOn": "2026-08-29"
+        }
+      ],
+      "gameBench": []
+    },
+    {
       "slug": "claude-sonnet-5",
       "name": "Claude Sonnet 5",
       "provider": "anthropic",
-      "releaseDate": "2026-06-30",
-      "modifiedOn": "2026-12-20",
+      "releaseDate": "2026-06-29",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-09-28",
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/news/claude-sonnet-5",
       "pricing": {
         "inputPer1M": 2,
@@ -1939,9 +3285,10 @@
       "name": "GPT-5.6 Sol",
       "provider": "openai",
       "releaseDate": "2026-06-26",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-09-22",
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-sol",
       "pricing": {
         "inputPer1M": 5,
@@ -2046,9 +3393,10 @@
       "name": "GPT-5.6 Terra",
       "provider": "openai",
       "releaseDate": "2026-06-26",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-10-26",
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-terra",
       "pricing": {
         "inputPer1M": 2,
@@ -2146,9 +3494,10 @@
       "name": "GPT-5.6 Luna",
       "provider": "openai",
       "releaseDate": "2026-06-26",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-09-22",
+      "openWeight": false,
       "announcementUrl": "https://developers.openai.com/api/docs/models/gpt-5.6-luna",
       "pricing": {
         "inputPer1M": 0.2,
@@ -2256,13 +3605,126 @@
       ]
     },
     {
+      "slug": "glm-5-2",
+      "name": "GLM-5.2",
+      "provider": "zai",
+      "releaseDate": "2026-06-16",
+      "modifiedOn": "2026-12-23",
+      "deprecated": true,
+      "supersededOn": "2026-08-14",
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 1.4,
+        "outputPer1M": 4.4,
+        "cachedInputPer1M": 0.26,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "max",
+          "score": 36.7,
+          "stderr": 11.5,
+          "runOn": "2026-10-21"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "none",
+          "score": 71.2,
+          "stderr": 3.2,
+          "runOn": "2026-08-10"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "low",
+          "score": 87.9,
+          "stderr": 2.3,
+          "runOn": "2026-08-10"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "max",
+          "score": 91.9,
+          "stderr": 1.6,
+          "runOn": "2026-06-24"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "none",
+          "score": 42.5,
+          "stderr": 2.9,
+          "runOn": "2026-08-29"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "low",
+          "score": 54.7,
+          "stderr": 3,
+          "runOn": "2026-08-29"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "max",
+          "score": 59.2,
+          "stderr": 3,
+          "runOn": "2026-06-19"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "xhigh",
+          "score": 44.91735685119815,
+          "costPerProgramUsd": 0.1808710912875,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "kimi-k2-7-code",
+      "name": "Kimi K2.7 Code",
+      "provider": "moonshot",
+      "releaseDate": "2026-06-12",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.95,
+        "outputPer1M": 4,
+        "cachedInputPer1M": 0.19,
+        "maxInputTokens": 262144
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": null,
+          "score": 87.9,
+          "stderr": 2.3,
+          "runOn": "2026-08-07"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": null,
+          "score": 54,
+          "stderr": 3,
+          "runOn": "2026-06-13"
+        }
+      ],
+      "gameBench": []
+    },
+    {
       "slug": "claude-fable-5",
       "name": "Claude Fable 5",
       "provider": "anthropic",
-      "releaseDate": "2026-06-09",
-      "modifiedOn": "2026-12-20",
+      "releaseDate": "2026-06-07",
+      "modifiedOn": "2026-12-23",
       "deprecated": true,
       "supersededOn": "2026-09-01",
+      "openWeight": false,
       "announcementUrl": "https://www.anthropic.com/news/claude-fable-5-mythos-5",
       "pricing": {
         "inputPer1M": 10,
@@ -2367,9 +3829,10 @@
       "name": "Gemma 4 31B IT QAT",
       "provider": "google",
       "releaseDate": "2026-06-05",
-      "modifiedOn": "2026-12-20",
+      "modifiedOn": "2026-12-23",
       "deprecated": false,
       "supersededOn": null,
+      "openWeight": false,
       "announcementUrl": null,
       "pricing": null,
       "terminalBench": null,
@@ -2387,6 +3850,48 @@
           "score": 30.9,
           "stderr": 2.7,
           "runOn": "2026-12-11"
+        }
+      ],
+      "gameBench": []
+    },
+    {
+      "slug": "qwen3-7-plus",
+      "name": "Qwen3.7-Plus",
+      "provider": "qwen",
+      "releaseDate": "2026-06-02",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.32,
+        "outputPer1M": 1.28,
+        "cachedInputPer1M": 0.064,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": null,
+          "score": 87.9,
+          "stderr": 2.3,
+          "runOn": "2026-08-07"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "none",
+          "score": 81.8,
+          "stderr": 2.7,
+          "runOn": "2026-08-07"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "none",
+          "score": 34.4,
+          "stderr": 2.8,
+          "runOn": "2026-08-29"
         }
       ],
       "gameBench": []

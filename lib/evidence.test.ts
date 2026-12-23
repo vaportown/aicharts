@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { catalog } from "./catalog";
 import { agentLead, harnessGroups, bestRun } from "./agents";
 import { pairCopy } from "./copy";
-import { completeCost } from "./evidence";
+import { completeCost, gradeNote } from "./evidence";
 import { validateDataset } from "../scripts/refresh-data";
 
 test("catalog answers follow the common grade, including the tie in Claude Code", () => {
@@ -11,11 +11,12 @@ test("catalog answers follow the common grade, including the tie in Claude Code"
   expect(runs.length).toBeGreaterThanOrEqual(24);
   expect(new Set(runs.map((r) => r.version)).size).toBe(1);
   expect(catalog.find("claude-opus-5-5")!.terminalBench!.successes).toBe(217);
+  expect(catalog.find("claude-opus-5-6")!.terminalBench!.successes).toBe(232);
   const groups = harnessGroups();
   const claude = groups.find((g) => g.harness.name === "Claude Code")!;
-  expect(bestRun(claude.runs)?.release.slug).toBe("claude-opus-5-5");
+  expect(bestRun(claude.runs)?.release.slug).toBe("claude-opus-5-6");
   expect(agentLead(groups)).not.toContain("10.0×");
-  expect(agentLead(groups)).toMatch(/Fable 5\.2.*217\/330/);
+  expect(agentLead(groups)).toMatch(/70\.3%.*Claude Opus 5\.6/);
   for (const pair of pairs) {
     const copy = pairCopy(pair);
     expect(copy.choose.flatMap(c => c.reasons).join(" ")).not.toContain("matches or beats");
@@ -77,6 +78,9 @@ test("unreviewed and partially documented totals cannot support cost advice", ()
   expect(completeCost(sample)).toBe(true);
   expect(completeCost({ ...sample, pricedTrials: 329 })).toBe(false);
   expect(completeCost({ ...sample, costStatus: undefined })).toBe(false);
+  expect(completeCost({ ...sample, costStatus: "unreviewed" })).toBe(false);
+  expect(gradeNote({ ...sample, tableSuccesses: null })).not.toContain("null");
+  expect(gradeNote(catalog.find("claude-opus-5-6")!.terminalBench!)).toBe("Graded on 4.1.");
   const pair = catalog.findPair("gpt-6-3-astra-vs-gemini-4-carbon")!;
   expect(pairCopy(pair).questions[1]!.a).toContain("incomplete prices");
 });

@@ -23,7 +23,7 @@ export function gradeNote(run: TerminalBenchRun) {
   const label = original && original !== run.version
     ? `Regraded from ${original} (${run.originalSuccesses} passes) to ${run.version} on the same attempts.`
     : `Graded on ${run.version}.`;
-  return run.tableSuccesses !== undefined && run.tableSuccesses !== run.successes
+  return run.tableSuccesses != null && run.tableSuccesses !== run.successes
     ? `${label} The trial table shows ${run.tableSuccesses} passes and the board reports ${run.successes}. Task comparisons withheld.`
     : label;
 }

@@ -1,7 +1,7 @@
 import { BENCHMARK_CHOICES, CHART_BENCHMARKS, type BenchmarkId, type ChartBenchmark } from "./benchmarks";
 import { bestEpoch } from "./measures";
 import { benchmarkEfforts } from "./pareto";
-import type { BudgetAxis, ContextMode, CurveEffort, ModelRelease, ProviderId, ReleaseDataset } from "./types";
+import { PROVIDER_IDS, type BudgetAxis, type ContextMode, type CurveEffort, type ModelRelease, type ProviderId, type ReleaseDataset } from "./types";
 
 export type FeedView = "lineup" | "releases";
 export const VIEW_CONTEXT: Readonly<Record<FeedView, ContextMode>> = { lineup: "live", releases: "release" };
@@ -23,6 +23,14 @@ export function openingRelease(releases: readonly ModelRelease[], benchmark: Ben
   ) ?? releases[0]!;
 }
 
+export type LabFilter = ProviderId | "open" | "all";
+
+export function matchesLabFilter(release: ModelRelease, filter: LabFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "open") return release.openWeight === true;
+  return release.provider === filter;
+}
+
 export type ExplorerState = Readonly<{
   benchmark: BenchmarkId;
   selectedSlug: string;
@@ -30,7 +38,7 @@ export type ExplorerState = Readonly<{
   view: FeedView;
   contextMode: ContextMode;
   activeEffort: CurveEffort | null;
-  providerFilter: ProviderId | "all";
+  providerFilter: LabFilter;
 }>;
 
 export function readExplorer(params: URLSearchParams, dataset: ReleaseDataset) {
@@ -44,9 +52,14 @@ export function readExplorer(params: URLSearchParams, dataset: ReleaseDataset) {
   };
   const releases = dataset.releases;
   const lab = read("lab");
-  const providerFilter: ExplorerState["providerFilter"] = lab === "anthropic" || lab === "openai" || lab === "google" ? lab : "all";
+  const providerFilter: LabFilter =
+    lab === "open"
+      ? "open"
+      : lab && (PROVIDER_IDS as readonly string[]).includes(lab)
+        ? (lab as ProviderId)
+        : "all";
   if (lab && lab !== providerFilter) warnings.push("Lab unavailable. Showing all labs.");
-  const possible = releases.filter((r) => providerFilter === "all" || r.provider === providerFilter);
+  const possible = releases.filter((r) => matchesLabFilter(r, providerFilter));
   const slug = read("release");
   const explicit = possible.find((r) => r.slug === slug);
   if (slug && !explicit) warnings.push("Requested release unavailable in this selection. Showing a matching release.");

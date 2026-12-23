@@ -3,12 +3,15 @@ import { deflateRawSync } from "node:zlib";
 import rawDataset from "../data/releases.json";
 import {
   buildDataset,
+  checkExhaustiveness,
   epochEffort,
   familyKey,
   hasDatasetChanges,
   parseCsv,
   pickTerminalBenchRuns,
   readGameBench,
+  readModelsDev,
+  readOpenRouter,
   readPricing,
   readZipEntries,
   slugify,
@@ -367,5 +370,141 @@ describe("refresh invariants", () => {
       sources: dataset.sources.map((s, i) => (i === 0 ? { ...s, license: "Other" } : s)),
     };
     expect(hasDatasetChanges(dataset, relicensed)).toBe(true);
+  });
+
+  test("ingests open-weight labs, OpenRouter/models.dev pricing, and catches dropped models in exhaustiveness checks", () => {
+    const openRouter = readOpenRouter({
+      data: [
+        {
+          id: "deepseek/deepseek-v4.1-flash-1214",
+          name: "DeepSeek V4.1 Flash 1214",
+          created: Date.parse("2026-12-14T00:00:00Z") / 1000,
+          context_length: 131_072,
+          is_open_weight: true,
+          architecture: { output_modalities: ["text"] },
+          pricing: { prompt: "0.00000002", completion: "0.0000001" },
+        },
+        {
+          id: "moonshotai/kimi-k9-unscored",
+          name: "Kimi K9 Unscored",
+          created: Date.parse("2026-12-20T00:00:00Z") / 1000,
+          context_length: 262_144,
+          is_open_weight: true,
+          architecture: { output_modalities: ["text"] },
+          pricing: { prompt: "0.000001", completion: "0.000003" },
+        },
+      ],
+    });
+    const modelsDev = readModelsDev({
+      zhipuai: {
+        models: {
+          "glm-5.4": {
+            name: "GLM-5.4",
+            release_date: "2026-11-23",
+            open_weights: true,
+            modalities: { output: ["text"] },
+            cost: { input: 1.4, output: 4.4, cache_read: 0.2 },
+            limit: { context: 200_000 },
+          },
+        },
+      },
+    });
+    expect(readPricing({}, "deepseek", "DeepSeek V4.1 Flash 1214", openRouter, modelsDev)).toEqual({
+      inputPer1M: 0.02,
+      outputPer1M: 0.1,
+      cachedInputPer1M: null,
+      maxInputTokens: 131_072,
+    });
+    expect(readPricing({}, "zai", "GLM-5.4", openRouter, modelsDev)).toEqual({
+      inputPer1M: 1.4,
+      outputPer1M: 4.4,
+      cachedInputPer1M: 0.2,
+      maxInputTokens: 200_000,
+    });
+    expect(slugify("Qwen 3.8 Max")).toBe("qwen3-8-max");
+    expect(familyKey("qwen4-max")).toBe("qwen-max");
+
+    const header = "Model version,Best score (across scorers),mean_score,stderr,Started at";
+    const raw = {
+      tb: [
+        {
+          name: "2026-12-16-4-1-0-openrouter-deepseek-deepseek-v4-1-flash-1214-max-claude-code.json",
+          text: JSON.stringify({
+            leaderboard: "4-1-0",
+            source_filter: { agent: "claude-code", agent_version: "2.0.0", model_name: null, reasoning_effort: "max" },
+            metadata: {
+              agent_display: { label: "Claude Code", url: "https://example.com" },
+              model_display: { label: "DeepSeek V4.1 Flash 1214", url: "https://deepseek.com" },
+              model_org: { label: "DeepSeek" },
+              date: "2026-12-14",
+              reasoning_effort: "max",
+            },
+            metrics: {
+              accuracy: 56.97,
+              accuracy_ci95_half_width: 2.5,
+              n_trials: 330,
+              successes: 188,
+              output_tokens: 1_000_000,
+              total_tokens: 10_000_000,
+              total_cost_usd: 33,
+              avg_trial_duration_sec: 300,
+            },
+          }),
+        },
+      ],
+      epoch: new Map([
+        ["model_metadata.csv", "model_version,organization,model_group,date\nglm-5.4_high,Z.ai (Zhipu AI),GLM-5.4,2026-11-23"],
+        ["gpqa_diamond.csv", `${header}\nglm-5.4_high,0.81,0.8,0.02,2026-11-25T00:00:00Z`],
+        ["mirrorcode.csv", header],
+        ["frontiermath_tiers_1_3_v2.csv", header],
+      ]),
+      prices: {},
+      openRouter: {
+        data: [
+          {
+            id: "deepseek/deepseek-v4.1-flash-1214",
+            name: "DeepSeek V4.1 Flash 1214",
+            created: Date.parse("2026-12-14T00:00:00Z") / 1000,
+            context_length: 131_072,
+            is_open_weight: true,
+            architecture: { output_modalities: ["text"] },
+            pricing: { prompt: "0.00000002", completion: "0.0000001" },
+          },
+          {
+            id: "moonshotai/kimi-k9-unscored",
+            name: "Kimi K9 Unscored",
+            created: Date.parse("2026-12-20T00:00:00Z") / 1000,
+            context_length: 262_144,
+            is_open_weight: true,
+            architecture: { output_modalities: ["text"] },
+            pricing: { prompt: "0.000001", completion: "0.000003" },
+          },
+        ],
+      },
+      modelsDev: {
+        zhipuai: {
+          models: {
+            "glm-5.4": {
+              name: "GLM-5.4",
+              release_date: "2026-11-23",
+              open_weights: true,
+              modalities: { output: ["text"] },
+              cost: { input: 1.4, output: 4.4 },
+              limit: { context: 200_000 },
+            },
+          },
+        },
+      },
+    };
+    const built = buildDataset(raw, "2026-12-23");
+    const report = checkExhaustiveness(raw, built);
+    expect(report.droppedTerminalBench).toEqual([]);
+    expect(report.droppedEpoch).toEqual([]);
+    expect(report.unbenchmarkedCatalog).toContain("moonshot:kimi-k9-unscored (2026-12-20)");
+    const dropped = checkExhaustiveness(raw, {
+      ...built,
+      releases: built.releases.filter((r) => r.slug !== "deepseek-v4-1-flash-1214"),
+    });
+    expect(dropped.droppedTerminalBench).toEqual(["deepseek-v4-1-flash-1214"]);
   });
 });

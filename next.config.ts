@@ -41,11 +41,9 @@ const permanent = (source: string, destination: string): Redirect => ({
 
 export function siteRedirects(): Redirect[] {
   return [
-    // Comparison pages list the newer model first; the other order points there.
-    ...catalog.pairs.map((pair) =>
-      permanent(`/compare/${pair.reverseSlug}`, `/compare/${pair.slug}`),
-    ),
     // Coding agent matchups: the other order and Gemini CLI's old name point to one page.
+    // Model comparison reverse slugs redirect dynamically in app/(catalog)/compare/[pair]/page.tsx
+    // to stay well under Next.js / Vercel's 1,000 custom-route ceiling as the catalog grows.
     ...agentPairs().flatMap((pair) =>
       pair.aliases.map((alias) => permanent(`/agents/${alias}`, `/agents/${pair.slug}`)),
     ),
