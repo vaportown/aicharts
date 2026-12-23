@@ -4,7 +4,7 @@ Add a dated entry to `journal/entries.json` with each release or reader-visible 
 
 Keep Introducing aicharts pinned above recent changelog entries at `/blog`. Preserve its canonical URL and publication date, demonstrate one or two shipped features, and finish with the reusable article action. Verify the article in a browser at narrow and wide widths and with JavaScript off. Preserve the existing article-end view and click event names, action, slug and consent controls.
 
-Use the homepage benchmark picker for selections throughout aicharts. Use its compact variant in forms and secondary controls. Group large menus by the reader’s task or device family and keep search available across groups. On /local, show model quality before device speeds and memory.
+Use the homepage benchmark picker for selections throughout aicharts. Use its compact variant in forms and secondary controls. Group large menus by the reader’s task and keep search available across groups.
 
 ## Explorer journey map
 

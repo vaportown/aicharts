@@ -32,5 +32,4 @@ export const manifest = {
       settingsUrl: SITE_URL + "/effort?bench=" + id,
     };
   }),
-  devices: { url: SITE_URL + "/api/local", method: "Use the measurement and source for each suite. A memory figure can refer to one part of the run." },
 };

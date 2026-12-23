@@ -15,12 +15,6 @@ async function captureWalk(page, filename) {
 }
 const entries = JSON.parse(await readFile("journal/entries.json", "utf8"));
 const { releases } = JSON.parse(await readFile("data/releases.json", "utf8"));
-const localHardware = JSON.parse(await readFile("data/local-hardware.json", "utf8"));
-for (const file of ["local-hardware-language.json","local-hardware-nonlanguage.json", "local-hardware-iphone-studies.json", "local-hardware-llm-extra.json", "local-hardware-model-extra.json", "local-hardware-mobile-tasks.json", "local-hardware-tokforge.json", "local-hardware-mac-llms.json"]) {
-  const extra = JSON.parse(await readFile("data/" + file, "utf8"));
-  localHardware.suites.push(...extra.suites);
-}
-const localBenchmarks = JSON.parse(await readFile("data/local-benchmarks.json", "utf8"));
 // The chart needs a costed run. The score table needs Epoch results.
 const model = releases.find((r) => !r.deprecated && r.terminalBench?.costPerTaskUsd != null && r.epoch.length > 0);
 assert.ok(model, "Keep a model with both a costed run and Epoch results");
@@ -469,7 +463,6 @@ async function checkSite(browser, url) {
       "/benchmarks/terminal-bench",
       pair,
       "/api",
-      "/local",
     ]) {
       await page.goto(url + path);
       assert.equal(await page.locator("main h1").count(), 1, path);
@@ -491,121 +484,6 @@ async function checkSite(browser, url) {
     await pickCompact(page, "Second model", secondModel.name, secondSlug);
     assert.equal(await page.getByRole("link", { name: "Open side-by-side comparison" }).getAttribute("href"),
       await matchup.getAttribute("href"));
-    await page.goto(url + "/local");
-    assert.equal(await page.locator("main h1").textContent(), "Local AI benchmarks");
-    await page.getByRole("link",{name:"Everyday phone tasks"}).click();
-    const board = page.locator("details").filter({has:page.locator("summary",{hasText:"Community phone reply speeds"})});
-    await board.locator("summary").click();
-    await board.getByRole("searchbox").fill("POCO X7");
-    assert.ok(await board.locator("tbody tr").count() > 0);
-    assert.ok((await board.locator("tbody tr").allTextContents()).every(row => row.includes("POCO X7")));
-    assert.equal(await noSideScroll(page),true,"mobile studies fit");
-    await page.goto(url+"/local");
-    await page.getByRole("link",{name:"Browse devices",exact:true}).click();
-    await page.getByRole("searchbox",{name:"Find hardware"}).fill("phone translation");
-    await page.getByRole("searchbox",{name:"Find hardware"}).fill("iPhone 16 Pro Max");
-    const phoneReport=page.locator(".device-directory a").filter({hasText:"iPhone 16 Pro Max"}).first();
-    await phoneReport.click();
-    await page.getByRole("heading",{name:"iPhone 16 Pro Max local AI benchmarks"}).waitFor();
-    assert.ok(await page.getByRole("heading",{name:"LiveChatBench mobile translation",exact:true}).isVisible());
-    assert.ok((await page.locator('link[rel=canonical]').getAttribute("href")).endsWith("/local/devices/iphone-ipad/iphone-16-pro-max"));
-    await page.goto(url+"/local");
-    assert.equal(await page.locator("#vision-frontier").count(),0);
-    await page.getByRole("link",{name:"M4 Pro LLM benchmarks"}).click();
-    await page.getByRole("heading",{name:"Language models by prompt length on Mac"}).waitFor();
-    await page.getByRole("heading",{name:"How fast do the same models reply?"}).waitFor();
-    assert.ok(await page.getByRole("row",{name:/gemma-3-4b-it 88.*81/}).count() > 0);
-    assert.equal(await noSideScroll(page),true,"Mac result comparison fits");
-    await page.goto(url+"/local");
-    await page.getByRole("button",{name:"Device",exact:true}).click();
-    const deviceMenu=page.getByRole("dialog",{name:"Choose Device",exact:true});
-    await deviceMenu.getByRole("combobox").fill("phone");
-    assert.ok(await deviceMenu.locator("[role=option] .device-glyph").count()>0);
-    if(width===960)assert.equal(await deviceMenu.getByRole("listbox").evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(" ").length),3);
-    assert.equal(await noSideScroll(page),true,"device grid fits");
-    await deviceMenu.getByRole("combobox").press("Escape");
-    const matrix = page.locator(".timing-results");
-    const chartDevice = matrix.locator(".timing-heading p");
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator,"platform",{configurable:true,value:"Linux armv8l"});
-      Object.defineProperty(navigator,"userAgent",{configurable:true,value:"Mozilla/5.0 (Linux; Android 15) Chrome"});
-      Object.defineProperty(navigator,"userAgentData",{configurable:true,value:{
-        platform:"Android",getHighEntropyValues:async () => ({model:"SM-S931U"})
-      }});
-    });
-    await page.reload();
-    await chartDevice.filter({hasText:"Samsung Galaxy S25"}).waitFor();
-    assert.match(await page.locator(".hardware-detected").textContent(), /SM-S931U.*reported model/);
-    await page.goto(url + "/local?platform=Android&device=Samsung+Galaxy+S26+Ultra#hardware");
-    await chartDevice.filter({hasText:"Samsung Galaxy S26 Ultra"}).waitFor();
-    const classification = matrix.getByRole("table",{name:"ExecuTorch mobile · classification",exact:true});
-    await matrix.getByRole("searchbox").fill("efficientnet-v2-s");
-    const classificationRow = classification.locator("tbody tr").filter({hasText:"XNNPACK · FP32"}).first();
-    await classificationRow.waitFor();
-    assert.match(await classificationRow.textContent(),/73.94 ms.*55 ms.*Peak process PSS.*82 MiB/);
-    assert.equal(await noSideScroll(page),true,"memory and storage columns fit");
-    await page.goto(url + "/local?platform=iPhone+%26+iPad&device=iPhone+16+Pro+Max#hardware");
-    const translations = matrix.getByRole("table",{name:"LiveChatBench mobile translation"});
-    await translations.locator("tbody tr").first().waitFor();
-    assert.equal(await translations.locator("tbody tr").count(),6);
-    await matrix.getByRole("searchbox").fill("Qwen3");
-    assert.equal(await translations.locator("tbody tr").count(),2);
-    assert.match(await translations.locator("tbody").textContent(),/CPU.*0.97 s.*Metal GPU.*0.31 s/);
-    assert.equal(await noSideScroll(page),true,"timings should fit the viewport");
-    await page.goto(url + "/local?platform=iPhone+%26+iPad&device=iPhone+17+Pro#hardware");
-    await chartDevice.filter({hasText:"iPhone 17 Pro"}).waitFor();
-    assert.equal(await matrix.locator(".timing-device").count(),0);
-    await page.getByRole("button",{name:"Remember iPhone 17 Pro on this browser"}).click();
-    await page.goto(url + "/local#hardware");
-    await chartDevice.filter({hasText:"iPhone 17 Pro"}).waitFor();
-    await page.getByRole("button",{name:"Forget saved device"}).click();
-    const taskChip = page.locator(".coverage-tasks button").filter({hasText:"Music generation"});
-    await taskChip.click();
-    await page.locator(".hardware-browse-results button").first().waitFor();
-    await taskChip.click();
-    const shortcut = page.locator(".hardware-shortcuts button").first();
-    const peerName = await shortcut.textContent();
-    await shortcut.click();
-    assert.ok((await chartDevice.textContent()).includes(peerName));
-    assert.ok(await matrix.locator(".timing-device").count() > 1);
-    await page.locator("#hardware-detail > summary").click();
-    await pickCompact(page,"Measurement","Mobile","moi/latency");
-    await page.getByLabel("Available memory (GiB)", { exact: true }).fill("1");
-    assert.ok((await page.locator(".hardware-meta").allTextContents()).some(t => t.includes("over budget")));
-    await pickCompact(page,"Device","RTX 4090",JSON.stringify(["NVIDIA GPUs","RTX 4090"]));
-    await page.locator("#hardware-detail > summary").click();
-    await pickCompact(page,"Measurement","Music generation","ace/latency");
-    assert.ok((await page.locator(".hardware-plot").textContent()).includes("1.74 s"));
-    const hardwareLink = await page.getByRole("link", { name: "Link to this comparison" }).getAttribute("href");
-    await page.goto(url + hardwareLink);
-    await page.waitForFunction(() => document.querySelector(".hardware-panel h3")?.textContent === "RTX 4090");
-    assert.ok((await page.locator(".hardware-plot").textContent()).includes("1.74 s"));
-    await pickCompact(page,"Compare device","One device","");
-    assert.equal(await matrix.locator(".timing-device").count(),0);
-    assert.ok(await page.locator("#quality").evaluate(e => !!(e.compareDocumentPosition(document.querySelector("#hardware")) & Node.DOCUMENT_POSITION_FOLLOWING)));
-    assert.ok(await page.locator(".local-score-table tbody tr").count() <= 15);
-    const overview = localBenchmarks.workloads[0];
-    assert.equal(await page.locator(".local-score-table tbody tr").count(),overview.overviewPublishers.length);
-    await page.getByRole("button",{name:"See all " + overview.models.length + " checkpoints"}).click();
-    assert.equal(await page.locator(".local-score-table tbody tr").count(),15);
-    await page.getByRole("button",{name:"Next",exact:true}).click();
-    assert.ok((await page.getByRole("navigation",{name:"Model result pages"}).textContent()).includes("16–30"));
-    const music = localBenchmarks.workloads.find(g => g.name === "Music generation");
-    const alternate = music.comparisons[0];
-    await page.getByRole("button",{name:"Benchmark",exact:true}).click();
-    const picker = page.getByRole("dialog",{name:"Choose Benchmark",exact:true});
-    await picker.getByRole("option",{name:"Music generation",exact:true}).click();
-    await picker.getByRole("option",{name:alternate.metric,exact:true}).click();
-    await page.getByRole("heading", { name: alternate.metric, exact: true }).waitFor();
-    await page.getByText("Sort, filter and compare",{exact:true}).click();
-    await pickCompact(page,"Compare with",alternate.models[0].name,alternate.models[0].name);
-    await page.getByRole("columnheader", { name: "Difference", exact: true }).waitFor();
-    assert.equal(await noSideScroll(page), true);
-    const localData = await page.request.get(url + "/api/local");
-    assert.equal(localData.status(), 200);
-    const {visionBenchmarks,...baseLocal} = await localData.json();
-    assert.deepEqual(baseLocal,{...localBenchmarks,deviceBenchmarks:localHardware});
-    assert.equal(visionBenchmarks.experiments.length,20);
     // The API page documents every object, and its example is real data.
     await page.goto(url + "/api");
     assert.equal(await page.locator("table.data-table--fields").count(), 8);
@@ -677,23 +555,14 @@ async function checkSite(browser, url) {
   assert.ok(await page.locator("td a[aria-label$='submission']").count() > 0);
   assert.ok((await page.locator('link[rel="canonical"]').getAttribute("href")).endsWith(leaderPath));
   assert.ok((await (await page.request.get(url + "/sitemap.xml")).text()).includes(leaderPath));
-  const reportPath="/local/devices/android/oneplus-12";
-  await page.goto(url+reportPath);
-  assert.match(await page.locator("main").innerText(),/50.2 tok\/s/);
-  assert.ok(await page.getByRole("link",{name:"Published measurements"}).count()>0);
-  assert.ok((await (await page.request.get(url+"/sitemap.xml")).text()).includes(reportPath));
-  assert.equal((await page.request.get(url+"/local/devices/android/unknown-device")).status(),404);
-  await page.goto(url + "/local");
-  assert.equal(await page.locator(".local-score-table tbody tr").count(), localBenchmarks.workloads[0].overviewPublishers.length);
-  await page.getByText("Browse evaluations by workload",{exact:true}).click();
-  await page.getByRole("link", { name: "MusicCaps text consistency", exact: true }).click();
-  assert.equal(await page.locator(".local-quality h4").textContent(), "MusicCaps text consistency");
   // Addresses from the earlier aicharts.io keep working.
   for (const [from, to] of [
     ["/models/lab/" + model.slug + "/profile", "/models/" + model.slug],
     ["/models/lab/retired-model/profile", "/models"],
     ["/blog/introducing-ai-charts", "/blog/introducing-aicharts"],
     ["/blog/harnesstax-coding-agent-harness", "/agents"],
+    ["/local", "/"],
+    ["/local/devices/android/oneplus-12", "/"],
     ["/calculator", "/calculator"],
     ["/effort", "/effort"],
     ["/effort/xhigh-vs-high", "/effort"],
