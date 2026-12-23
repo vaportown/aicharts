@@ -22,6 +22,7 @@ import { inflateRawSync } from "node:zlib";
 import {
   GAME_BENCH,
   PROVIDER_IDS,
+  type CursorBenchRun,
   type DataSource,
   type EffortSlug,
   type EpochBenchmarkId,
@@ -89,7 +90,7 @@ export const SOURCES: readonly DataSource[] = [
     licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
     attribution:
       "Epoch AI, ‘Capabilities & benchmarking’. Published online at epoch.ai. Retrieved from ‘https://epoch.ai/benchmarks’ [online resource].",
-    covers: "GPQA Diamond, MirrorCode and FrontierMath Tiers 1–3 scores, and release dates.",
+    covers: "GPQA Diamond, MirrorCode, FrontierMath Tiers 1–3, CursorBench coding sessions, and release dates.",
   },
   {
     id: "litellm",
@@ -510,6 +511,73 @@ export function readEpoch(files: ReadonlyMap<string, string>): Map<string, Epoch
   return groups;
 }
 
+function cursorBenchEffort(version: string, reasoningLevel: string): EffortSlug | null {
+  const fromVersion = epochEffort(version);
+  if (fromVersion?.effort) return fromVersion.effort;
+  const normalized = reasoningLevel.trim().toLowerCase();
+  if (normalized === "extra high") return "xhigh";
+  return effortSlug(normalized);
+}
+
+/**
+ * Reads CursorBench multi-effort coding runs from Epoch AI's archive
+ * (`cursorbench_external.csv`), matching model versions to catalog groups via
+ * `model_metadata.csv`. Returns null when the archive omits the CSV.
+ */
+export function readCursorBench(
+  files: ReadonlyMap<string, string>,
+): Map<string, Readonly<{ provider: ProviderId; slug: string; name: string; releaseDate: string | null; runs: Map<EffortSlug, CursorBenchRun> }>> | null {
+  const csv = files.get("cursorbench_external.csv");
+  if (!csv) return null;
+  const metadata = files.get("model_metadata.csv");
+  const versions = new Map<string, Readonly<{ group: string; provider: ProviderId; date: string | null }>>();
+  if (metadata) {
+    for (const row of parseCsv(metadata)) {
+      const provider = EPOCH_ORGS[row.organization ?? ""];
+      const group = (row.model_group ?? "").trim();
+      if (!row.model_version || !provider || !group || EXCLUDED_EPOCH_GROUPS.has(group)) continue;
+      versions.set(row.model_version, { group, provider, date: isDate(row.date) ? row.date : null });
+    }
+  }
+  const byModel = new Map<
+    string,
+    { provider: ProviderId; slug: string; name: string; releaseDate: string | null; runs: Map<EffortSlug, CursorBenchRun> }
+  >();
+  for (const row of parseCsv(csv)) {
+    const version = (row["Model version"] ?? "").trim();
+    if (!version || version.includes("-fallback")) continue;
+    const known = versions.get(version);
+    const provider = known?.provider ?? EPOCH_ORGS[row.Organization ?? ""];
+    if (!provider) continue;
+    const effort = cursorBenchEffort(version, row["Reasoning level"] ?? "");
+    if (!effort) continue;
+    const rawScore = Number.parseFloat(row.Score ?? "");
+    const cost = Number.parseFloat(row["Cost per task"] ?? "");
+    const tokens = Number.parseFloat(row["Tokens per task"] ?? "");
+    const steps = Number.parseFloat(row["Steps per task"] ?? "");
+    if (!Number.isFinite(rawScore) || rawScore < 0 || rawScore > 1) continue;
+    if (!Number.isFinite(cost) || cost <= 0) continue;
+    if (!Number.isFinite(tokens) || tokens <= 0) continue;
+    const fallbackBase = version.replace(/_[^_]+$/, "");
+    const name = known?.group ?? fallbackBase;
+    const slug = slugify(name);
+    if (!slug) continue;
+    const releaseDate = known?.date ?? (isDate(row["Release date"]) ? row["Release date"]! : null);
+    const key = `${provider}:${slug}`;
+    const entry = byModel.get(key) ?? { provider, slug, name, releaseDate, runs: new Map<EffortSlug, CursorBenchRun>() };
+    if (releaseDate && (!entry.releaseDate || releaseDate < entry.releaseDate)) entry.releaseDate = releaseDate;
+    entry.runs.set(effort, {
+      effort,
+      score: round(rawScore * 100, 1),
+      costPerTaskUsd: round(cost, 4),
+      tokensPerTask: Math.round(tokens),
+      stepsPerTask: Number.isFinite(steps) && steps > 0 ? Math.round(steps) : null,
+    });
+    byModel.set(key, entry);
+  }
+  return byModel;
+}
+
 function sortedScores(scores: Iterable<EpochScore>): EpochScore[] {
   const level = (e: EffortSlug | null) => (e === null ? -1 : EFFORTS.indexOf(e));
   return [...scores].sort(
@@ -835,6 +903,7 @@ export type RawInputs = Readonly<{
 export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDataset {
   const tb = pickTerminalBenchRuns(raw.tb);
   const epoch = readEpoch(raw.epoch);
+  const cursorBench = readCursorBench(raw.epoch);
   const gameBench = raw.gameBench === undefined ? null : readGameBench(raw.gameBench);
   const openRouter = raw.openRouter === undefined ? undefined : readOpenRouter(raw.openRouter);
   const modelsDev = raw.modelsDev === undefined ? undefined : readModelsDev(raw.modelsDev);
@@ -851,9 +920,23 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
     }
   }
 
+  const cursorBenchBySlug = new Map<string, { provider: ProviderId; name: string; releaseDate: string | null }>();
+  if (cursorBench) {
+    for (const entry of cursorBench.values()) {
+      if (entry.runs.size > 0) {
+        cursorBenchBySlug.set(entry.slug, {
+          provider: entry.provider,
+          name: entry.name,
+          releaseDate: entry.releaseDate,
+        });
+      }
+    }
+  }
+
   const slugs = new Set<string>([
     ...tb.keys(),
     ...[...epoch].filter(([, g]) => g.scores.size > 0).map(([slug]) => slug),
+    ...cursorBenchBySlug.keys(),
     ...gameBenchMeta.keys(),
     ...Object.keys(CURATION).filter((slug) => epoch.has(slug) || CURATION[slug]?.releaseDate),
   ]);
@@ -863,14 +946,21 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
   for (const slug of slugs) {
     const run = tb.get(slug);
     const group = epoch.get(slug);
+    const cbMeta = cursorBenchBySlug.get(slug);
     const gbMeta = gameBenchMeta.get(slug);
     const curated = CURATION[slug] ?? {};
-    const provider = run?.provider ?? group?.provider ?? gbMeta?.provider;
+    const provider = run?.provider ?? group?.provider ?? cbMeta?.provider ?? gbMeta?.provider;
     const catalogKey = provider ? `${provider}:${slug}` : "";
     const orMeta = catalogKey ? openRouter?.get(catalogKey) : undefined;
     const mdMeta = catalogKey ? modelsDev?.get(catalogKey) : undefined;
-    const name = group?.name ?? run?.name ?? mdMeta?.name ?? orMeta?.name;
-    const dates = [run?.releaseDate, group?.releaseDate, mdMeta?.releaseDate, orMeta?.releaseDate].filter(isDate).sort();
+    const name = group?.name ?? run?.name ?? cbMeta?.name ?? mdMeta?.name ?? orMeta?.name;
+    const dates = [
+      run?.releaseDate,
+      group?.releaseDate,
+      cbMeta?.releaseDate,
+      mdMeta?.releaseDate,
+      orMeta?.releaseDate,
+    ].filter(isDate).sort();
     const releaseDate = curated.releaseDate ?? dates[0];
     if (!provider || !name || !releaseDate) {
       console.warn(`! Skipped ${slug}: no ${!provider ? "lab" : !name ? "name" : "release date"}`);
@@ -895,6 +985,10 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
         gameBench: [...(gameBench.byModel.get(`${provider}:${slug}`)?.values() ?? [])]
           .sort((a, b) => EFFORTS.indexOf(a.effort) - EFFORTS.indexOf(b.effort)),
       }),
+      ...(cursorBench && {
+        cursorBench: [...(cursorBench.get(`${provider}:${slug}`)?.runs.values() ?? [])]
+          .sort((a, b) => EFFORTS.indexOf(a.effort) - EFFORTS.indexOf(b.effort)),
+      }),
     });
   }
 
@@ -914,6 +1008,7 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
       terminalBench: d.terminalBench,
       epoch: d.epoch,
       ...(d.gameBench && { gameBench: d.gameBench }),
+      ...(d.cursorBench && { cursorBench: d.cursorBench }),
     };
   });
   releases.sort(
@@ -1080,6 +1175,23 @@ export function validateDataset(ds: ReleaseDataset): void {
         throw new Error(`Bad GameBench 2 result ${at}`);
       }
     }
+    const cursorBenchEfforts = new Set<EffortSlug>();
+    for (const run of r.cursorBench ?? []) {
+      if (!EFFORTS.includes(run.effort) || cursorBenchEfforts.has(run.effort)) {
+        throw new Error(`Bad or duplicate CursorBench effort ${at}`);
+      }
+      cursorBenchEfforts.add(run.effort);
+      if (
+        !(run.score >= 0 && run.score <= 100) ||
+        !Number.isFinite(run.costPerTaskUsd) ||
+        run.costPerTaskUsd <= 0 ||
+        !Number.isFinite(run.tokensPerTask) ||
+        run.tokensPerTask <= 0 ||
+        (run.stepsPerTask !== null && (!Number.isFinite(run.stepsPerTask) || run.stepsPerTask <= 0))
+      ) {
+        throw new Error(`Bad CursorBench result ${at}`);
+      }
+    }
   });
 }
 
@@ -1130,7 +1242,8 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
     if (!next || (before.pricing && !next.pricing) ||
         before.epoch.some(old => !next.epoch.some(row =>
           row.benchmark === old.benchmark && row.effort === old.effort)) ||
-        before.gameBench?.some(old => !next.gameBench?.some(row => row.effort === old.effort))) {
+        before.gameBench?.some(old => !next.gameBench?.some(row => row.effort === old.effort)) ||
+        before.cursorBench?.some(old => !next.cursorBench?.some(row => row.effort === old.effort))) {
       throw new Error(`Partial refresh for ${before.slug}. Review the source change.`);
     }
   }
@@ -1198,7 +1311,7 @@ async function fetchInputs(): Promise<RawInputs> {
 }
 
 function epochFileNames(): Set<string> {
-  return new Set(["model_metadata.csv", ...Object.keys(EPOCH_FILES)]);
+  return new Set(["model_metadata.csv", "cursorbench_external.csv", ...Object.keys(EPOCH_FILES)]);
 }
 
 function readInputs(dir: string): RawInputs {
@@ -1225,8 +1338,9 @@ function describe(ds: ReleaseDataset): string {
   const runs = ds.releases.filter((r) => r.terminalBench).length;
   const scores = ds.releases.reduce((n, r) => n + r.epoch.length, 0);
   const efforts = ds.releases.reduce((n, r) => n + (r.gameBench?.length ?? 0), 0);
+  const cursorEfforts = ds.releases.reduce((n, r) => n + (r.cursorBench?.length ?? 0), 0);
   const priced = ds.releases.filter((r) => r.pricing).length;
-  return `${ds.releases.length} releases, ${runs} Terminal-Bench runs, ${scores} Epoch scores, ${efforts} GameBench 2 settings, ${priced} priced`;
+  return `${ds.releases.length} releases, ${runs} Terminal-Bench runs, ${scores} Epoch scores, ${efforts} GameBench 2 settings, ${cursorEfforts} CursorBench settings, ${priced} priced`;
 }
 
 if (import.meta.main) {

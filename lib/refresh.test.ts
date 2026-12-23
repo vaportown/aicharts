@@ -9,6 +9,7 @@ import {
   hasDatasetChanges,
   parseCsv,
   pickTerminalBenchRuns,
+  readCursorBench,
   readGameBench,
   readModelsDev,
   readOpenRouter,
@@ -45,6 +46,31 @@ test("GameBench 2 reads complete ranked settings and cites the release", () => {
   expect(source.url).toBe("https://benchmarks.duellab.org/releases/gb2-20261119-235af8c04037/");
   expect([...byModel.get("google:gemini-4-carbon")!.values()]).toEqual([
     { effort: "high", score: 94.8, costPerProgramUsd: 0.8, costBasis: "Standard list-price estimate" },
+  ]);
+});
+
+test("CursorBench reads multi-effort coding runs from Epoch AI's archive", () => {
+  expect(readCursorBench(new Map())).toBeNull();
+  const files = new Map([
+    [
+      "model_metadata.csv",
+      "model_version,organization,model_group,date\nclaude-opus-5-6_xhigh,Anthropic,Claude Opus 5.6,2026-12-21\nclaude-opus-5-6_max,Anthropic,Claude Opus 5.6,2026-12-21",
+    ],
+    [
+      "cursorbench_external.csv",
+      [
+        "Model version,Score,Reasoning level,Cost per task,Tokens per task,Steps per task,Release date,Organization",
+        "claude-opus-5-6_xhigh,0.609,Extra High,4.62,69463,36,2026-12-21,Anthropic",
+        "claude-opus-5-6_max,0.639,Max,15.62,281635,111,2026-12-21,Anthropic",
+        "grok-4.7_xhigh,0.486,Extra High,10.19,90268,110,2026-09-21,xAI",
+      ].join("\n"),
+    ],
+  ]);
+  const parsed = readCursorBench(files)!;
+  expect([...parsed.keys()]).toEqual(["anthropic:claude-opus-5-6"]);
+  expect([...parsed.get("anthropic:claude-opus-5-6")!.runs.values()]).toEqual([
+    { effort: "xhigh", score: 60.9, costPerTaskUsd: 4.62, tokensPerTask: 69463, stepsPerTask: 36 },
+    { effort: "max", score: 63.9, costPerTaskUsd: 15.62, tokensPerTask: 281635, stepsPerTask: 111 },
   ]);
 });
 

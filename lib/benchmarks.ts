@@ -1,7 +1,14 @@
 import type { BenchmarkChoice } from "./benchmark-search";
-import { EPOCH_BENCHMARKS, GAME_BENCH, TERMINAL_BENCH, type EpochBenchmarkId, type SnapshotBenchmarkId } from "./types";
+import {
+  CURSOR_BENCH,
+  EPOCH_BENCHMARKS,
+  GAME_BENCH,
+  TERMINAL_BENCH,
+  type EpochBenchmarkId,
+  type SnapshotBenchmarkId,
+} from "./types";
 
-export type CurveBenchmarkId = SnapshotBenchmarkId | "game-bench";
+export type CurveBenchmarkId = SnapshotBenchmarkId | "cursor-bench" | "game-bench";
 export type ChartBenchmark = CurveBenchmarkId | "terminal-bench";
 export type BenchmarkId = ChartBenchmark | EpochBenchmarkId;
 
@@ -16,6 +23,15 @@ type ChartBenchmarkMeta = Readonly<{
 }>;
 
 export const CHART_BENCHMARKS: Readonly<Record<ChartBenchmark, ChartBenchmarkMeta>> = {
+  "cursor-bench": {
+    label: CURSOR_BENCH.label,
+    description: CURSOR_BENCH.description,
+    scoreUnit: "%",
+    scoreLabel: "Pass rate",
+    costLabel: "API cost",
+    workload: "task",
+    tokens: true,
+  },
   "argo-bench": {
     label: "Argo-Bench",
     description:
@@ -67,6 +83,10 @@ export const CHART_BENCHMARKS: Readonly<Record<ChartBenchmark, ChartBenchmarkMet
 };
 
 const PICKER_COPY: Record<BenchmarkId, Pick<BenchmarkChoice, "summary" | "keywords">> = {
+  "cursor-bench": {
+    summary: "Coding agents on real multi-file IDE sessions across reasoning efforts.",
+    keywords: ["Cursor", "CursorBench", "IDE", "agentic coding", "software engineering", "Epoch AI"],
+  },
   "argo-bench": {
     summary: "Data agents on 210 enterprise tasks, from forecasting to accounting.",
     keywords: ["TextQL", "enterprise data science", "finance", "SQL", "business analytics"],

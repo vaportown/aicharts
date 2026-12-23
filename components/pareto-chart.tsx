@@ -184,7 +184,7 @@ export function ParetoChart({
   const peerSeries = [...series.values()].filter((points) => points !== selectedPoints && points !== comparePoints);
   const labLeaders = useMemo(() => {
     const leaders = new Map<string, BenchmarkPoint>();
-    if (benchmark !== "argo-bench" && benchmark !== "terminal-bench") return leaders;
+    if (benchmark !== "cursor-bench" && benchmark !== "argo-bench" && benchmark !== "terminal-bench") return leaders;
     for (const point of allPoints) {
       const leader = leaders.get(point.provider);
       if (!leader || point.score > leader.score || (point.score === leader.score && point.budget < leader.budget)) {

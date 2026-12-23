@@ -2,6 +2,7 @@ import type {
   BenchmarkEffortRun,
   BudgetAxis,
   ContextMode,
+  CursorBenchRun,
   CurveEffort,
   GameBenchRun,
   ModelRelease,
@@ -24,14 +25,23 @@ type Point = Readonly<{
 export type PlottedPoint = Point & Readonly<{ run: TerminalBenchRun }>;
 export type BenchmarkPoint = PlottedPoint | (Point & Readonly<{ run: BenchmarkEffortRun }>);
 
+function adaptCursorBenchRun(run: CursorBenchRun): BenchmarkEffortRun {
+  return {
+    effort: run.effort,
+    score: run.score,
+    costUsd: run.costPerTaskUsd,
+    outputTokens: run.tokensPerTask,
+  };
+}
+
 function adaptGameBenchRun(run: GameBenchRun): BenchmarkEffortRun {
   return { effort: run.effort, score: run.score, costUsd: run.costPerProgramUsd, outputTokens: null };
 }
 
 export function benchmarkEfforts(release: ModelRelease, benchmark: CurveBenchmarkId): readonly BenchmarkEffortRun[] {
-  return benchmark === "game-bench"
-    ? release.gameBench?.map(adaptGameBenchRun) ?? []
-    : release.benchmarkRuns?.[benchmark] ?? [];
+  if (benchmark === "cursor-bench") return release.cursorBench?.map(adaptCursorBenchRun) ?? [];
+  if (benchmark === "game-bench") return release.gameBench?.map(adaptGameBenchRun) ?? [];
+  return release.benchmarkRuns?.[benchmark] ?? [];
 }
 
 export type FrontierComparison<T extends Point = PlottedPoint> =

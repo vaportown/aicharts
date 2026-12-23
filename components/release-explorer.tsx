@@ -37,6 +37,7 @@ import {
   primaryPoint,
 } from "@/lib/pareto";
 import {
+  CURSOR_BENCH,
   EPOCH_BENCHMARKS,
   PROVIDER_IDS,
   PROVIDERS,
@@ -63,6 +64,8 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
 }>) {
   const chartSectionRef = useRef<HTMLElement>(null);
   const gameBenchSource = dataset.sources.find((source) => source.id === "gamebench-2");
+  const epochSource = dataset.sources.find((source) => source.id === "epoch-ai");
+  const hasCursorBench = dataset.releases.some((r) => r.cursorBench?.length);
   const [benchmark, setBenchmark] = useState(initial.state.benchmark);
   const [activeEffort, setActiveEffort] = useState(initial.state.activeEffort);
   const [selectedSlug, setSelectedSlug] = useState(initial.state.selectedSlug);
@@ -197,7 +200,10 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
   const chartAxis = chartMeta?.tokens ? axis : "cost";
   const epochBenchmark = EPOCH_BENCHMARKS.find((option) => option.id === benchmark);
   const scoreUnit = chartMeta?.scoreUnit ?? "%";
-  const source = curveBenchmark && curveBenchmark !== "game-bench" ? benchmarkSources[curveBenchmark] : null;
+  const source =
+    curveBenchmark && curveBenchmark !== "game-bench" && curveBenchmark !== "cursor-bench"
+      ? benchmarkSources[curveBenchmark]
+      : null;
   const chartScale = useMemo(
     () => chartBenchmark ? getChartScale(dataset.releases, chartBenchmark) : undefined,
     [dataset.releases, chartBenchmark],
@@ -418,7 +424,9 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
           {/* Chart Controls */}
           <div className="chart-controls">
             <BenchmarkPicker
-              choices={gameBenchSource ? BENCHMARK_CHOICES : BENCHMARK_CHOICES.filter(({ id }) => id !== "game-bench")}
+              choices={BENCHMARK_CHOICES.filter(
+                ({ id }) => (id !== "game-bench" || Boolean(gameBenchSource)) && (id !== "cursor-bench" || hasCursorBench),
+              )}
               value={benchmark}
               onSelect={(next) => {
                 setBenchmark(next);
@@ -595,6 +603,14 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
               <a href={source.url}>{source.label}</a> ·{" "}
               {source.credit && <>{source.credit} · </>}
               <a href={source.referenceUrl}>{source.referenceLabel}</a>
+            </p>
+          )}
+          {curveBenchmark === "cursor-bench" && epochSource && (
+            <p className="benchmark-note">
+              {chartMeta?.description}{" "}
+              <a href={CURSOR_BENCH.url}>CursorBench</a> ·{" "}
+              <a href={epochSource.url}>Epoch AI archive</a> ·{" "}
+              <a href={epochSource.licenseUrl}>CC BY 4.0</a>
             </p>
           )}
           {curveBenchmark === "game-bench" && gameBenchSource && (

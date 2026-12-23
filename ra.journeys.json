@@ -3,7 +3,7 @@
   "journeys": {
     "compare-reasoning-cost": {
       "title": "Recover a benchmark search and compare reasoning cost",
-      "start": "Build the site with bun run build. The fixture opens the local Argo-Bench chart with the checked-in benchmark data and outside requests blocked.",
+      "start": "Build the site with bun run build. The fixture opens the local CursorBench chart with the checked-in benchmark data and outside requests blocked.",
       "steps": [
         {
           "action": "Open the benchmark picker and enter a query with no matches.",

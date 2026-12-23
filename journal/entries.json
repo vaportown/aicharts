@@ -1,5 +1,17 @@
 [
   {
+    "slug": "cursorbench-default-and-provider-logos",
+    "date": "2026-12-23",
+    "title": "CursorBench opens the explorer, with official provider logos",
+    "summary": "The explorer and effort comparison now open on CursorBench from Epoch AI's archive, plotting multi-effort coding curves, API costs, and output tokens for Claude Opus 5.6, Sonnet 5.6, GPT-6.3 Astra, and Gemini 4. All seven provider marks now use official LobeHub icons.",
+    "category": "Improved",
+    "surfaces": ["Web app", "Website", "API"],
+    "link": {
+      "label": "Explore CursorBench",
+      "href": "/"
+    }
+  },
+  {
     "slug": "open-models-and-day0-terminal-bench",
     "date": "2026-12-23",
     "title": "DeepSeek, Kimi, GLM, Qwen and day-zero Terminal-Bench 4.1 runs",

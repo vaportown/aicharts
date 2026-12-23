@@ -29,6 +29,7 @@ describe("API reference", () => {
     ["terminalBench", releases.flatMap((r) => (r.terminalBench ? [r.terminalBench] : [])), ["tokensPerTask"]],
     ["epoch", releases.flatMap((r) => r.epoch), []],
     ["gameBench", releases.flatMap((r) => r.gameBench ?? []), []],
+    ["cursorBench", releases.flatMap((r) => r.cursorBench ?? []), []],
     ["pricing", releases.flatMap((r) => (r.pricing ? [r.pricing] : [])), []],
     ["source", dataset.sources, []],
   ];
