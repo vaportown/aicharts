@@ -66,12 +66,45 @@ export function validateBoard(doc: Board) {
   }
 }
 
-/** Generate the catalog's derived fields from the same reviewed entry as the study. */
+/**
+ * Generate the catalog's derived fields from the reviewed study entry when one
+ * exists; newer submissions on the current board version pass through directly
+ * (with unverified cost status) so day-0 releases are never blocked behind a
+ * manual board snapshot. Submissions from older grader versions are omitted so
+ * published catalog runs always share one comparable grade.
+ */
 export function reviewedRun(release: ModelRelease): TerminalBenchRun | null {
   const run = release.terminalBench;
   if (!run) return null;
+  const {
+    gradeUrl: _g,
+    reviewedOn: _r,
+    originalVersion: origVer,
+    originalSuccesses: origSucc,
+    pricedTrials: priced,
+    reportedCostUsd: reported = null,
+    visibleCostUsd: visible,
+    costStatus: _cs,
+    tableSuccesses: _ts,
+    ...base
+  } = run;
   const match = board.matches[release.slug];
-  assert(match, release.slug);
+  if (!match) {
+    if (run.version !== board.version) return null;
+    return {
+      ...base,
+      costPerTaskUsd: reported !== null ? reported / run.trials : null,
+      gradeUrl: null,
+      reviewedOn: null,
+      originalVersion: origVer ?? run.version,
+      originalSuccesses: origSucc ?? run.successes,
+      pricedTrials: priced ?? 0,
+      reportedCostUsd: reported,
+      visibleCostUsd: visible ?? 0,
+      costStatus: reported !== null ? "unreviewed" : "absent",
+      tableSuccesses: null,
+    };
+  }
   const entry = entryById.get(match.id);
   assert(entry && run.sourceUrl.split("/").at(-1) === match.file &&
     release.name === match.name && run.agentVersion === match.agentVersion &&
@@ -80,7 +113,7 @@ export function reviewedRun(release: ModelRelease): TerminalBenchRun | null {
     run.tokensPerTask.total === Math.round(match.totalTokens / TRIALS), release.slug);
   const costStatus = coverage(entry.totalUsd, match);
   return {
-    ...run,
+    ...base,
     version: board.version,
     accuracy: entry.accuracy,
     successes: entry.successes,

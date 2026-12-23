@@ -21,6 +21,7 @@ import path from "node:path";
 import { inflateRawSync } from "node:zlib";
 import {
   GAME_BENCH,
+  PROVIDER_IDS,
   type DataSource,
   type EffortSlug,
   type EpochBenchmarkId,
@@ -34,7 +35,7 @@ import {
 } from "../lib/types";
 
 const DATA_PATH = path.join(import.meta.dir, "..", "data", "releases.json");
-const TARGET_PROVIDERS = new Set<ProviderId>(["anthropic", "openai", "google"]);
+const TARGET_PROVIDERS = new Set<ProviderId>(PROVIDER_IDS);
 const MIN_RELEASE_DATE = "2026-06-01";
 const USER_AGENT = "aicharts-refresh/3.0 (+https://aicharts.io)";
 
@@ -46,6 +47,28 @@ const GAME_BENCH_URL =
   "https://huggingface.co/datasets/DuelLab/gamebench-2-results/resolve/main/leaderboard/reasoning-variants.json";
 const LITELLM_URL =
   "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json";
+const OPENROUTER_URL = "https://openrouter.ai/api/v1/models";
+const MODELS_DEV_URL = "https://models.dev/api.json";
+
+const OPENROUTER_SOURCE: DataSource = {
+  id: "openrouter",
+  name: "OpenRouter models catalog",
+  url: "https://openrouter.ai/models",
+  license: "Public API",
+  licenseUrl: "https://openrouter.ai/terms",
+  attribution: "OpenRouter public model catalog API (openrouter.ai/api/v1/models).",
+  covers: "API token pricing, context windows, open-weight flags, and live model catalog exhaustiveness checks.",
+};
+
+const MODELS_DEV_SOURCE: DataSource = {
+  id: "models-dev",
+  name: "models.dev catalog",
+  url: "https://models.dev",
+  license: "MIT",
+  licenseUrl: "https://github.com/anomalyco/models.dev/blob/dev/LICENSE",
+  attribution: "models.dev open model database (models.dev/api.json), MIT License.",
+  covers: "Model release metadata, API pricing fallback, context limits, and open-weight catalog exhaustiveness checks.",
+};
 
 export const SOURCES: readonly DataSource[] = [
   {
@@ -144,7 +167,15 @@ const EPOCH_FILES: Readonly<Record<string, EpochBenchmarkId>> = {
 const EPOCH_ORDER: readonly EpochBenchmarkId[] = ["mirrorCode", "gpqaDiamond", "frontierMath"];
 
 const EFFORTS: readonly EffortSlug[] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
-const PROVIDER_ORDER: Readonly<Record<ProviderId, number>> = { google: 0, openai: 1, anthropic: 2 };
+const PROVIDER_ORDER: Readonly<Record<ProviderId, number>> = {
+  google: 0,
+  openai: 1,
+  anthropic: 2,
+  deepseek: 3,
+  moonshot: 4,
+  zai: 5,
+  qwen: 6,
+};
 
 const round = (n: number, places: number) => Number(n.toFixed(places));
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -156,6 +187,7 @@ export function slugify(name: string): string {
     .replace(/[.\s/]+/g, "-")
     .replace(/[^a-z0-9-]/g, "")
     .replace(/-+/g, "-")
+    .replace(/\bqwen-(\d)/g, "qwen$1")
     .replace(/^-|-$/g, "");
 }
 
@@ -266,6 +298,14 @@ const TB_ORGS: Readonly<Record<string, ProviderId>> = {
   Anthropic: "anthropic",
   OpenAI: "openai",
   Google: "google",
+  DeepSeek: "deepseek",
+  "Moonshot AI": "moonshot",
+  Moonshot: "moonshot",
+  "Z.ai": "zai",
+  "Zhipu AI": "zai",
+  "Z.ai (Zhipu AI)": "zai",
+  Alibaba: "qwen",
+  Qwen: "qwen",
 };
 
 function tbVersion(leaderboard: unknown): string {
@@ -286,7 +326,9 @@ function parseTbFile(file: TbFile): TbCandidate | null {
   const filter = j?.source_filter ?? {};
   const m = j?.metrics ?? {};
   const provider = TB_ORGS[meta?.model_org?.label];
-  const modelKey = typeof filter.model_name === "string" ? filter.model_name : "";
+  const label = String(meta?.model_display?.label ?? "").trim();
+  const modelKey =
+    typeof filter.model_name === "string" && filter.model_name.trim() ? filter.model_name.trim() : label;
   if (!provider || !modelKey) return null;
   const trials = Number(m.n_trials);
   const accuracy = Number(m.accuracy);
@@ -294,7 +336,6 @@ function parseTbFile(file: TbFile): TbCandidate | null {
     console.warn(`! Skipped ${file.name}: no trials or accuracy`);
     return null;
   }
-  const label = String(meta?.model_display?.label ?? "").trim();
   const name = provider === "anthropic" && label && !/^claude\b/i.test(label) ? `Claude ${label}` : label;
   const cost = Number(m.total_cost_usd);
   const output = Number(m.output_tokens);
@@ -302,9 +343,10 @@ function parseTbFile(file: TbFile): TbCandidate | null {
   const duration = Number(m.avg_trial_duration_sec);
   const agentVersion = typeof filter.agent_version === "string" ? filter.agent_version : null;
   const effort = effortSlug(meta.reasoning_effort ?? filter.reasoning_effort);
+  const tail = modelKey.split("/").pop() ?? modelKey;
   return {
     file: file.name,
-    slug: slugify(modelKey.replace(/^[a-z]+\//, "")),
+    slug: slugify(tail),
     name,
     provider,
     modelUrl: httpsOrNull(meta?.model_display?.url),
@@ -329,6 +371,7 @@ function parseTbFile(file: TbFile): TbCandidate | null {
       },
       minutesPerTask: null,
       sourceUrl: `${TB_FILE_URL}${encodeURIComponent(file.name)}`,
+      ...(cost > 0 && { reportedCostUsd: cost }),
     },
   };
 }
@@ -344,6 +387,10 @@ export function pickTerminalBenchRuns(files: readonly TbFile[]): Map<string, TbC
     anthropic: "Claude Code",
     openai: "Codex",
     google: "Antigravity CLI",
+    deepseek: "Claude Code",
+    moonshot: "Claude Code",
+    zai: "Claude Code",
+    qwen: "Claude Code",
   };
   const versionNumber = (v: string) => {
     const [major = 0, minor = 0] = v.split(".").map(Number);
@@ -386,6 +433,14 @@ const EPOCH_ORGS: Readonly<Record<string, ProviderId>> = {
   OpenAI: "openai",
   Google: "google",
   "Google DeepMind": "google",
+  DeepSeek: "deepseek",
+  Moonshot: "moonshot",
+  "Moonshot AI": "moonshot",
+  "Z.ai": "zai",
+  "Zhipu AI": "zai",
+  "Z.ai (Zhipu AI)": "zai",
+  Alibaba: "qwen",
+  Qwen: "qwen",
 };
 
 /**
@@ -462,17 +517,165 @@ function sortedScores(scores: Iterable<EpochScore>): EpochScore[] {
   );
 }
 
-// -------------------------------------------------------------------- LiteLLM
+// --------------------------------------- LiteLLM, OpenRouter, and models.dev
+
+export type CatalogMeta = Readonly<{
+  provider: ProviderId;
+  slug: string;
+  name: string;
+  releaseDate: string | null;
+  pricing: ModelPricing | null;
+  openWeight: boolean;
+}>;
+
+const OPENROUTER_ORGS: Readonly<Record<string, ProviderId>> = {
+  anthropic: "anthropic",
+  openai: "openai",
+  google: "google",
+  deepseek: "deepseek",
+  moonshotai: "moonshot",
+  "z-ai": "zai",
+  qwen: "qwen",
+};
+
+const MODELS_DEV_ORGS: Readonly<Record<string, ProviderId>> = {
+  anthropic: "anthropic",
+  openai: "openai",
+  google: "google",
+  deepseek: "deepseek",
+  moonshotai: "moonshot",
+  zhipuai: "zai",
+  zai: "zai",
+  alibaba: "qwen",
+  qwen: "qwen",
+};
+
+const NON_TEXT_MODEL_RE =
+  /(?:embed|embedding|image|imagen|veo|lyria|sora|whisper|tts|audio|speech|realtime|transcribe|moderation|guard|rerank|ocr|vl-|vision-exp|omni-audio|search-preview|deep-research|computer-use)/i;
+
+export function readOpenRouter(raw: unknown): Map<string, CatalogMeta> {
+  const out = new Map<string, CatalogMeta>();
+  const rows = (raw as { data?: unknown[] } | null)?.data;
+  if (!Array.isArray(rows)) return out;
+  for (const item of rows) {
+    // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked field by field below
+    const row = item as any;
+    const id = typeof row?.id === "string" ? row.id : "";
+    if (!id || id.startsWith("~") || id.includes(":")) continue;
+    const slash = id.indexOf("/");
+    if (slash <= 0) continue;
+    const org = id.slice(0, slash).toLowerCase();
+    const provider = OPENROUTER_ORGS[org];
+    if (!provider) continue;
+    const modelPart = id.slice(slash + 1);
+    if (NON_TEXT_MODEL_RE.test(modelPart)) continue;
+    const outMods = Array.isArray(row?.architecture?.output_modalities) ? row.architecture.output_modalities : null;
+    if (outMods && !outMods.includes("text")) continue;
+    const slug = slugify(modelPart);
+    if (!slug) continue;
+    const prompt = Number(row?.pricing?.prompt);
+    const completion = Number(row?.pricing?.completion);
+    const cacheRead = Number(row?.pricing?.input_cache_read);
+    const maxInput = Number(row?.context_length);
+    const pricing: ModelPricing | null =
+      prompt > 0 && completion > 0
+        ? {
+            inputPer1M: round(prompt * 1e6, 4),
+            outputPer1M: round(completion * 1e6, 4),
+            cachedInputPer1M: cacheRead > 0 ? round(cacheRead * 1e6, 4) : null,
+            maxInputTokens: maxInput > 0 ? maxInput : null,
+          }
+        : null;
+    const createdSec = Number(row?.created);
+    const releaseDate =
+      Number.isFinite(createdSec) && createdSec > 1_577_836_800
+        ? new Date(createdSec * 1000).toISOString().slice(0, 10)
+        : null;
+    const key = `${provider}:${slug}`;
+    if (!out.has(key)) {
+      out.set(key, {
+        provider,
+        slug,
+        name: typeof row?.name === "string" && row.name.trim() ? row.name.trim() : modelPart,
+        releaseDate,
+        pricing,
+        openWeight: row?.is_open_weight === true,
+      });
+    }
+  }
+  return out;
+}
+
+export function readModelsDev(raw: unknown): Map<string, CatalogMeta> {
+  const out = new Map<string, CatalogMeta>();
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [orgKey, entry] of Object.entries(raw as Record<string, unknown>)) {
+    const provider = MODELS_DEV_ORGS[orgKey.toLowerCase()];
+    if (!provider) continue;
+    // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked field by field below
+    const models = (entry as any)?.models;
+    if (!models || typeof models !== "object") continue;
+    for (const [modelId, modelRaw] of Object.entries(models as Record<string, unknown>)) {
+      // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked field by field below
+      const m = modelRaw as any;
+      if (!modelId || modelId.includes(":") || NON_TEXT_MODEL_RE.test(modelId)) continue;
+      if (/-latest$/i.test(modelId)) continue;
+      const outMods = Array.isArray(m?.modalities?.output) ? m.modalities.output : null;
+      if (outMods && !outMods.includes("text")) continue;
+      const tail = modelId.split("/").pop() ?? modelId;
+      const slug = slugify(tail);
+      if (!slug) continue;
+      const input = Number(m?.cost?.input);
+      const output = Number(m?.cost?.output);
+      const cacheRead = Number(m?.cost?.cache_read);
+      const maxInput = Number(m?.limit?.context);
+      const pricing: ModelPricing | null =
+        input > 0 && output > 0
+          ? {
+              inputPer1M: round(input, 4),
+              outputPer1M: round(output, 4),
+              cachedInputPer1M: cacheRead > 0 ? round(cacheRead, 4) : null,
+              maxInputTokens: maxInput > 0 ? maxInput : null,
+            }
+          : null;
+      const releaseDate = isDate(m?.release_date) ? m.release_date : null;
+      const key = `${provider}:${slug}`;
+      const existing = out.get(key);
+      if (!existing || (!existing.pricing && pricing)) {
+        out.set(key, {
+          provider,
+          slug,
+          name: typeof m?.name === "string" && m.name.trim() ? m.name.trim() : tail,
+          releaseDate: existing?.releaseDate ?? releaseDate,
+          pricing: existing?.pricing ?? pricing,
+          openWeight: existing?.openWeight || m?.open_weights === true,
+        });
+      }
+    }
+  }
+  return out;
+}
 
 /** LiteLLM's keys: claude-opus-5-5, gpt-6.2-sol, gemini/gemini-4-carbon. */
 function litellmKeys(provider: ProviderId, name: string): string[] {
   const dashed = name.toLowerCase().trim().replace(/\s+/g, "-");
-  if (provider === "anthropic") return [dashed.replace(/\./g, "-"), dashed];
-  if (provider === "openai") return [dashed, `openai/${dashed}`];
-  return [`gemini/${dashed}`, dashed];
+  const slug = slugify(name);
+  if (provider === "anthropic") return [dashed.replace(/\./g, "-"), dashed, slug];
+  if (provider === "openai") return [dashed, `openai/${dashed}`, slug];
+  if (provider === "google") return [`gemini/${dashed}`, dashed, slug];
+  if (provider === "deepseek") return [`deepseek/${dashed}`, dashed, `deepseek/${slug}`, slug];
+  if (provider === "moonshot") return [`moonshot/${dashed}`, `moonshotai/${dashed}`, dashed, slug];
+  if (provider === "zai") return [`zai/${dashed}`, `z-ai/${dashed}`, `zhipuai/${dashed}`, dashed, slug];
+  return [`dashscope/${dashed}`, `qwen/${dashed}`, dashed, slug];
 }
 
-export function readPricing(prices: Record<string, unknown>, provider: ProviderId, name: string): ModelPricing | null {
+export function readPricing(
+  prices: Record<string, unknown>,
+  provider: ProviderId,
+  name: string,
+  openRouter?: ReadonlyMap<string, CatalogMeta>,
+  modelsDev?: ReadonlyMap<string, CatalogMeta>,
+): ModelPricing | null {
   for (const key of litellmKeys(provider, name)) {
     // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked below
     const entry = prices[key] as any;
@@ -488,15 +691,18 @@ export function readPricing(prices: Record<string, unknown>, provider: ProviderI
       maxInputTokens: maxInput > 0 ? maxInput : null,
     };
   }
-  return null;
+  const slug = slugify(name);
+  const lookupKey = `${provider}:${slug}`;
+  return openRouter?.get(lookupKey)?.pricing ?? modelsDev?.get(lookupKey)?.pricing ?? null;
 }
 
 // ------------------------------------------------------------------- Releases
 
-/** A lab's model line: "claude-opus", "gpt-sol", "gemini-flash-lite". */
+/** A lab's model line: "claude-opus", "gpt-sol", "gemini-flash-lite", "qwen-max". */
 export function familyKey(slug: string): string {
   return slug
     .split("-")
+    .map((part) => part.replace(/^([a-z]+)\d+$/, "$1"))
     .filter((part) => !/^\d+$/.test(part))
     .join("-");
 }
@@ -527,9 +733,19 @@ export function supersessionDates(
   return out;
 }
 
+const GAME_BENCH_PROVIDERS: Readonly<Record<string, ProviderId>> = {
+  anthropic: "anthropic",
+  openai: "openai",
+  google: "google",
+  deepseek: "deepseek",
+  moonshotai: "moonshot",
+  "z-ai": "zai",
+  qwen: "qwen",
+};
+
 type GameBenchRow = Readonly<{
   model_slug: string;
-  provider_key: ProviderId;
+  provider_key: string;
   reasoning_level: string;
   ranking_status: string;
   listing_status?: string;
@@ -558,7 +774,8 @@ export function readGameBench(raw: unknown) {
 
   const byModel = new Map<string, Map<EffortSlug, GameBenchRun>>();
   for (const row of file.rows) {
-    if (!row || !TARGET_PROVIDERS.has(row.provider_key) || typeof row.model_slug !== "string") continue;
+    const provider = row ? GAME_BENCH_PROVIDERS[row.provider_key] : undefined;
+    if (!row || !provider || typeof row.model_slug !== "string") continue;
     if (row.ranking_status !== "ranked" || (row.listing_status && row.listing_status !== "listed")) continue;
     if (Object.keys(row.headline_games ?? {}).length !== GAME_BENCH.tasks) continue;
     const cost = row.codegen_cost_usd;
@@ -575,9 +792,9 @@ export function readGameBench(raw: unknown) {
     const effort = label === "thinking disabled" || label === "reasoning disabled" ? "none" : effortSlug(label);
     if (!effort) continue;
     const publishedSlug = slugify(row.model_slug);
-    const prefix = `${row.provider_key}-`;
+    const prefix = `${slugify(row.provider_key)}-`;
     const slug = publishedSlug.startsWith(prefix) ? publishedSlug.slice(prefix.length) : publishedSlug;
-    const key = `${row.provider_key}:${slug}`;
+    const key = `${provider}:${slug}`;
     const runs = byModel.get(key) ?? new Map<EffortSlug, GameBenchRun>();
     if (runs.has(effort)) throw new Error(`Duplicate GameBench 2 setting ${key}:${effort}`);
     runs.set(effort, {
@@ -607,12 +824,16 @@ export type RawInputs = Readonly<{
   epoch: ReadonlyMap<string, string>;
   prices: Record<string, unknown>;
   gameBench?: unknown;
+  openRouter?: unknown;
+  modelsDev?: unknown;
 }>;
 
 export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDataset {
   const tb = pickTerminalBenchRuns(raw.tb);
   const epoch = readEpoch(raw.epoch);
   const gameBench = raw.gameBench === undefined ? null : readGameBench(raw.gameBench);
+  const openRouter = raw.openRouter === undefined ? undefined : readOpenRouter(raw.openRouter);
+  const modelsDev = raw.modelsDev === undefined ? undefined : readModelsDev(raw.modelsDev);
 
   const slugs = new Set<string>([
     ...tb.keys(),
@@ -628,7 +849,10 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
     const curated = CURATION[slug] ?? {};
     const provider = run?.provider ?? group?.provider;
     const name = group?.name ?? run?.name;
-    const dates = [run?.releaseDate, group?.releaseDate].filter(isDate).sort();
+    const catalogKey = provider ? `${provider}:${slug}` : "";
+    const orMeta = catalogKey ? openRouter?.get(catalogKey) : undefined;
+    const mdMeta = catalogKey ? modelsDev?.get(catalogKey) : undefined;
+    const dates = [run?.releaseDate, group?.releaseDate, mdMeta?.releaseDate, orMeta?.releaseDate].filter(isDate).sort();
     const releaseDate = curated.releaseDate ?? dates[0];
     if (!provider || !name || !releaseDate) {
       console.warn(`! Skipped ${slug}: no ${!provider ? "lab" : !name ? "name" : "release date"}`);
@@ -638,13 +862,15 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
     if (run && group && run.name && slugify(run.name) !== slug) {
       console.warn(`! ${slug}: Terminal-Bench calls it "${run.name}", Epoch "${group.name}"`);
     }
+    const openWeight = Boolean(orMeta?.openWeight || mdMeta?.openWeight);
     drafts.push({
       slug,
       name,
       provider,
       releaseDate,
+      openWeight,
       announcementUrl: curated.announcementUrl ?? run?.modelUrl ?? null,
-      pricing: readPricing(raw.prices, provider, name),
+      pricing: readPricing(raw.prices, provider, name, openRouter, modelsDev),
       terminalBench: run?.run ?? null,
       epoch: sortedScores(group?.scores.values() ?? []),
       ...(gameBench && {
@@ -664,6 +890,7 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
       releaseDate: d.releaseDate,
       deprecated: supersededOn !== null,
       supersededOn,
+      openWeight: Boolean(d.openWeight),
       announcementUrl: d.announcementUrl,
       pricing: d.pricing,
       terminalBench: d.terminalBench,
@@ -679,12 +906,85 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
       a.slug.localeCompare(b.slug),
   );
 
+  const sources: DataSource[] = [
+    ...SOURCES,
+    ...(gameBench ? [gameBench.source] : []),
+    ...(openRouter && openRouter.size > 0 ? [OPENROUTER_SOURCE] : []),
+    ...(modelsDev && modelsDev.size > 0 ? [MODELS_DEV_SOURCE] : []),
+  ];
+
   return {
     schemaVersion: 2,
     updatedAt: new Date().toISOString().replace(/\.\d{3}Z$/, "Z"),
     snapshotDate,
-    sources: gameBench ? [...SOURCES, gameBench.source] : SOURCES,
+    sources,
     releases,
+  };
+}
+
+export type ExhaustivenessReport = Readonly<{
+  droppedTerminalBench: readonly string[];
+  droppedEpoch: readonly string[];
+  missingPricing: readonly string[];
+  unbenchmarkedCatalog: readonly string[];
+}>;
+
+/**
+ * Verifies every tracked-provider model with valid Terminal-Bench or Epoch
+ * scores (from MIN_RELEASE_DATE onward) landed in the dataset without silent
+ * drops, and reports recent OpenRouter / models.dev catalog models awaiting
+ * benchmark coverage or pricing.
+ */
+export function checkExhaustiveness(raw: RawInputs, ds: ReleaseDataset): ExhaustivenessReport {
+  const bySlug = new Map(ds.releases.map((r) => [r.slug, r]));
+  const tb = pickTerminalBenchRuns(raw.tb);
+  const epoch = readEpoch(raw.epoch);
+  const openRouter = raw.openRouter === undefined ? new Map<string, CatalogMeta>() : readOpenRouter(raw.openRouter);
+  const modelsDev = raw.modelsDev === undefined ? new Map<string, CatalogMeta>() : readModelsDev(raw.modelsDev);
+
+  const droppedTerminalBench: string[] = [];
+  for (const [slug, cand] of tb) {
+    if (cand.run.trials !== TRIALS || cand.run.version !== board.version) continue;
+    const dates = [
+      CURATION[slug]?.releaseDate,
+      cand.releaseDate,
+      epoch.get(slug)?.releaseDate,
+      modelsDev.get(`${cand.provider}:${slug}`)?.releaseDate,
+      openRouter.get(`${cand.provider}:${slug}`)?.releaseDate,
+    ]
+      .filter(isDate)
+      .sort();
+    const releaseDate = CURATION[slug]?.releaseDate ?? dates[0];
+    if (releaseDate && releaseDate < MIN_RELEASE_DATE) continue;
+    if (!bySlug.get(slug)?.terminalBench) droppedTerminalBench.push(slug);
+  }
+
+  const droppedEpoch: string[] = [];
+  for (const [slug, group] of epoch) {
+    if (group.scores.size === 0) continue;
+    const releaseDate = CURATION[slug]?.releaseDate ?? group.releaseDate;
+    if (!releaseDate || releaseDate < MIN_RELEASE_DATE) continue;
+    if (!bySlug.get(slug)?.epoch.length) droppedEpoch.push(slug);
+  }
+
+  const missingPricing = ds.releases.filter((r) => !r.pricing).map((r) => r.slug).sort();
+
+  const seenCatalog = new Map<string, CatalogMeta>();
+  for (const [key, meta] of [...modelsDev, ...openRouter]) {
+    if (!seenCatalog.has(key)) seenCatalog.set(key, meta);
+  }
+  const unbenchmarkedCatalog: string[] = [];
+  for (const meta of seenCatalog.values()) {
+    if (!meta.releaseDate || meta.releaseDate < MIN_RELEASE_DATE) continue;
+    if (!bySlug.has(meta.slug)) unbenchmarkedCatalog.push(`${meta.provider}:${meta.slug} (${meta.releaseDate})`);
+  }
+  unbenchmarkedCatalog.sort();
+
+  return {
+    droppedTerminalBench: droppedTerminalBench.sort(),
+    droppedEpoch: droppedEpoch.sort(),
+    missingPricing,
+    unbenchmarkedCatalog,
   };
 }
 
@@ -869,12 +1169,14 @@ async function fetchInputs(): Promise<RawInputs> {
     );
     tb.push(...batch);
   }
-  const [zip, prices, gameBench] = await Promise.all([
+  const [zip, prices, gameBench, openRouter, modelsDev] = await Promise.all([
     fetchOk(EPOCH_ZIP_URL).then((r) => r.arrayBuffer()),
     fetchOk(LITELLM_URL).then((r) => r.json() as Promise<Record<string, unknown>>),
     fetchOk(GAME_BENCH_URL).then((r) => r.json()),
+    fetchOk(OPENROUTER_URL).then((r) => r.json()),
+    fetchOk(MODELS_DEV_URL).then((r) => r.json()),
   ]);
-  return { tb, epoch: readZipEntries(new Uint8Array(zip), epochFileNames()), prices, gameBench };
+  return { tb, epoch: readZipEntries(new Uint8Array(zip), epochFileNames()), prices, gameBench, openRouter, modelsDev };
 }
 
 function epochFileNames(): Set<string> {
@@ -894,7 +1196,11 @@ function readInputs(dir: string): RawInputs {
   >;
   const gameBenchPath = path.join(dir, "gamebench", "reasoning-variants.json");
   const gameBench = existsSync(gameBenchPath) ? JSON.parse(readFileSync(gameBenchPath, "utf8")) : undefined;
-  return { tb, epoch: readZipEntries(zip, epochFileNames()), prices, gameBench };
+  const openRouterPath = path.join(dir, "openrouter", "models.json");
+  const openRouter = existsSync(openRouterPath) ? JSON.parse(readFileSync(openRouterPath, "utf8")) : undefined;
+  const modelsDevPath = path.join(dir, "models-dev", "api.json");
+  const modelsDev = existsSync(modelsDevPath) ? JSON.parse(readFileSync(modelsDevPath, "utf8")) : undefined;
+  return { tb, epoch: readZipEntries(zip, epochFileNames()), prices, gameBench, openRouter, modelsDev };
 }
 
 function describe(ds: ReleaseDataset): string {
@@ -931,6 +1237,24 @@ if (import.meta.main) {
   }
   const dataset = reviewDataset(draft, raw.tb, existing);
   validatePublication(dataset, existing);
+  const exhaustiveness = checkExhaustiveness(raw, dataset);
+  if (exhaustiveness.droppedTerminalBench.length > 0 || exhaustiveness.droppedEpoch.length > 0) {
+    throw new Error(
+      `Exhaustiveness check failed: dropped Terminal-Bench [${exhaustiveness.droppedTerminalBench.join(", ")}], dropped Epoch [${exhaustiveness.droppedEpoch.join(", ")}]`,
+    );
+  }
+  if (args.includes("--audit")) {
+    console.log(JSON.stringify(exhaustiveness, null, 2));
+    process.exit(0);
+  }
+  if (exhaustiveness.missingPricing.length > 0) {
+    console.warn(`! Missing pricing on ${exhaustiveness.missingPricing.length} releases: ${exhaustiveness.missingPricing.join(", ")}`);
+  }
+  if (exhaustiveness.unbenchmarkedCatalog.length > 0) {
+    console.log(
+      `i Catalog audit: ${exhaustiveness.unbenchmarkedCatalog.length} recent OpenRouter/models.dev models have no Terminal-Bench or Epoch scores yet.`,
+    );
+  }
 
   if (existing && !hasDatasetChanges(existing, dataset)) {
     if (forceWrite || args.includes("--record-check")) publish({ ...existing, checkedAt: dataset.checkedAt }, DATA_PATH);

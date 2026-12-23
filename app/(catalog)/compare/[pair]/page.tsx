@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { ProviderLogo } from "@/components/brand-icon";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { CatalogChart } from "@/components/catalog/catalog-chart";
@@ -33,7 +33,7 @@ import { EPOCH_BENCHMARKS, EPOCH_BENCHMARKS_URL, PROVIDERS, TERMINAL_BENCH, type
 
 type Params = Promise<{ pair: string }>;
 
-export const dynamicParams = false;
+export const dynamicParams = true;
 
 export function generateStaticParams() {
   return catalog.pairs.map((p) => ({ pair: p.slug }));
@@ -79,8 +79,13 @@ function larger(a: number | null, b: number | null, ratio: number, word: string)
 }
 
 export default async function ComparePairPage({ params, searchParams }: { params: Params; searchParams: Promise<SearchValues> }) {
-  const pair = catalog.findPair((await params).pair);
-  if (!pair) notFound();
+  const slug = (await params).pair;
+  const pair = catalog.findPair(slug);
+  if (!pair) {
+    const reversed = catalog.pairs.find((p) => p.reverseSlug === slug);
+    if (reversed) permanentRedirect(`/compare/${reversed.slug}`);
+    notFound();
+  }
   const { first: a, second: b } = pair;
   const copy = pairCopy(pair);
   const labA = PROVIDERS[a.provider];

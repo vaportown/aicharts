@@ -23,12 +23,20 @@ export const LAB_SETTING_NAMES: Readonly<Record<ProviderId, string>> = {
   openai: "reasoning effort",
   anthropic: "effort",
   google: "thinking level",
+  deepseek: "reasoning effort",
+  moonshot: "reasoning effort",
+  zai: "thinking mode",
+  qwen: "thinking budget",
 };
 
 const PROVIDER_ORDER: Readonly<Record<ProviderId, number>> = {
   google: 0,
   openai: 1,
   anthropic: 2,
+  deepseek: 3,
+  moonshot: 4,
+  zai: 5,
+  qwen: 6,
 };
 const OPEN_END = "9999-12-31";
 

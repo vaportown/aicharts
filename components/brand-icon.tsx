@@ -39,6 +39,66 @@ export function ProviderLogo({
     );
   }
 
+  if (provider === "google") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        className={`provider-icon provider-icon--google ${className}`.trim()}
+      >
+        <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z" />
+      </svg>
+    );
+  }
+
+  if (provider === "deepseek") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        className={`provider-icon provider-icon--deepseek ${className}`.trim()}
+      >
+        <path d="M21.5 11.4c-.6-2.2-2.2-3.8-4.4-4.4-1.5-.4-3.1-.1-4.5.6-.7-.9-1.9-1.4-3.1-1.2-1.7.3-2.9 1.7-3 3.4-2.2.8-3.8 2.8-4 5.2-.1 1.6.5 3.1 1.6 4.1 1.1 1 2.7 1.5 4.4 1.5h7.6c3.1 0 5.6-2.4 5.8-5.5.1-1.3-.1-2.6-.4-3.7zm-5.4 6.4H8.8c-1.8 0-3.2-1.2-3.2-2.8 0-1.4 1-2.6 2.4-2.8l1.2-.2.1-1.2c.1-.9.7-1.5 1.5-1.6.7-.1 1.3.3 1.7.9l.7 1.1 1.2-.6c.9-.5 2-.7 3-.4 1.1.3 1.9 1.1 2.2 2.2.4 1.7-.4 3.7-1.9 4.7-.5.4-1 .7-1.6.7z" />
+      </svg>
+    );
+  }
+
+  if (provider === "moonshot") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        className={`provider-icon provider-icon--moonshot ${className}`.trim()}
+      >
+        <path d="M14.8 2.3a9.8 9.8 0 108.9 14.1 8.1 8.1 0 01-10.3-10.3c.4-1.4.8-2.6 1.4-3.8z" />
+      </svg>
+    );
+  }
+
+  if (provider === "zai") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
+        className={`provider-icon provider-icon--zai ${className}`.trim()}
+      >
+        <path d="M4 4h16v3.2L9.4 16.8H20V20H4v-3.2L14.6 7.2H4V4z" />
+      </svg>
+    );
+  }
+
   return (
     <svg
       width={size}
@@ -46,9 +106,9 @@ export function ProviderLogo({
       viewBox="0 0 24 24"
       fill="currentColor"
       aria-hidden="true"
-      className={`provider-icon provider-icon--google ${className}`.trim()}
+      className={`provider-icon provider-icon--qwen ${className}`.trim()}
     >
-      <path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z" />
+      <path d="M12 2.5a9.5 9.5 0 105.6 17.1l2.1 2.1 2-2-2.1-2.1A9.5 9.5 0 0012 2.5zm0 3.2a6.3 6.3 0 110 12.6 6.3 6.3 0 010-12.6z" />
     </svg>
   );
 }

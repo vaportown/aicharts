@@ -63,7 +63,7 @@ const costOf = (r: AgentRun) => r.run.costPerTaskUsd ?? Number.POSITIVE_INFINITY
 /** A harness's runs with current models, highest score first. */
 export function harnessRuns(h: Harness, cat: Catalog = defaultCatalog): AgentRun[] {
   return cat.current
-    .filter((release) => release.terminalBench?.agent === h.name)
+    .filter((release) => release.provider === h.provider && release.terminalBench?.agent === h.name)
     .map((release) => ({
       key: `${h.id}:${release.slug}`,
       harness: h,

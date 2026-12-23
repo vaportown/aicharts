@@ -38,6 +38,7 @@ import {
 } from "@/lib/pareto";
 import {
   EPOCH_BENCHMARKS,
+  PROVIDER_IDS,
   PROVIDERS,
   TERMINAL_BENCH,
   type BudgetAxis,
@@ -642,7 +643,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
               >
                 All
               </button>
-              {(["anthropic", "openai", "google"] as const).map((pid) => (
+              {PROVIDER_IDS.filter((pid) => dataset.releases.some((r) => r.provider === pid)).map((pid) => (
                 <button
                   key={pid}
                   type="button"
@@ -771,7 +772,8 @@ function MeasureTable({ release }: Readonly<{ release: ModelRelease }>) {
       </div>
       {facts.length > 0 && <p className="measure-facts mono">{facts.join(" · ")}</p>}
       {run && <p className="benchmark-note">
-        <a href={gradeSource(run)}>{run.successes}/{run.trials} passes</a> · {gradeNote(run)} {priceNote(run)} Reviewed {run.reviewedOn}.
+        <a href={gradeSource(run)}>{run.successes}/{run.trials} passes</a> · {gradeNote(run)} {priceNote(run)}{" "}
+        {run.reviewedOn ? `Reviewed ${run.reviewedOn}.` : "From upstream submission (pending board review)."}
       </p>}
     </>
   );
