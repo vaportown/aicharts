@@ -68,6 +68,8 @@ export function GET() {
     "",
     "## Data",
     "",
+    `- [AI coding subscription benchmarks](${SITE_URL}/subscriptions): live weekly allowance measurements for Claude Code (Max/Ultra), Codex (ChatGPT Pro), and Antigravity (Google AI Ultra) compared against SemiAnalysis estimates, with [Claude](${SITE_URL}/subscriptions/claude), [Codex](${SITE_URL}/subscriptions/codex), and [Antigravity](${SITE_URL}/subscriptions/antigravity) deep dives.`,
+    `- [Subscription benchmarks (JSON)](${SITE_URL}/api/subscriptions): anonymous per-harness weekly windows, weekly provider totals, SemiAnalysis benchmarks, and December 2026 field study aggregates.`,
     `- [Benchmark manifest](${SITE_URL}/api/benchmarks) lists the source, snapshot date, units, and scope of explorer extracts.`,
     `- [Release dataset (JSON)](${SITE_URL}/api/releases) contains the schema v2 catalog with CursorBench and GameBench 2 settings, Terminal-Bench runs, Epoch AI scores and API prices, plus each source's license and attribution. Argo-Bench, Roboflow and IronBee are explorer snapshots outside the release API.`,
     `- [API documentation](${SITE_URL}/api): the dataset's fields, examples in the shell and JavaScript, caching and licenses. Free, no key, callable from any website.`,

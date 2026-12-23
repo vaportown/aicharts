@@ -339,6 +339,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
             <a href="/models">Models</a>
             <a href="/compare">Compare</a>
             <a href="/effort">Effort</a>
+            <a href="/subscriptions">Subscriptions</a>
             <a href="/agents">Agents</a>
             <a href="/blog">Blog</a>
             <a href="/changelog">Changelog</a>
@@ -722,7 +723,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
           )}
         </section>
         <nav className="data-note" aria-label="Benchmark reports and cost tools">
-          <a href="/compare">AI model comparisons</a> · <a href="/benchmarks/terminal-bench">Terminal-Bench leaderboard</a> · <a href="/effort">Compare reasoning settings</a>
+          <a href="/compare">AI model comparisons</a> · <a href="/subscriptions">Subscription benchmarks</a> · <a href="/benchmarks/terminal-bench">Terminal-Bench leaderboard</a> · <a href="/effort">Compare reasoning settings</a>
         </nav>
         <p className="data-note">
           Data from{" "}

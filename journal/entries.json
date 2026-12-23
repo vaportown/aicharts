@@ -1,5 +1,17 @@
 [
   {
+    "slug": "subscriptions-benchmarks-on-aicharts",
+    "date": "2026-12-23",
+    "title": "AI coding subscription benchmarks move to /subscriptions",
+    "summary": "Compare measured weekly usage allowances for Claude Max & Ultra, ChatGPT Pro (Codex), and Google AI Ultra (Antigravity) against SemiAnalysis monthly value estimates, test your own meter readings with the weekly calculator, or fetch the anonymous JSON feed at /api/subscriptions.",
+    "category": "New",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "Explore subscription benchmarks",
+      "href": "/subscriptions"
+    }
+  },
+  {
     "slug": "remove-local-ai-benchmarks",
     "date": "2026-12-23",
     "title": "Removed Local AI benchmarks to keep aicharts focused",

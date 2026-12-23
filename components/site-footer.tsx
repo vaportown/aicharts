@@ -2,6 +2,7 @@ const LINKS = [
   ["/models", "Models"],
   ["/compare", "Compare"],
   ["/effort", "Effort"],
+  ["/subscriptions", "Subscriptions"],
   ["/calculator", "Cost calculators"],
   ["/agents", "Coding agents"],
   ["/blog", "Blog"],

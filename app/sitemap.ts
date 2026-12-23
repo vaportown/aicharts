@@ -4,6 +4,7 @@ import { agentPairs } from "@/lib/agents";
 import { catalog, isComparable, SITE_URL } from "@/lib/catalog";
 import { board } from "@/lib/board";
 import { studyDate, studyPath } from "@/lib/scenario";
+import { SUBSCRIPTION_PROVIDERS, subscriptionCheckedAt } from "@/lib/subscriptions/report";
 import type { ModelRelease } from "@/lib/types";
 
 // Change these when publishing edits to the page text or the comparison method.
@@ -14,10 +15,13 @@ const modified = (r: ModelRelease) => latest(comparisonEdit, r.modifiedOn ?? r.r
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const updated = latest(comparisonEdit, catalog.dataset.updatedAt.slice(0, 10));
+  const subDate = latest(comparisonEdit, subscriptionCheckedAt());
   const data = (path: string, date = updated) => ({ url: SITE_URL + path, lastModified: date });
   return [
     data(""), data("/models"), data("/compare"), data("/agents"), data("/api"),
-    data("/effort"), data("/calculator", comparisonEdit), data(studyPath, studyDate),
+    data("/effort"), data("/subscriptions", subDate),
+    ...SUBSCRIPTION_PROVIDERS.map(p => data(`/subscriptions/${p.slug}`, subDate)),
+    data("/calculator", comparisonEdit), data(studyPath, studyDate),
     data("/benchmarks/terminal-bench", latest(comparisonEdit, board.date)),
     ...agentPairs().map(p => data(`/agents/${p.slug}`)),
     ...catalog.releases.map(r => data(`/models/${r.slug}`, modified(r))),

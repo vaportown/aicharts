@@ -3,6 +3,7 @@ import { CHART_BENCHMARKS } from "./benchmarks";
 import { board, boardPath } from "./board";
 import { dataset, SITE_URL } from "./catalog";
 import { studyDate, studyPath } from "./scenario";
+import { harnessWindowsDataset, subscriptionCheckedAt } from "./subscriptions/report";
 import type { SnapshotBenchmarkId } from "./types";
 
 /** Discovery metadata for explorer extracts whose raw rows stay with the publisher. */
@@ -32,4 +33,12 @@ export const manifest = {
       settingsUrl: SITE_URL + "/effort?bench=" + id,
     };
   }),
+  subscriptions: {
+    url: SITE_URL + "/api/subscriptions",
+    page: SITE_URL + "/subscriptions",
+    schema: harnessWindowsDataset.schema,
+    asOf: subscriptionCheckedAt(harnessWindowsDataset),
+    windows: harnessWindowsDataset.windows.length,
+    method: "Anonymous per-harness weekly usage meters paired with API-equivalent dollars from Vapor Trail, alongside SemiAnalysis monthly estimates.",
+  },
 };

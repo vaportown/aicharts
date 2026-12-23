@@ -920,3 +920,247 @@ a.model-link {
 @media (scripting: none) {
   .choose-model-pair { display: none; }
 }
+
+/* Subscription benchmarks (/subscriptions) */
+.sub-page section {
+  display: grid;
+  gap: 12px;
+}
+
+.sub-note {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.sub-note a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.sub-provider-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sub-inline-lab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  vertical-align: middle;
+}
+
+.sub-page .board-table .sub-inline-lab {
+  display: inline-flex;
+  color: var(--fg);
+  font-size: inherit;
+  font-weight: 600;
+}
+
+.sub-page .board-table .sub-inline-lab > span {
+  display: inline;
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.sub-page .board-table td a {
+  white-space: nowrap;
+}
+
+.sub-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--fg-muted);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-strong);
+  vertical-align: middle;
+}
+
+.sub-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px;
+}
+
+.sub-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.sub-card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.sub-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.sub-card__plan {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.sub-card__stats {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.sub-card__stats > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12.5px;
+}
+
+.sub-card__stats dt {
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.sub-card__stats dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sub-card__cta {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.sub-card:hover .sub-card__cta {
+  color: var(--fg);
+}
+
+.sub-meter {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 12px;
+}
+
+.sub-meter__head h3 {
+  margin: 0 0 4px;
+  font-size: 17px;
+}
+
+.sub-meter__presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sub-meter__fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 10px;
+}
+
+.sub-field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+.sub-field input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+}
+
+.sub-field input[aria-invalid="true"] {
+  border-color: var(--warn, #d97706);
+}
+
+.sub-meter__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--fg-muted);
+  cursor: pointer;
+}
+
+.sub-meter__result {
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  display: grid;
+  gap: 10px;
+}
+
+.sub-meter__bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.sub-meter__bar > div {
+  height: 100%;
+  min-width: 4px;
+  border-radius: 999px;
+  background: var(--brand-openai);
+}
+
+.sub-meter__summary,
+.sub-meter__error {
+  margin: 0;
+  font-size: 13px;
+}
+
+.sub-meter__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.sub-meter__grid dt {
+  font-size: 11.5px;
+  color: var(--fg-muted);
+}
+
+.sub-meter__grid dd {
+  margin: 2px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+}
