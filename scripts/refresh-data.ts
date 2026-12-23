@@ -551,7 +551,7 @@ const MODELS_DEV_ORGS: Readonly<Record<string, ProviderId>> = {
 };
 
 const NON_TEXT_MODEL_RE =
-  /(?:embed|embedding|image|imagen|veo|lyria|sora|whisper|tts|audio|speech|realtime|transcribe|moderation|guard|rerank|ocr|vl-|vision-exp|omni-audio|search-preview|deep-research|computer-use)/i;
+  /(?:embed|embedding|image|imagen|veo|lyria|sora|whisper|tts|audio|speech|realtime|transcribe|moderation|guard|rerank|ocr|vl-|vision-exp|omni-audio|search-preview|deep-research|computer-use|nano-banana|live-translate|-highspeed|-prime|-healthcare|-legal|macaron)/i;
 
 export function readOpenRouter(raw: unknown): Map<string, CatalogMeta> {
   const out = new Map<string, CatalogMeta>();
@@ -596,7 +596,10 @@ export function readOpenRouter(raw: unknown): Map<string, CatalogMeta> {
       out.set(key, {
         provider,
         slug,
-        name: typeof row?.name === "string" && row.name.trim() ? row.name.trim() : modelPart,
+        name:
+          typeof row?.name === "string" && row.name.trim()
+            ? row.name.trim().replace(/^[^:]{2,24}:\s+/, "")
+            : modelPart,
         releaseDate,
         pricing,
         openWeight: row?.is_open_weight === true,
@@ -620,6 +623,7 @@ export function readModelsDev(raw: unknown): Map<string, CatalogMeta> {
       const m = modelRaw as any;
       if (!modelId || modelId.includes(":") || NON_TEXT_MODEL_RE.test(modelId)) continue;
       if (/-latest$/i.test(modelId)) continue;
+      if (orgKey.toLowerCase() === "alibaba" && !/^qwen/i.test(modelId)) continue;
       const outMods = Array.isArray(m?.modalities?.output) ? m.modalities.output : null;
       if (outMods && !outMods.includes("text")) continue;
       const tail = modelId.split("/").pop() ?? modelId;
@@ -835,9 +839,22 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
   const openRouter = raw.openRouter === undefined ? undefined : readOpenRouter(raw.openRouter);
   const modelsDev = raw.modelsDev === undefined ? undefined : readModelsDev(raw.modelsDev);
 
+  const gameBenchMeta = new Map<string, { provider: ProviderId; slug: string }>();
+  if (gameBench) {
+    for (const key of gameBench.byModel.keys()) {
+      const [provider, slug] = key.split(":") as [ProviderId, string];
+      if (!provider || !slug || NON_TEXT_MODEL_RE.test(slug)) continue;
+      if (provider === "openai" && /-pro$/.test(slug)) continue;
+      if (epoch.has(slug) || openRouter?.has(key) || modelsDev?.has(key)) {
+        gameBenchMeta.set(slug, { provider, slug });
+      }
+    }
+  }
+
   const slugs = new Set<string>([
     ...tb.keys(),
     ...[...epoch].filter(([, g]) => g.scores.size > 0).map(([slug]) => slug),
+    ...gameBenchMeta.keys(),
     ...Object.keys(CURATION).filter((slug) => epoch.has(slug) || CURATION[slug]?.releaseDate),
   ]);
 
@@ -846,12 +863,13 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
   for (const slug of slugs) {
     const run = tb.get(slug);
     const group = epoch.get(slug);
+    const gbMeta = gameBenchMeta.get(slug);
     const curated = CURATION[slug] ?? {};
-    const provider = run?.provider ?? group?.provider;
-    const name = group?.name ?? run?.name;
+    const provider = run?.provider ?? group?.provider ?? gbMeta?.provider;
     const catalogKey = provider ? `${provider}:${slug}` : "";
     const orMeta = catalogKey ? openRouter?.get(catalogKey) : undefined;
     const mdMeta = catalogKey ? modelsDev?.get(catalogKey) : undefined;
+    const name = group?.name ?? run?.name ?? mdMeta?.name ?? orMeta?.name;
     const dates = [run?.releaseDate, group?.releaseDate, mdMeta?.releaseDate, orMeta?.releaseDate].filter(isDate).sort();
     const releaseDate = curated.releaseDate ?? dates[0];
     if (!provider || !name || !releaseDate) {

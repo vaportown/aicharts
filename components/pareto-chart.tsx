@@ -184,7 +184,7 @@ export function ParetoChart({
   const peerSeries = [...series.values()].filter((points) => points !== selectedPoints && points !== comparePoints);
   const labLeaders = useMemo(() => {
     const leaders = new Map<string, BenchmarkPoint>();
-    if (benchmark !== "argo-bench") return leaders;
+    if (benchmark !== "argo-bench" && benchmark !== "terminal-bench") return leaders;
     for (const point of allPoints) {
       const leader = leaders.get(point.provider);
       if (!leader || point.score > leader.score || (point.score === leader.score && point.budget < leader.budget)) {
@@ -214,14 +214,16 @@ export function ParetoChart({
     const emphasized = selectedPoint
       ? [selectedPoint, ...selectedPoints.filter((p) => p !== selectedPoint), ...comparePoints]
       : comparePoints;
-    for (const point of [...emphasized, ...labLeaders.values()]) {
+    const orderedLeaders = [...labLeaders.values()].sort((a, b) => b.score - a.score || a.budget - b.budget);
+    for (const point of [...emphasized, ...orderedLeaders]) {
       const x = toX(point.budget);
       const y = toY(point.score);
       const w = pointTag(point).length * 6.2 + 8;
       const h = 13;
+      const clampedX = Math.max(pad.left + w / 2 - 2, Math.min(pad.left + plotW - w / 2 + 2, x));
       const candidates = [
-        { x, y: y - 11 },
-        { x, y: y + 19 },
+        { x: clampedX, y: y - 11 },
+        { x: clampedX, y: y + 19 },
         { x: x - w / 2 - 9, y: y + 4 },
         { x: x + w / 2 + 9, y: y + 4 },
       ];

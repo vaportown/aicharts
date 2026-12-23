@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { catalog } from "./catalog";
 import { agentLead, harnessGroups, bestRun } from "./agents";
 import { pairCopy } from "./copy";
-import { completeCost } from "./evidence";
+import { completeCost, gradeNote } from "./evidence";
 import { validateDataset } from "../scripts/refresh-data";
 
 test("catalog answers follow the common grade, including the tie in Claude Code", () => {
@@ -78,6 +78,9 @@ test("unreviewed and partially documented totals cannot support cost advice", ()
   expect(completeCost(sample)).toBe(true);
   expect(completeCost({ ...sample, pricedTrials: 329 })).toBe(false);
   expect(completeCost({ ...sample, costStatus: undefined })).toBe(false);
+  expect(completeCost({ ...sample, costStatus: "unreviewed" })).toBe(false);
+  expect(gradeNote({ ...sample, tableSuccesses: null })).not.toContain("null");
+  expect(gradeNote(catalog.find("claude-opus-5-6")!.terminalBench!)).toBe("Graded on 4.1.");
   const pair = catalog.findPair("gpt-6-3-astra-vs-gemini-4-carbon")!;
   expect(pairCopy(pair).questions[1]!.a).toContain("incomplete prices");
 });

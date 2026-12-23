@@ -69,6 +69,8 @@ export function shortModelName(name: string): string {
     .replace(/^Claude\s+/, "")
     .replace(/^Gemini\s+4\s+/, "G4 ")
     .replace(/^Gemini\s+/, "Gem ")
+    .replace(/^DeepSeek\s+/, "DS ")
+    .replace(/\s+\d{4}$/, "")
     .replace(/^GPT-/, "GPT-");
 }
 

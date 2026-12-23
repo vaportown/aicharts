@@ -71,7 +71,7 @@ jobs:
 
       - name: Validate data, types, tests and the rendered preview
         if: steps.refresh.outputs.changed == 'true'
-        run: bun run data:check && bun run typecheck && bun run test
+        run: bun run data:check && bun run typecheck && bun run test && bun run check:journal:browser
 
       - name: Deliver updated dataset via PR
         if: steps.refresh.outputs.changed == 'true'

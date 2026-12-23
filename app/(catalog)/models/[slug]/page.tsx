@@ -127,6 +127,7 @@ export default async function ModelPage({ params }: { params: Params }) {
           </span>
           <Freshness checked={run?.reviewedOn ?? catalog.dataset.checkedAt!} />
           {starredToday && <FrontierStar size={9} labelled />}
+          {release.openWeight && <span className="open-weight-badge">Open weights</span>}
         </p>
       </header>
 

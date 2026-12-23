@@ -3,7 +3,7 @@
     "slug": "open-models-and-day0-terminal-bench",
     "date": "2026-12-23",
     "title": "DeepSeek, Kimi, GLM, Qwen and day-zero Terminal-Bench 4.1 runs",
-    "summary": "Filter the explorer and API by DeepSeek, Moonshot (Kimi), Z.ai (GLM), and Qwen alongside Anthropic, OpenAI, and Google. New Terminal-Bench 4.1 releases such as Claude Opus 5.6 and Sonnet 5.6 now land automatically with OpenRouter and models.dev pricing and exhaustiveness checks.",
+    "summary": "Filter the explorer and API by Open weights or by DeepSeek, Moonshot (Kimi), Z.ai (GLM), and Qwen alongside Anthropic, OpenAI, and Google. New Terminal-Bench 4.1 releases such as Claude Opus 5.6 and Sonnet 5.6 now land automatically with OpenRouter and models.dev pricing and exhaustiveness checks.",
     "category": "New",
     "surfaces": ["Website", "API"],
     "link": {

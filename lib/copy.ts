@@ -187,10 +187,15 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
     lead = `${intro} The catalog has no reviewed Terminal-Bench run for it. ${epoch}`;
     const top = bestScores(release)[0]!;
     description = `${name}: ${pct(top.score)} on ${EPOCH_LABEL[top.benchmark]} from Epoch AI. Compare ${release.pricing ? "API prices and scores" : "benchmark scores"} with other models.`;
+  } else if (release.gameBench && release.gameBench.length > 0) {
+    const top = [...release.gameBench].sort((a, b) => b.score - a.score || a.costPerProgramUsd - b.costPerProgramUsd)[0]!;
+    const price = priceText(release);
+    lead = `${intro} On DuelLab GameBench 2 it reaches ${top.score.toFixed(1)}/100 at ${formatUsd(top.costPerProgramUsd)} per program (${effortName(top.effort)}).${price ? ` API list price is ${price} per million tokens.` : ""}`;
+    description = `${name}: ${top.score.toFixed(1)}/100 on GameBench 2 at ${formatUsd(top.costPerProgramUsd)}/program. Compare ${release.pricing ? "API prices and scores" : "scores"} with other models.`;
   } else {
     const price = priceText(release);
     lead = `${intro} The catalog has no reviewed Terminal-Bench or Epoch AI scores for it.${price ? ` Its API price is ${price} per million input/output tokens.` : ""}`;
-    description = lead;
+    description = `${name} (${lab(release)}, ${formatFullDate(release.releaseDate)}).${price ? ` API price ${price} per million tokens.` : ""} Compare scores and pricing.`;
   }
 
   const questions: QA[] = [];

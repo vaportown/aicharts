@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-23T20:26:00Z",
-  "checkedAt": "2026-12-23T20:26:00Z",
+  "updatedAt": "2026-12-23T21:01:00Z",
+  "checkedAt": "2026-12-23T21:01:00Z",
   "snapshotDate": "2026-12-23",
   "sources": [
     {
@@ -1959,6 +1959,72 @@
       ]
     },
     {
+      "slug": "glm-5-3-flashx",
+      "name": "GLM-5.3-FlashX",
+      "provider": "zai",
+      "releaseDate": "2026-09-18",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.37,
+        "outputPer1M": 1.25,
+        "cachedInputPer1M": 0.075,
+        "maxInputTokens": 1048576
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 49.054147260939715,
+          "costPerProgramUsd": 0.0085203375,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 50.206155735548265,
+          "costPerProgramUsd": 0.026445697500000004,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 68.50907980855348,
+          "costPerProgramUsd": 0.060370179999999996,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "qwen3-8-omni-flash",
+      "name": "Qwen3.8 Omni Flash",
+      "provider": "qwen",
+      "releaseDate": "2026-09-17",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.47,
+        "cachedInputPer1M": 0.016,
+        "maxInputTokens": 991808
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 37.85168365380282,
+          "costPerProgramUsd": 0.00400792875,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
       "slug": "deepseek-v4-1-flash",
       "name": "DeepSeek V4.1 Flash",
       "provider": "deepseek",
@@ -2323,6 +2389,33 @@
       ]
     },
     {
+      "slug": "qwen3-8-flash",
+      "name": "Qwen3.8 Flash",
+      "provider": "qwen",
+      "releaseDate": "2026-08-26",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.47,
+        "cachedInputPer1M": 0.016,
+        "maxInputTokens": 991808
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 30.837375269673224,
+          "costPerProgramUsd": 0.00343607875,
+          "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
       "slug": "glm-5-3-flash",
       "name": "GLM-5.3-Flash",
       "provider": "zai",
@@ -2637,6 +2730,45 @@
           "score": 53.17406741272018,
           "costPerProgramUsd": 0.14657020603499998,
           "costBasis": "Provider-reported"
+        }
+      ]
+    },
+    {
+      "slug": "qwen3-8-2-4t-a95b",
+      "name": "Qwen3.8 2.4T A95B",
+      "provider": "qwen",
+      "releaseDate": "2026-08-12",
+      "modifiedOn": "2026-12-23",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": true,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 6,
+        "cachedInputPer1M": 0.25,
+        "maxInputTokens": 1000000
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 49.39847506577167,
+          "costPerProgramUsd": 0.1497312219916341,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "medium",
+          "score": 42.60002024596094,
+          "costPerProgramUsd": 0.10235142090592425,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "xhigh",
+          "score": 66.99238107730181,
+          "costPerProgramUsd": 0.4317783571024416,
+          "costBasis": "Standard list-price estimate"
         }
       ]
     },
@@ -3011,8 +3143,8 @@
       "provider": "qwen",
       "releaseDate": "2026-07-15",
       "modifiedOn": "2026-12-23",
-      "deprecated": false,
-      "supersededOn": null,
+      "deprecated": true,
+      "supersededOn": "2026-08-26",
       "openWeight": false,
       "announcementUrl": null,
       "pricing": {
