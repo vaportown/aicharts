@@ -21,7 +21,9 @@
     "test": "bun test",
     "data:refresh": "bun run scripts/refresh-data.ts",
     "data:check": "bun run scripts/refresh-data.ts --check",
-    "check": "bun run data:check && bun run typecheck && bun run test && bun run build",
+    "subscriptions:sync": "bun run scripts/sync-subscriptions.ts",
+    "subscriptions:check": "bun run scripts/sync-subscriptions.ts --check",
+    "check": "bun run data:check && bun run subscriptions:check && bun run typecheck && bun run test && bun run build",
     "check:journal:browser": "node scripts/check-journal-browser.mjs",
     "showcase": "node scripts/check-journal-browser.mjs --preview"
   },

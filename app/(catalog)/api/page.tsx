@@ -109,6 +109,8 @@ export default function ApiPage() {
         Argo-Bench, Roboflow Visual Reasoning and IronBee Code Review are available as benchmark
         snapshots in the <a href="/">explorer</a> outside the release API.
         The <a href="/api/benchmarks">benchmark manifest</a> lists dates, units, coverage, and sources without copying raw task data.
+        Live weekly subscription allowance measurements and SemiAnalysis reference estimates are published at{" "}
+        <a href="/api/subscriptions">/api/subscriptions</a> (see <a href="/subscriptions">/subscriptions</a>).
       </p>
       <section aria-labelledby="endpoint">
         <h2 id="endpoint">Endpoint</h2>

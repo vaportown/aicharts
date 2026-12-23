@@ -460,6 +460,10 @@ async function checkSite(browser, url) {
       "/models",
       "/models/" + model.slug,
       "/compare",
+      "/subscriptions",
+      "/subscriptions/claude",
+      "/subscriptions/codex",
+      "/subscriptions/antigravity",
       "/benchmarks/terminal-bench",
       pair,
       "/api",
@@ -484,6 +488,16 @@ async function checkSite(browser, url) {
     await pickCompact(page, "Second model", secondModel.name, secondSlug);
     assert.equal(await page.getByRole("link", { name: "Open side-by-side comparison" }).getAttribute("href"),
       await matchup.getAttribute("href"));
+    // Subscriptions page: calculator presets update projections, and JSON API exposes CORS.
+    await page.goto(url + "/subscriptions");
+    await page.getByRole("button", { name: "Claude mixed", exact: true }).click();
+    assert.match(await page.locator("#weekly-meter-feedback").innerText(), /\$2,076\.00/);
+    const subApi = await page.request.get(url + "/api/subscriptions");
+    assert.equal(subApi.status(), 200);
+    assert.equal(subApi.headers()["access-control-allow-origin"], "*");
+    const subJson = await subApi.json();
+    assert.ok(Array.isArray(subJson.windows) && subJson.windows.length > 0);
+    assert.equal(subJson.semianalysis.rows.length, 6);
     // The API page documents every object, and its example is real data.
     await page.goto(url + "/api");
     assert.equal(await page.locator("table.data-table--fields").count(), 8);
