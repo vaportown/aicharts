@@ -235,7 +235,7 @@ async function checkSite(browser, url) {
       page.waitForURL(({ searchParams }) =>
         Object.entries(expected).every(([key, value]) => searchParams.get(key) === value),
       );
-    await page.getByRole("button", { name: "Benchmark: Argo-Bench", exact: true }).waitFor();
+    await page.getByRole("button", { name: "Benchmark: CursorBench", exact: true }).waitFor();
     await openBenchmark();
     assert.equal(await search.evaluate((input) => input === document.activeElement), true);
     assert.equal(await noSideScroll(page), true);
@@ -245,7 +245,7 @@ async function checkSite(browser, url) {
     await captureWalk(page, "01-no-matches.png");
     await benchmarkDialog.getByRole("button", { name: /^clear( search)?$/i }).click();
     assert.equal(await search.inputValue(), "");
-    await benchmarkOption("Argo-Bench").waitFor();
+    await benchmarkOption("CursorBench").waitFor();
     await search.press("ArrowDown");
     const highlighted = await search.getAttribute("aria-activedescendant");
     assert.ok(highlighted);
@@ -260,15 +260,15 @@ async function checkSite(browser, url) {
     await openBenchmark();
     await page.getByRole("heading", { level: 1 }).click();
     await benchmarkDialog.waitFor({ state: "hidden" });
-    const argo = chart("argo-bench");
+    const cursorBench = chart("cursor-bench");
     assert.equal(await budget.getByRole("button", { name: "Cost", pressed: true }).count(), 1);
     assert.equal(
-      await page.locator('.pareto-card a[href="https://arxiv.org/abs/2610.02122"]').count(),
+      await page.locator('.pareto-card a[href="https://cursor.com/cursorbench"]').count(),
       1,
     );
     for (const provider of ["anthropic", "openai", "google"]) {
-      const series = argo.locator(`.peer-series--${provider} polyline, .hero-series--${provider} polyline`);
-      assert.ok(await series.count(), `Argo-Bench draws the ${provider} effort series`);
+      const series = cursorBench.locator(`.peer-series--${provider} polyline, .hero-series--${provider} polyline`);
+      assert.ok(await series.count(), `CursorBench draws the ${provider} effort series`);
     }
     const settings = page.getByRole("group", { name: "Reasoning settings" });
     assert.ok((await settings.getByRole("button").count()) >= 3);
@@ -277,8 +277,8 @@ async function checkSite(browser, url) {
     assert.equal(await firstEffort.getAttribute("aria-pressed"), "true");
     await page.waitForURL(({ searchParams }) => searchParams.has("effort"));
     await budget.getByRole("button", { name: "Tokens" }).click();
-    await waitForParams({ bench: "argo-bench", axis: "tokens" });
-    assert.match(await argo.locator(".pareto-svg").getAttribute("aria-label"), /output tokens/i);
+    await waitForParams({ bench: "cursor-bench", axis: "tokens" });
+    assert.match(await cursorBench.locator(".pareto-svg").getAttribute("aria-label"), /output tokens/i);
     await captureWalk(page, "03-tokens.png");
     await budget.getByRole("button", { name: "Cost" }).click();
     await waitForParams({ bench: null, axis: null });
@@ -608,7 +608,7 @@ async function checkSite(browser, url) {
     assert.equal(visionBenchmarks.experiments.length,20);
     // The API page documents every object, and its example is real data.
     await page.goto(url + "/api");
-    assert.equal(await page.locator("table.data-table--fields").count(), 7);
+    assert.equal(await page.locator("table.data-table--fields").count(), 8);
     const example = JSON.parse(await page.locator("#example ~ pre").textContent());
     assert.ok(releases.some((r) => r.slug === example.slug), "The API example is a release");
     // The reverse order of a comparison redirects to the canonical page.

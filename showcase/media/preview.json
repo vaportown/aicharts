@@ -3,21 +3,22 @@
   "product": "aicharts",
   "file": "preview.webp",
   "command": "bun run showcase",
-  "sourceSha": "94f8780c6d49289d3524fd8fcfb48e82271c49d8",
+  "sourceSha": "12dc8b01fc710c22422fde798ec46ce8b6061007",
   "pixelWidth": 480,
   "pixelHeight": 480,
-  "bytes": 23676,
-  "sha256": "b5d9fa28f4dbf6485e00e13eff5037be0186a2f4d8e9a8318286f2e7e49d19ab",
+  "bytes": 24050,
+  "sha256": "06d9b96f195aa84365bdef90ffe7227fd901ab1718c1550d83b5b40c73dfced8",
   "inputs": {
-    "data/releases.json": "b38ac3e8a06abe52eeed7fcd789be3e070ec836535c230d9590b4ff3860b7590",
+    "data/releases.json": "0002ba6005bf3de4176b537d6023538c4cd017605718e344cbc5d9edf0428664",
     "data/argo-bench.json": "811ae7c3a494bfd397684611a82c474b464f8633db17f3ec64a6cdb694b2dec7",
     "app/globals.css": "cef740946cfa73f0b08af81364fe5e8389dd20f594a55a8fd343f9164024e6cf",
-    "components/pareto-chart.tsx": "2a8c259344fda037dee277918485b3ddef7be10fd83efffc82430ef0bd43e330",
-    "components/release-explorer.tsx": "c312683ee650f16a749bfb01d8baa3e56aac73636131ca2a29739e5420e3e4d6",
-    "lib/pareto.ts": "9bb964223ecfe7b952c4088299ca3f046ae478970dbd6bed5e958b3a41e62b23",
-    "showcase/preview.mjs": "7a09b179017572abb0082bcf4407641f994542376ca47b8dafed0f862f5ceb62"
+    "components/brand-icon.tsx": "915e371c2914e3f4550db92afc460b440337bb64561e1e5ca173141f72368900",
+    "components/pareto-chart.tsx": "e054d79160fae9a74df6d8f491edc25c2c9c8b59fbb9022107830207a89c68a2",
+    "components/release-explorer.tsx": "2251d9d1e371a6395b257dfb2a10fe9b59b021c481fab938ee9c55161d05e717",
+    "lib/pareto.ts": "74ad93b8472fe12ba51b673f2c9ba7fd15029a554ff382e55955608c8b0bad05",
+    "showcase/preview.mjs": "8a292f5fee0f5df75de3dee83154dc246fb5e96762dc054ad9c525b3d15c9a9c"
   },
   "browser": "153.0.8010.12",
   "encoder": "Chromium canvas WebP, quality 0.92",
-  "alt": "aicharts plotting Argo-Bench scores against cost per task across reasoning settings."
+  "alt": "aicharts plotting CursorBench scores against cost per task across reasoning settings."
 }

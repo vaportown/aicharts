@@ -112,7 +112,7 @@ test("a missing selection does not mean the publisher has no attempts or API rat
 
 test("a partial upstream download cannot silently drop tested settings", () => {
   const ds = catalog.dataset;
-  for (const field of ["epoch", "gameBench"] as const) {
+  for (const field of ["epoch", "gameBench", "cursorBench"] as const) {
     const dropped = ds.releases.map(row => {
       const entries = row[field];
       return entries && entries.length > 1 ? { ...row, [field]: entries.slice(1) } : row;

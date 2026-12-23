@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-23T21:01:00Z",
-  "checkedAt": "2026-12-23T21:01:00Z",
+  "updatedAt": "2026-12-23T22:54:24Z",
+  "checkedAt": "2026-12-23T22:54:24Z",
   "snapshotDate": "2026-12-23",
   "sources": [
     {
@@ -20,7 +20,7 @@
       "license": "CC-BY-4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "attribution": "Epoch AI, ‘Capabilities & benchmarking’. Published online at epoch.ai. Retrieved from ‘https://epoch.ai/benchmarks’ [online resource].",
-      "covers": "GPQA Diamond, MirrorCode and FrontierMath Tiers 1–3 scores, and release dates."
+      "covers": "GPQA Diamond, MirrorCode, FrontierMath Tiers 1–3, CursorBench coding sessions, and release dates."
     },
     {
       "id": "litellm",
@@ -104,7 +104,44 @@
         "tableSuccesses": null
       },
       "epoch": [],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 58.9,
+          "costPerTaskUsd": 2.27,
+          "tokensPerTask": 29529,
+          "stepsPerTask": 17
+        },
+        {
+          "effort": "medium",
+          "score": 58.6,
+          "costPerTaskUsd": 2.56,
+          "tokensPerTask": 33599,
+          "stepsPerTask": 19
+        },
+        {
+          "effort": "high",
+          "score": 61,
+          "costPerTaskUsd": 3.25,
+          "tokensPerTask": 45108,
+          "stepsPerTask": 24
+        },
+        {
+          "effort": "xhigh",
+          "score": 60.9,
+          "costPerTaskUsd": 4.62,
+          "tokensPerTask": 69463,
+          "stepsPerTask": 36
+        },
+        {
+          "effort": "max",
+          "score": 63.9,
+          "costPerTaskUsd": 15.62,
+          "tokensPerTask": 281635,
+          "stepsPerTask": 111
+        }
+      ]
     },
     {
       "slug": "claude-sonnet-5-6",
@@ -150,7 +187,44 @@
         "tableSuccesses": null
       },
       "epoch": [],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 48.5,
+          "costPerTaskUsd": 0.72,
+          "tokensPerTask": 19403,
+          "stepsPerTask": 18
+        },
+        {
+          "effort": "medium",
+          "score": 51.1,
+          "costPerTaskUsd": 0.92,
+          "tokensPerTask": 25252,
+          "stepsPerTask": 21
+        },
+        {
+          "effort": "high",
+          "score": 53.7,
+          "costPerTaskUsd": 1.57,
+          "tokensPerTask": 46013,
+          "stepsPerTask": 36
+        },
+        {
+          "effort": "xhigh",
+          "score": 57,
+          "costPerTaskUsd": 2.57,
+          "tokensPerTask": 81730,
+          "stepsPerTask": 59
+        },
+        {
+          "effort": "max",
+          "score": 58.9,
+          "costPerTaskUsd": 6.24,
+          "tokensPerTask": 206904,
+          "stepsPerTask": 148
+        }
+      ]
     },
     {
       "slug": "gpt-ada",
@@ -187,7 +261,8 @@
           "runOn": "2026-12-01"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "gemini-helium",
@@ -248,7 +323,8 @@
           "runOn": "2026-12-21"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "deepseek-v4-1-flash-1214",
@@ -294,7 +370,8 @@
         "tableSuccesses": null
       },
       "epoch": [],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "gpt-6-3-astra",
@@ -374,6 +451,43 @@
           "costPerProgramUsd": 1.0785939999999998,
           "costBasis": "Standard list-price estimate"
         }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 44.5,
+          "costPerTaskUsd": 0.71,
+          "tokensPerTask": 2948,
+          "stepsPerTask": 33
+        },
+        {
+          "effort": "medium",
+          "score": 56.5,
+          "costPerTaskUsd": 1.86,
+          "tokensPerTask": 7355,
+          "stepsPerTask": 37
+        },
+        {
+          "effort": "high",
+          "score": 62.1,
+          "costPerTaskUsd": 4.27,
+          "tokensPerTask": 15757,
+          "stepsPerTask": 50
+        },
+        {
+          "effort": "xhigh",
+          "score": 64.4,
+          "costPerTaskUsd": 6.49,
+          "tokensPerTask": 22159,
+          "stepsPerTask": 60
+        },
+        {
+          "effort": "max",
+          "score": 67.7,
+          "costPerTaskUsd": 11.36,
+          "tokensPerTask": 57249,
+          "stepsPerTask": 86
+        }
       ]
     },
     {
@@ -416,7 +530,8 @@
           "costPerProgramUsd": 0.012205539,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "glm-5-4",
@@ -496,7 +611,8 @@
           "costPerProgramUsd": 0.15448325000000002,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gemini-4-neon",
@@ -582,6 +698,36 @@
           "score": 98.05783122941551,
           "costPerProgramUsd": 1.8576172499999999,
           "costBasis": "Standard list-price estimate"
+        }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 45.5,
+          "costPerTaskUsd": 1.26,
+          "tokensPerTask": 19580,
+          "stepsPerTask": 26
+        },
+        {
+          "effort": "medium",
+          "score": 57.7,
+          "costPerTaskUsd": 3.07,
+          "tokensPerTask": 47059,
+          "stepsPerTask": 41
+        },
+        {
+          "effort": "high",
+          "score": 63.7,
+          "costPerTaskUsd": 6.54,
+          "tokensPerTask": 88596,
+          "stepsPerTask": 56
+        },
+        {
+          "effort": "xhigh",
+          "score": 65.4,
+          "costPerTaskUsd": 10.67,
+          "tokensPerTask": 136273,
+          "stepsPerTask": 73
         }
       ]
     },
@@ -670,7 +816,8 @@
           "costPerProgramUsd": 0.678774,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gpt-6-2-sol",
@@ -757,7 +904,8 @@
           "costPerProgramUsd": 0.19944099999999998,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "qwen4-max",
@@ -844,7 +992,8 @@
           "costPerProgramUsd": 0.20502956718749998,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gemini-4-hydrogen",
@@ -924,6 +1073,36 @@
           "score": 79.84287516258429,
           "costPerProgramUsd": 0.128996625,
           "costBasis": "Standard list-price estimate"
+        }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 23.9,
+          "costPerTaskUsd": 0.28,
+          "tokensPerTask": 10497,
+          "stepsPerTask": 22
+        },
+        {
+          "effort": "medium",
+          "score": 46.4,
+          "costPerTaskUsd": 1.28,
+          "tokensPerTask": 43606,
+          "stepsPerTask": 45
+        },
+        {
+          "effort": "high",
+          "score": 57.3,
+          "costPerTaskUsd": 4.57,
+          "tokensPerTask": 113807,
+          "stepsPerTask": 77
+        },
+        {
+          "effort": "xhigh",
+          "score": 61.4,
+          "costPerTaskUsd": 8.09,
+          "tokensPerTask": 205981,
+          "stepsPerTask": 113
         }
       ]
     },
@@ -1012,6 +1191,43 @@
           "costPerProgramUsd": 4.579015,
           "costBasis": "Standard list-price estimate"
         }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 53.4,
+          "costPerTaskUsd": 4.26,
+          "tokensPerTask": 40384,
+          "stepsPerTask": 34
+        },
+        {
+          "effort": "medium",
+          "score": 54.2,
+          "costPerTaskUsd": 5.01,
+          "tokensPerTask": 47678,
+          "stepsPerTask": 40
+        },
+        {
+          "effort": "high",
+          "score": 56.5,
+          "costPerTaskUsd": 10.51,
+          "tokensPerTask": 108213,
+          "stepsPerTask": 77
+        },
+        {
+          "effort": "xhigh",
+          "score": 58.8,
+          "costPerTaskUsd": 17.84,
+          "tokensPerTask": 194918,
+          "stepsPerTask": 122
+        },
+        {
+          "effort": "max",
+          "score": 61.3,
+          "costPerTaskUsd": 48.11,
+          "tokensPerTask": 541003,
+          "stepsPerTask": 295
+        }
       ]
     },
     {
@@ -1085,6 +1301,29 @@
           "score": 94.94592322631568,
           "costPerProgramUsd": 0.79900425,
           "costBasis": "Standard list-price estimate"
+        }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 55,
+          "costPerTaskUsd": 8.64,
+          "tokensPerTask": 48526,
+          "stepsPerTask": 127
+        },
+        {
+          "effort": "medium",
+          "score": 60.4,
+          "costPerTaskUsd": 7.22,
+          "tokensPerTask": 103189,
+          "stepsPerTask": 83
+        },
+        {
+          "effort": "high",
+          "score": 61.5,
+          "costPerTaskUsd": 8.52,
+          "tokensPerTask": 114518,
+          "stepsPerTask": 97
         }
       ]
     },
@@ -1173,7 +1412,8 @@
           "costPerProgramUsd": 0.10675300000000001,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "kimi-k3-1-pro",
@@ -1260,7 +1500,8 @@
           "costPerProgramUsd": 0.45841275000000004,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "deepseek-v4-1-flash-1017",
@@ -1340,7 +1581,8 @@
           "costPerProgramUsd": 0.07554854925,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "claude-haiku-5-5",
@@ -1426,6 +1668,43 @@
           "score": 75.04384432207792,
           "costPerProgramUsd": 0.046909768750000004,
           "costBasis": "Standard list-price estimate"
+        }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 27.8,
+          "costPerTaskUsd": 0.08,
+          "tokensPerTask": 23673,
+          "stepsPerTask": 27
+        },
+        {
+          "effort": "medium",
+          "score": 34.2,
+          "costPerTaskUsd": 0.17,
+          "tokensPerTask": 43441,
+          "stepsPerTask": 41
+        },
+        {
+          "effort": "high",
+          "score": 37.5,
+          "costPerTaskUsd": 0.31,
+          "tokensPerTask": 77196,
+          "stepsPerTask": 61
+        },
+        {
+          "effort": "xhigh",
+          "score": 45.2,
+          "costPerTaskUsd": 0.56,
+          "tokensPerTask": 149314,
+          "stepsPerTask": 94
+        },
+        {
+          "effort": "max",
+          "score": 48.4,
+          "costPerTaskUsd": 1.14,
+          "tokensPerTask": 344890,
+          "stepsPerTask": 166
         }
       ]
     },
@@ -1514,6 +1793,29 @@
           "costPerProgramUsd": 0.440512,
           "costBasis": "Standard list-price estimate"
         }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 47.9,
+          "costPerTaskUsd": 7.96,
+          "tokensPerTask": 40541,
+          "stepsPerTask": 121
+        },
+        {
+          "effort": "medium",
+          "score": 55.8,
+          "costPerTaskUsd": 7.64,
+          "tokensPerTask": 128231,
+          "stepsPerTask": 101
+        },
+        {
+          "effort": "high",
+          "score": 56.5,
+          "costPerTaskUsd": 9.14,
+          "tokensPerTask": 135038,
+          "stepsPerTask": 118
+        }
       ]
     },
     {
@@ -1601,7 +1903,8 @@
           "costPerProgramUsd": 0.2665285,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "claude-sonnet-5-5",
@@ -1687,6 +1990,43 @@
           "score": 92.65959525351727,
           "costPerProgramUsd": 0.54817025,
           "costBasis": "Standard list-price estimate"
+        }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 31.8,
+          "costPerTaskUsd": 0.44,
+          "tokensPerTask": 13798,
+          "stepsPerTask": 21
+        },
+        {
+          "effort": "medium",
+          "score": 34.3,
+          "costPerTaskUsd": 0.63,
+          "tokensPerTask": 19144,
+          "stepsPerTask": 26
+        },
+        {
+          "effort": "high",
+          "score": 43.8,
+          "costPerTaskUsd": 1.41,
+          "tokensPerTask": 43088,
+          "stepsPerTask": 48
+        },
+        {
+          "effort": "xhigh",
+          "score": 49.9,
+          "costPerTaskUsd": 3.13,
+          "tokensPerTask": 112299,
+          "stepsPerTask": 87
+        },
+        {
+          "effort": "max",
+          "score": 54.4,
+          "costPerTaskUsd": 8.63,
+          "tokensPerTask": 342273,
+          "stepsPerTask": 199
         }
       ]
     },
@@ -1782,6 +2122,43 @@
           "costPerProgramUsd": 1.98688675,
           "costBasis": "Standard list-price estimate"
         }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 42.7,
+          "costPerTaskUsd": 1.43,
+          "tokensPerTask": 19497,
+          "stepsPerTask": 32
+        },
+        {
+          "effort": "medium",
+          "score": 50,
+          "costPerTaskUsd": 2.85,
+          "tokensPerTask": 39736,
+          "stepsPerTask": 52
+        },
+        {
+          "effort": "high",
+          "score": 54.5,
+          "costPerTaskUsd": 3.87,
+          "tokensPerTask": 56162,
+          "stepsPerTask": 64
+        },
+        {
+          "effort": "xhigh",
+          "score": 56.7,
+          "costPerTaskUsd": 6.54,
+          "tokensPerTask": 104901,
+          "stepsPerTask": 95
+        },
+        {
+          "effort": "max",
+          "score": 58.1,
+          "costPerTaskUsd": 11.88,
+          "tokensPerTask": 213070,
+          "stepsPerTask": 144
+        }
       ]
     },
     {
@@ -1869,7 +2246,8 @@
           "costPerProgramUsd": 0.20679475000000003,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gpt-6-luna",
@@ -1956,7 +2334,8 @@
           "costPerProgramUsd": 0.0117399875,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "glm-5-3-flashx",
@@ -1995,7 +2374,8 @@
           "costPerProgramUsd": 0.060370179999999996,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-8-omni-flash",
@@ -2022,7 +2402,8 @@
           "costPerProgramUsd": 0.00400792875,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "deepseek-v4-1-flash",
@@ -2083,7 +2464,8 @@
           "costPerProgramUsd": 0.02640173625,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gpt-6-astra",
@@ -2151,7 +2533,8 @@
           "costPerProgramUsd": 1.30343,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gemini-3-8-flash",
@@ -2238,7 +2621,8 @@
           "costPerProgramUsd": 0.14318721034763582,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "claude-fable-5-1",
@@ -2325,7 +2709,8 @@
           "costPerProgramUsd": 5.15427625,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-8-max-0902",
@@ -2386,7 +2771,8 @@
           "costPerProgramUsd": 0.398628,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-8-flash",
@@ -2413,7 +2799,8 @@
           "costPerProgramUsd": 0.00343607875,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "glm-5-3-flash",
@@ -2493,7 +2880,8 @@
           "costPerProgramUsd": 0.014901165624999999,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "glm-5-3",
@@ -2541,7 +2929,8 @@
           "costPerProgramUsd": 0.156944395,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-8-27b",
@@ -2576,7 +2965,8 @@
           "costPerProgramUsd": 0.19569013062499999,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gemini-3-7-flash",
@@ -2644,7 +3034,8 @@
           "runOn": "2026-08-14"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "deepseek-v4-pro-0813",
@@ -2731,7 +3122,8 @@
           "costPerProgramUsd": 0.14657020603499998,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-8-2-4t-a95b",
@@ -2770,7 +3162,8 @@
           "costPerProgramUsd": 0.4317783571024416,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-8-max",
@@ -2831,7 +3224,8 @@
           "costPerProgramUsd": 0.3468699583333334,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "deepseek-v4-flash-0731",
@@ -2866,7 +3260,8 @@
           "runOn": "2026-08-02"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "claude-opus-5",
@@ -2948,7 +3343,8 @@
           "runOn": "2026-07-24"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "gemini-3-5-flash-lite",
@@ -2997,7 +3393,8 @@
           "runOn": "2026-08-02"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "gemini-3-6-flash",
@@ -3053,7 +3450,8 @@
           "runOn": "2026-08-02"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "kimi-k3",
@@ -3135,7 +3533,8 @@
           "runOn": "2026-07-17"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-7-flash",
@@ -3184,7 +3583,8 @@
           "runOn": "2026-08-29"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "claude-sonnet-5",
@@ -3278,7 +3678,8 @@
           "costPerProgramUsd": 0.35099375,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gpt-5-6-sol",
@@ -3386,6 +3787,43 @@
           "costPerProgramUsd": 0.7965692187500001,
           "costBasis": "Standard list-price estimate"
         }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 23,
+          "costPerTaskUsd": 0.98,
+          "tokensPerTask": 5206,
+          "stepsPerTask": 22
+        },
+        {
+          "effort": "medium",
+          "score": 28.7,
+          "costPerTaskUsd": 1.97,
+          "tokensPerTask": 10554,
+          "stepsPerTask": 34
+        },
+        {
+          "effort": "high",
+          "score": 33.2,
+          "costPerTaskUsd": 3,
+          "tokensPerTask": 16319,
+          "stepsPerTask": 44
+        },
+        {
+          "effort": "xhigh",
+          "score": 37.4,
+          "costPerTaskUsd": 4.32,
+          "tokensPerTask": 23921,
+          "stepsPerTask": 58
+        },
+        {
+          "effort": "max",
+          "score": 40.9,
+          "costPerTaskUsd": 7.6,
+          "tokensPerTask": 40466,
+          "stepsPerTask": 100
+        }
       ]
     },
     {
@@ -3487,7 +3925,8 @@
           "costPerProgramUsd": 0.38340421874999997,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gpt-5-6-luna",
@@ -3602,7 +4041,8 @@
           "costPerProgramUsd": 0.030833324999999998,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "glm-5-2",
@@ -3679,7 +4119,8 @@
           "costPerProgramUsd": 0.1808710912875,
           "costBasis": "Provider-reported"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "kimi-k2-7-code",
@@ -3714,7 +4155,8 @@
           "runOn": "2026-06-13"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "claude-fable-5",
@@ -3822,7 +4264,8 @@
           "costPerProgramUsd": 1.47056875,
           "costBasis": "Standard list-price estimate"
         }
-      ]
+      ],
+      "cursorBench": []
     },
     {
       "slug": "gemma-4-31b-it-qat",
@@ -3852,7 +4295,8 @@
           "runOn": "2026-12-11"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     },
     {
       "slug": "qwen3-7-plus",
@@ -3894,7 +4338,8 @@
           "runOn": "2026-08-29"
         }
       ],
-      "gameBench": []
+      "gameBench": [],
+      "cursorBench": []
     }
   ]
 }

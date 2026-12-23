@@ -13,7 +13,7 @@ export const RELEASES_HEADERS = {
 export type ApiField = Readonly<{ name: string; type: string; about: string }>;
 
 export type ApiObject = Readonly<{
-  id: "response" | "release" | "terminalBench" | "epoch" | "gameBench" | "pricing" | "source";
+  id: "response" | "release" | "terminalBench" | "epoch" | "gameBench" | "cursorBench" | "pricing" | "source";
   caption: string;
   fields: readonly ApiField[];
 }>;
@@ -59,6 +59,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("terminalBench", "object or null", "Its selected Terminal-Bench 4.1 run; null when it has none on the current grade."),
       field("epoch", "array", "Its Epoch AI scores; empty when Epoch has none."),
       field("gameBench", "array", "Its DuelLab GameBench 2 results in effort order; empty when no setting has complete results."),
+      field("cursorBench", "array", "Its CursorBench results in effort order (via Epoch AI); empty when untested."),
     ],
   },
   {
@@ -113,6 +114,17 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("score", "number", "DuelLab's 0–100 score for programs competing against a shared reference field."),
       field("costPerProgramUsd", "number", "Mean cost in US dollars to generate a player program for one game, including retries."),
       field("costBasis", "string", "How DuelLab measured the cost, such as Standard list-price estimate."),
+    ],
+  },
+  {
+    id: "cursorBench",
+    caption: "Each item in cursorBench: one CursorBench setting",
+    fields: [
+      field("effort", "string", "The reasoning setting, such as low, medium, high, xhigh or max."),
+      field("score", "number", "Pass rate on real multi-file IDE coding sessions, 0 to 100."),
+      field("costPerTaskUsd", "number", "Mean API cost per task in US dollars."),
+      field("tokensPerTask", "number", "Mean output tokens per task."),
+      field("stepsPerTask", "number or null", "Mean agent steps per task."),
     ],
   },
   {

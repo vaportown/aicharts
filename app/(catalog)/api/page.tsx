@@ -13,7 +13,7 @@ const { dataset } = catalog;
 
 export const metadata: Metadata = pageMetadata(
   "Free AI model release API with benchmark scores and costs",
-  "Free JSON for Anthropic, OpenAI and Google model releases, including GameBench 2 settings, Terminal-Bench runs, Epoch AI scores and API prices. No key needed.",
+  "Free JSON for Anthropic, OpenAI, Google, DeepSeek, Kimi, GLM and Qwen model releases, including CursorBench, GameBench 2, Terminal-Bench, Epoch AI scores and API prices. No key needed.",
   "/api",
 );
 
@@ -37,9 +37,19 @@ for (const r of ranked) {
 }`;
 
 // A current model with every kind of data, so the example shows each object.
-const sample = dataset.releases.find(
-  (r) => !r.deprecated && r.terminalBench?.costPerTaskUsd != null && r.pricing && r.epoch.length > 0 && r.gameBench?.length,
-);
+const sample =
+  dataset.releases.find(
+    (r) =>
+      !r.deprecated &&
+      r.terminalBench?.costPerTaskUsd != null &&
+      r.pricing &&
+      r.epoch.length > 0 &&
+      r.gameBench?.length &&
+      r.cursorBench?.length,
+  ) ??
+  dataset.releases.find(
+    (r) => !r.deprecated && r.terminalBench?.costPerTaskUsd != null && r.pricing && r.epoch.length > 0 && r.gameBench?.length,
+  );
 
 function FieldTable({ object }: Readonly<{ object: ApiObject }>) {
   const captionId = `fields-${object.id}`;
@@ -90,10 +100,10 @@ export default function ApiPage() {
         </p>
       </header>
       <p className="lead">
-        The release API returns the schema v2 catalog of Anthropic, OpenAI and Google models,
-        including GameBench 2 settings, official Terminal-Bench runs, Epoch AI scores and list API
-        prices. Every response includes source licenses. The endpoint needs no key or sign-up and
-        answers requests from any website.
+        The release API returns the schema v2 catalog of Anthropic, OpenAI, Google, DeepSeek,
+        Moonshot (Kimi), Z.ai (GLM) and Qwen models, including CursorBench and GameBench 2 settings,
+        official Terminal-Bench runs, Epoch AI scores and list API prices. Every response includes
+        source licenses. The endpoint needs no key or sign-up and answers requests from any website.
       </p>
       <p>
         Argo-Bench, Roboflow Visual Reasoning and IronBee Code Review are available as benchmark

@@ -5,7 +5,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const inputs = [
   "data/releases.json", "data/argo-bench.json",
-  "app/globals.css", "components/pareto-chart.tsx", "components/release-explorer.tsx",
+  "app/globals.css", "components/brand-icon.tsx", "components/pareto-chart.tsx", "components/release-explorer.tsx",
   "lib/pareto.ts", "showcase/preview.mjs",
 ];
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
@@ -25,7 +25,7 @@ export async function renderPreview(browser, url) {
     const chart = page.locator(".pareto-card");
     await chart.locator(".pareto-svg").waitFor();
     await page.waitForFunction(() => document.querySelector(".pareto-svg").width.baseVal.value < 480);
-    assert.match(await chart.innerText(), /Argo-Bench/i);
+    assert.match(await chart.innerText(), /CursorBench/i);
     await page.evaluate(() => document.fonts.ready);
     const top = await chart.evaluate(el => Math.floor(el.getBoundingClientRect().top + scrollY));
     const png = await page.screenshot({ clip: { x: 0, y: top, width: 480, height: 480 }, animations: "disabled" });
@@ -46,7 +46,7 @@ export async function renderPreview(browser, url) {
       sourceSha: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
       pixelWidth: 480, pixelHeight: 480, bytes: bytes.length, sha256: sha256(bytes),
       inputs: await previewInputs(), browser: browser.version(), encoder: "Chromium canvas WebP, quality 0.92",
-      alt: "aicharts plotting Argo-Bench scores against cost per task across reasoning settings.",
+      alt: "aicharts plotting CursorBench scores against cost per task across reasoning settings.",
     };
     await writeFile("showcase/media/preview.webp", bytes);
     await writeFile("showcase/media/preview.json", JSON.stringify(record, null, 2) + "\n");

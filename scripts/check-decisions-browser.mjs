@@ -53,14 +53,17 @@ export async function checkDecisions(browser, url, pick) {
         await go("/?release=unpublished&lab=openai");
         assert.match(await page.locator(".selection-notice").innerText(), /release unavailable/);
         await go("/effort");
-        assert.match(await page.locator(".step-result").innerText(), /\+3\.62 points.*\+\$3\.65/);
+        const initialEffortTitle = await page.locator(".step-result h2").innerText();
+        assert.match(await page.locator(".step-result").innerText(), /On CursorBench, the score changed by/);
         if (javaScriptEnabled) {
-          await pick(page, "Model", "GPT-6.2 Astra", "gpt-6-2-astra");
+          await pick(page, "Model", "GPT-6.3 Astra", "gpt-6-3-astra");
           await page.reload();
-          assert.match(await page.locator(".step-result h2").innerText(), /GPT-6\.2 Astra/);
+          assert.match(await page.locator(".step-result h2").innerText(), /GPT-6\.3 Astra/);
           await page.goBack();
-          await page.locator(".step-result h2").filter({ hasText:"Gemini 4 Neon" }).waitFor();
+          await page.locator(".step-result h2").filter({ hasText: initialEffortTitle }).waitFor();
         }
+        await go("/effort?bench=argo-bench");
+        assert.match(await page.locator(".step-result").innerText(), /\+3\.62 points.*\+\$3\.65/);
         await go("/effort?bench=ironbee&step=missing");
         assert.match(await page.locator("[role=status]").first().innerText(), /unavailable/);
         await go("/local");

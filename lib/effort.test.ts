@@ -3,7 +3,13 @@ import { effortSets } from "./effort-data";
 import { effortUrl, requestedStep, steps, stepPrice } from "./effort";
 
 test("each comparison stays within one benchmark, one model, and two tested settings", () => {
-  expect(effortSets.map((s) => s.benchmark)).toEqual(["argo-bench", "game-bench", "roboflow", "ironbee"]);
+  expect(effortSets.map((s) => s.benchmark)).toEqual([
+    "cursor-bench",
+    "argo-bench",
+    "game-bench",
+    "roboflow",
+    "ironbee",
+  ]);
   for (const set of effortSets) {
     expect(set.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     for (const model of set.models) {
@@ -13,7 +19,10 @@ test("each comparison stays within one benchmark, one model, and two tested sett
       }
     }
   }
-  const { step, set } = requestedStep(effortSets, new URLSearchParams());
+  const defaultChoice = requestedStep(effortSets, new URLSearchParams());
+  expect(defaultChoice.set.benchmark).toBe("cursor-bench");
+  expect(defaultChoice.set.models.length).toBeGreaterThanOrEqual(12);
+  const { step, set } = requestedStep(effortSets, new URLSearchParams("bench=argo-bench"));
   expect(step.points.toFixed(2)).toBe("3.62");
   expect(stepPrice(step.dollars)).toBe("$3.65");
   const argo = set.models.flatMap(steps);

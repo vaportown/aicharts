@@ -5,7 +5,7 @@ import { PROVIDER_IDS, type BudgetAxis, type ContextMode, type CurveEffort, type
 
 export type FeedView = "lineup" | "releases";
 export const VIEW_CONTEXT: Readonly<Record<FeedView, ContextMode>> = { lineup: "live", releases: "release" };
-export const DEFAULT_BENCHMARK = "argo-bench";
+export const DEFAULT_BENCHMARK = "cursor-bench";
 export const isChartBenchmark = (id: BenchmarkId): id is ChartBenchmark => Object.hasOwn(CHART_BENCHMARKS, id);
 
 export function benchmarkScore(release: ModelRelease, benchmark: BenchmarkId): number | null {
@@ -66,8 +66,9 @@ export function readExplorer(params: URLSearchParams, dataset: ReleaseDataset) {
   const axisParam = read("axis");
   const bench = read("bench");
   const legacy = read("metric") === "terminalBench4" || axisParam === "tokens";
-  const known = BENCHMARK_CHOICES.find((o) => o.id === bench && (o.id !== "game-bench" ||
-    dataset.sources.some((s) => s.id === "gamebench-2")))?.id;
+  const known = BENCHMARK_CHOICES.find((o) => o.id === bench &&
+    (o.id !== "game-bench" || dataset.sources.some((s) => s.id === "gamebench-2")) &&
+    (o.id !== "cursor-bench" || dataset.releases.some((r) => r.cursorBench?.length)))?.id;
   const benchmark = known ?? (legacy ? "terminal-bench" : DEFAULT_BENCHMARK);
   if (bench && !known) warnings.push("Benchmark unavailable. Showing the selected chart instead.");
   const release = explicit ?? openingRelease(possible.length ? possible : releases, benchmark);

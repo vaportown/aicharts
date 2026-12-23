@@ -23,14 +23,17 @@ const publisherMarks: Record<string, string> = {
   microsoft: "microsoft-color",
   minimaxai: "minimax-color",
   mistralai: "mistral-color",
+  moonshotai: "kimi-color",
   nousresearch: "nousresearch",
   nvidia: "nvidia-color",
   openchat: "openchat-color",
   qwen: "qwen-color",
   stabilityai: "stability-color",
   tencent: "tencent-color",
+  thudm: "zhipu-color",
   tiiuae: "tii-color",
   upstage: "upstage-color",
+  "zai-org": "zai",
 };
 
 // Keep version numbers and names such as Llama-3.2 with their family.

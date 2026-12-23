@@ -33,6 +33,19 @@ export type BenchmarkSnapshot = Readonly<{
   runs: Readonly<Partial<Record<string, readonly BenchmarkEffortRun[]>>>;
 }>;
 
+/** One costed reasoning setting on CursorBench (via Epoch AI's CC-BY-4.0 benchmark archive). */
+export type CursorBenchRun = Readonly<{
+  effort: EffortSlug;
+  /** Pass rate, 0–100. */
+  score: number;
+  /** Mean API cost per task in US dollars. */
+  costPerTaskUsd: number;
+  /** Mean output tokens per task. */
+  tokensPerTask: number;
+  /** Mean agent steps per task. */
+  stepsPerTask: number | null;
+}>;
+
 /** One costed reasoning setting on DuelLab's GameBench 2 leaderboard. */
 export type GameBenchRun = Readonly<{
   effort: EffortSlug;
@@ -121,6 +134,8 @@ export type ModelRelease = Readonly<{
   epoch: readonly EpochScore[];
   /** Published reasoning settings with scores and costs for all eight games. */
   gameBench?: readonly GameBenchRun[];
+  /** Published CursorBench coding sessions with scores, costs, and output tokens (via Epoch AI). */
+  cursorBench?: readonly CursorBenchRun[];
   /** Additional snapshots used by the home explorer. */
   benchmarkRuns?: Readonly<Partial<Record<SnapshotBenchmarkId, readonly BenchmarkEffortRun[]>>>;
 }>;
@@ -151,6 +166,14 @@ export type ReleaseDataset = Readonly<{
   sources: readonly DataSource[];
   releases: readonly ModelRelease[];
 }>;
+
+export const CURSOR_BENCH = {
+  label: "CursorBench",
+  url: "https://cursor.com/cursorbench",
+  epochUrl: "https://epoch.ai/benchmarks",
+  description:
+    "Cursor tests coding agents on real multi-file IDE sessions across reasoning settings, reporting pass rate, API cost, and output tokens per task.",
+} as const;
 
 export const GAME_BENCH = {
   label: "GameBench 2",
