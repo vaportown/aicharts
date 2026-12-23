@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
-import { DeviceIcon } from "./device-icon";
 import { searchBenchmarks, type BenchmarkChoice } from "@/lib/benchmark-search";
 import type { BenchmarkId } from "@/lib/benchmarks";
 
@@ -65,7 +64,7 @@ export function SearchPicker({ choices, value, onSelect, compactLabel, disabled 
     ...choices.filter(c => !c.group),
     ...groups.map(g => {
       const members=choices.filter(choice=>choice.group===g);
-      return {id:groupPrefix+g,label:g,summary:members.length+(members.length===1?" choice":" choices"),icon:members[0]?.icon};
+      return {id:groupPrefix+g,label:g,summary:members.length+(members.length===1?" choice":" choices")};
     }),
   ] : searchBenchmarks(group && !query.trim() ? choices.filter(c => c.group === group) : choices, query);
   const active = results.find((choice) => choice.id === highlighted) ?? results[0];
@@ -190,7 +189,7 @@ export function SearchPicker({ choices, value, onSelect, compactLabel, disabled 
         <span className="benchmark-picker__symbol"><PickerIcon name="chart" /></span>
         <span className="benchmark-picker__selection">
           <span className="benchmark-picker__label">{label}</span>
-          <strong id={`${id}-value`}>{selected?.icon && <DeviceIcon kind={selected.icon}/>} {selected?.label ?? "Choose a benchmark"}</strong>
+          <strong id={`${id}-value`}>{selected?.label ?? "Choose a benchmark"}</strong>
           <span id={`${id}-selection-summary`} className="benchmark-picker__summary">{selected?.summary}</span>
         </span>
         <span className="benchmark-picker__chevron"><PickerIcon name="chevron" /></span>
@@ -250,7 +249,7 @@ export function SearchPicker({ choices, value, onSelect, compactLabel, disabled 
                   onClick={() => choose(choice.id)}
                 >
                   <span className="benchmark-picker__option-copy">
-                    <strong id={`${row}-name`}>{choice.icon && <DeviceIcon kind={choice.icon}/>} {choice.label}</strong>
+                    <strong id={`${row}-name`}>{choice.label}</strong>
                     <span id={`${row}-summary`} className="benchmark-picker__summary">{choice.summary}</span>
                   </span>
                   {choice.id === value && <span className="benchmark-picker__check"><PickerIcon name="check" /></span>}

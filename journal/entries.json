@@ -1,5 +1,17 @@
 [
   {
+    "slug": "remove-local-ai-benchmarks",
+    "date": "2026-12-23",
+    "title": "Removed Local AI benchmarks to keep aicharts focused",
+    "summary": "Retired the /local device and workload section and /api/local endpoint so navigation stays streamlined and benchmark coverage stays fresh. Previous /local URLs redirect to the main explorer.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "Open the explorer",
+      "href": "/"
+    }
+  },
+  {
     "slug": "cursorbench-default-and-provider-logos",
     "date": "2026-12-23",
     "title": "CursorBench opens the explorer, with official provider logos",

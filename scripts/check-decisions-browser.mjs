@@ -66,13 +66,6 @@ export async function checkDecisions(browser, url, pick) {
         assert.match(await page.locator(".step-result").innerText(), /\+3\.62 points.*\+\$3\.65/);
         await go("/effort?bench=ironbee&step=missing");
         assert.match(await page.locator("[role=status]").first().innerText(), /unavailable/);
-        await go("/local");
-        assert.equal(await page.locator(".local-index a").count(), 36);
-        await go("/local/devices/android/samsung-galaxy-s26-ultra");
-        const device = await page.locator("main").innerText();
-        assert.match(device,/633 ms per utterance/);
-        assert.match(device,/13.85 tok\/s/);
-        assert.doesNotMatch(device,/0\.04 GiB · Reported RAM/);
         await go(scope);
         assert.ok(await page.locator(".board-table tbody tr").count() > 20);
         await page.locator(".board-table summary").first().click();

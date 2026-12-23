@@ -3,7 +3,7 @@
   "product": "aicharts",
   "file": "preview.webp",
   "command": "bun run showcase",
-  "sourceSha": "12dc8b01fc710c22422fde798ec46ce8b6061007",
+  "sourceSha": "b3b50158ad75c04d3ee46303f7227d8d1cac6967",
   "pixelWidth": 480,
   "pixelHeight": 480,
   "bytes": 24050,
@@ -14,7 +14,7 @@
     "app/globals.css": "cef740946cfa73f0b08af81364fe5e8389dd20f594a55a8fd343f9164024e6cf",
     "components/brand-icon.tsx": "915e371c2914e3f4550db92afc460b440337bb64561e1e5ca173141f72368900",
     "components/pareto-chart.tsx": "e054d79160fae9a74df6d8f491edc25c2c9c8b59fbb9022107830207a89c68a2",
-    "components/release-explorer.tsx": "2251d9d1e371a6395b257dfb2a10fe9b59b021c481fab938ee9c55161d05e717",
+    "components/release-explorer.tsx": "f5f485f991beb87e635bf64c71574bb6bf661ee60bd9d6d7960651b01e143aaa",
     "lib/pareto.ts": "74ad93b8472fe12ba51b673f2c9ba7fd15029a554ff382e55955608c8b0bad05",
     "showcase/preview.mjs": "8a292f5fee0f5df75de3dee83154dc246fb5e96762dc054ad9c525b3d15c9a9c"
   },
