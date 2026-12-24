@@ -1038,6 +1038,194 @@ a.model-link {
   font-weight: 400;
 }
 
+.sub-cell-meta {
+  display: block;
+  margin-top: 1px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--fg-muted);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+
+.sub-row-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.sub-plan-link {
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.sub-plan-link:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+
+.sub-sub-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 2px;
+}
+
+.sub-sub-link:hover {
+  color: var(--fg);
+}
+
+/* KPI summary strip */
+.sub-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+
+.sub-kpi {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 4px;
+}
+
+.sub-kpi__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.sub-kpi__value {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--fg);
+}
+
+.sub-kpi__sub {
+  font-size: 12px;
+  color: var(--fg-muted);
+}
+
+/* Comparison range-plot table */
+.sub-comp {
+  display: grid;
+  gap: 8px;
+}
+
+.sub-plot-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+  font-size: 12.5px;
+  color: var(--fg-muted);
+}
+
+.sub-plot-legend__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.sub-plot-col {
+  width: 212px;
+  padding-inline: 10px;
+}
+
+.sub-table--comp :is(th, td) {
+  padding: 11px 12px;
+}
+
+.sub-plot-axis {
+  position: relative;
+  height: 16px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--fg-muted);
+}
+
+.sub-plot-axis__tick {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.sub-plot-axis__tick:first-child {
+  transform: translateX(0);
+}
+
+.sub-plot-axis__tick:last-child {
+  transform: translateX(-100%);
+}
+
+.sub-plot-svg {
+  display: block;
+  overflow: visible;
+}
+
+/* Key takeaway callout cards */
+.sub-insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+
+.sub-insight {
+  padding: 14px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+
+.sub-insight h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.sub-insight p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--fg-muted);
+}
+
+.sub-pill--warn {
+  color: var(--warn, #d97706);
+  border-color: color-mix(in srgb, var(--warn, #d97706) 40%, var(--border-strong));
+  background: color-mix(in srgb, var(--warn, #d97706) 10%, transparent);
+}
+
+.sub-details {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 12px 16px;
+}
+
+.sub-details summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.sub-details[open] summary {
+  margin-bottom: 12px;
+}
+
 .sub-pill {
   display: inline-flex;
   align-items: center;

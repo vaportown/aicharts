@@ -9,6 +9,7 @@ import {
   parseTrailQuotaWindows,
   publicModelName,
 } from "./harness-windows";
+import { computeSubscriptionAggregates, formatCompactUsd } from "./aggregate";
 import { dominantModelParts, harnessWindowsDataset, latestMeasuredWeekly, latestWeekly, providerSummaryCards } from "./report";
 import { meterFields, readMeter, thirtyDays, usd, weeklyProjection } from "./weekly-meter";
 
@@ -91,5 +92,36 @@ describe("harness windows anonymization and dataset invariants", () => {
       "codex",
       "antigravity",
     ]);
+  });
+
+  test("aggregates produce clean monthly averages and honest error bars vs SemiAnalysis", () => {
+    const aggs = computeSubscriptionAggregates(harnessWindowsDataset);
+    expect(aggs.length).toBeGreaterThanOrEqual(6);
+    for (const a of aggs) {
+      expect(a.monthlyUsd).toBeGreaterThan(0);
+      expect(a.lowMonthlyUsd).toBeGreaterThan(0);
+      expect(a.lowMonthlyUsd).toBeLessThanOrEqual(a.monthlyUsd);
+      expect(a.monthlyUsd).toBeLessThanOrEqual(a.highMonthlyUsd);
+      expect(a.multiple).toBeCloseTo(a.monthlyUsd / a.feeUsd, 4);
+      if (a.semiAnalysisMonthlyUsd != null) {
+        expect(a.ratioToSemiAnalysis).toBeCloseTo(a.monthlyUsd / a.semiAnalysisMonthlyUsd, 4);
+      }
+    }
+
+    const fable = aggs.find((a) => a.id === "claude-ultra-fable-5-2")!;
+    expect(fable.ratioToSemiAnalysis!).toBeGreaterThan(0.8);
+    expect(fable.ratioToSemiAnalysis!).toBeLessThan(1.0);
+
+    const opus55 = aggs.find((a) => a.id === "claude-ultra-opus-5-5")!;
+    const opus56 = aggs.find((a) => a.id === "claude-ultra-opus-5-6")!;
+    // Early small-span Opus 5.6 sample must carry a wider relative error bar than multi-cycle Opus 5.5
+    const rel55 = (opus55.highMonthlyUsd - opus55.lowMonthlyUsd) / opus55.monthlyUsd;
+    const rel56 = (opus56.highMonthlyUsd - opus56.lowMonthlyUsd) / opus56.monthlyUsd;
+    expect(rel56).toBeGreaterThan(rel55);
+    expect(opus56.confidence).toBe("early");
+
+    const codex62 = aggs.find((a) => a.id === "chatgpt-pro-200-gpt-6-2-astra")!;
+    expect(codex62.ratioToSemiAnalysis!).toBeGreaterThan(2.0);
+    expect(formatCompactUsd(23270)).toBe("$23.3k");
   });
 });
