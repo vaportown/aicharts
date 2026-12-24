@@ -1,54 +1,42 @@
 import { ProviderLogo } from "@/components/brand-icon";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { Freshness } from "@/components/catalog/freshness";
+import { SubscriptionComparisonTable } from "@/components/catalog/subscription-comparison-table";
 import { SubscriptionMeter } from "@/components/catalog/subscription-meter";
 import { pageMetadata } from "@/journal/content";
 import { catalog } from "@/lib/catalog";
+import { computeSubscriptionAggregates, formatCompactUsd } from "@/lib/subscriptions/aggregate";
 import {
-  benchmarkForWindow,
-  cappedWindows,
-  dominantModelParts,
-  formatCalls,
   formatMultiple,
-  formatPct,
-  formatPlanMeta,
-  formatShare,
-  fullMeters,
   harnessWindowsDataset,
-  latestMeasuredWeekly,
   longDate,
-  meterLabel,
-  providerBrand,
   providerSummaryCards,
-  qualifyingWindows,
-  shortDay,
   subscriptionCheckedAt,
-  windowMonthlyProjection,
-  windowSpan,
 } from "@/lib/subscriptions/report";
-import { SEMIANALYSIS_BENCHMARKS, subscriptionModelLabel, subscriptionStudy } from "@/lib/subscriptions/study";
-import { thirtyDays, usd, weeklyProjection } from "@/lib/subscriptions/weekly-meter";
+import { SEMIANALYSIS_BENCHMARKS, subscriptionStudy } from "@/lib/subscriptions/study";
+import { usd } from "@/lib/subscriptions/weekly-meter";
 
 const path = "/subscriptions";
 const checkedAt = subscriptionCheckedAt(harnessWindowsDataset);
 
 export const metadata = pageMetadata(
-  "AI coding subscription benchmarks | Measured weekly allowances vs API cost",
-  "Compare real measured API-equivalent value for Claude Max & Ultra, ChatGPT Pro (Codex), and Google AI Ultra (Antigravity) against SemiAnalysis estimates.",
+  "AI coding subscription benchmarks | Measured monthly API value vs SemiAnalysis",
+  "Aggregated monthly API-equivalent value with uncertainty bars for Claude Ultra, ChatGPT Pro (Codex), and Google AI Ultra (Antigravity) compared directly against SemiAnalysis estimates.",
   path,
 );
 
 export default function SubscriptionsPage() {
   const dataset = harnessWindowsDataset;
+  const aggregates = computeSubscriptionAggregates(dataset);
   const cards = providerSummaryCards(dataset);
-  const { rows: measuredRows, fellBackCount } = latestMeasuredWeekly(dataset);
-  const full = fullMeters(dataset);
-  const qualifying = qualifyingWindows(dataset);
-  const capped = cappedWindows(dataset);
-  const claudeMixed = weeklyProjection(subscriptionStudy.claude.mixed);
-  const claudeFable = weeklyProjection(subscriptionStudy.claude.fable);
-  const topFull = [...full].sort((a, b) => (b.floorUsd ?? 0) - (a.floorUsd ?? 0))[0] ?? null;
   const maxSemiApi = Math.max(...SEMIANALYSIS_BENCHMARKS.map((r) => r.api));
+
+  const topYield = [...aggregates].sort((a, b) => b.monthlyUsd - a.monthlyUsd)[0]!;
+  const exactMatches = aggregates.filter((a) => a.semiAnalysisExact && a.ratioToSemiAnalysis != null);
+  const closestToSemi = [...exactMatches].sort(
+    (a, b) => Math.abs((a.ratioToSemiAnalysis ?? 1) - 1) - Math.abs((b.ratioToSemiAnalysis ?? 1) - 1),
+  )[0];
+  const totalLiveCalls = dataset.windows.reduce((s, w) => s + w.calls, 0);
 
   return (
     <article className="catalog-page sub-page">
@@ -63,64 +51,132 @@ export default function SubscriptionsPage() {
       </header>
 
       <p className="lead">
-        How much API-priced coding work fits inside a flat-rate monthly subscription before the weekly usage meter resets?
-        We pair real local usage meter readings from{" "}
-        <a href="https://github.com/vaportown/vapor-trail">Vapor Trail</a> with API list rates and compare them against{" "}
-        <a href={subscriptionStudy.benchmark.source}>SemiAnalysis monthly value estimates</a>.
-        {topFull?.floorUsd != null && (
-          <>
-            {" "}Across {full.length} completed weekly meters (0% to 100%), the highest single-week API value directly tied to one
-            account was <strong className="mono">{usd(topFull.floorUsd)}</strong> ({topFull.harness} on {topFull.plan},{" "}
-            {windowSpan(topFull)}).
-          </>
-        )}
+        How much monthly API value do flat-rate coding subscriptions actually deliver under real agentic traffic? We pool every
+        verified weekly cycle from{" "}
+        <a href="https://github.com/vaportown/vapor-trail">Vapor Trail</a> into a single average monthly API estimate with
+        uncertainty bars and compare each plan directly against{" "}
+        <a href={subscriptionStudy.benchmark.source}>SemiAnalysis estimates</a>.
       </p>
 
-      {/* Provider deep-dive cards */}
-      <section aria-labelledby="providers-heading">
-        <h2 id="providers-heading">Compare by provider</h2>
-        <div className="sub-cards">
-          {cards.map(({ meta, harnessesTracked, fullCount, topFullText, maxBenchmark }) => (
-            <a key={meta.slug} href={`/subscriptions/${meta.slug}`} className="sub-card">
-              <div className="sub-card__head">
-                <ProviderLogo provider={meta.brandProvider} size={18} />
-                <strong>{meta.name}</strong>
-              </div>
-              <p className="sub-card__plan">{meta.planHeadline}</p>
-              <dl className="sub-card__stats">
-                <div>
-                  <dt>SemiAnalysis max</dt>
-                  <dd className="mono">
-                    {usd(maxBenchmark.api)}/mo ({formatMultiple(maxBenchmark.api, maxBenchmark.fee)})
-                  </dd>
-                </div>
-                <div>
-                  <dt>Live accounts</dt>
-                  <dd className="mono">
-                    {harnessesTracked > 0 ? `${harnessesTracked} tracked · ${fullCount} full` : "Partial readings"}
-                  </dd>
-                </div>
-                {topFullText && (
-                  <div>
-                    <dt>Peak 1-week min</dt>
-                    <dd className="mono">{topFullText}</dd>
-                  </div>
-                )}
-              </dl>
-              <span className="sub-card__cta">Inspect {meta.name} limits →</span>
-            </a>
-          ))}
+      {/* Top-line KPI strip */}
+      <div className="sub-kpis" role="region" aria-label="Headline figures">
+        <div className="sub-kpi">
+          <span className="sub-kpi__label">Highest measured yield</span>
+          <span className="sub-kpi__value mono">{formatCompactUsd(topYield.monthlyUsd)}/mo</span>
+          <span className="sub-kpi__sub">
+            {topYield.plan} · {topYield.modelLabel} ({topYield.multiple.toFixed(0)}× fee)
+          </span>
+        </div>
+        {closestToSemi && (
+          <div className="sub-kpi">
+            <span className="sub-kpi__label">Closest to SemiAnalysis</span>
+            <span className="sub-kpi__value mono">{closestToSemi.ratioToSemiAnalysis!.toFixed(2)}×</span>
+            <span className="sub-kpi__sub">
+              {closestToSemi.plan} · {closestToSemi.modelLabel} ({formatCompactUsd(closestToSemi.monthlyUsd)} vs{" "}
+              {formatCompactUsd(closestToSemi.semiAnalysisMonthlyUsd!)})
+            </span>
+          </div>
+        )}
+        <div className="sub-kpi">
+          <span className="sub-kpi__label">Measured traffic</span>
+          <span className="sub-kpi__value mono">&gt;2.2M calls</span>
+          <span className="sub-kpi__sub">
+            1.90M study + {Math.round(totalLiveCalls / 1000)}k live bound calls through {longDate(checkedAt)}
+          </span>
+        </div>
+      </div>
+
+      {/* Hero comparison table with inline error-bar range plot */}
+      <section aria-labelledby="comparison-heading">
+        <h2 id="comparison-heading">Measured monthly API value vs. SemiAnalysis</h2>
+        <p className="sub-note">
+          Each point is the ratio-pooled monthly API equivalent (<code>30/7 × weekly</code>) at standard API text rates across
+          non-overlapping completed weeks and cleanly attributed meter spans. Error bars combine integer meter rounding (
+          <code>±√k pp</code>) and cycle-to-cycle spread.
+        </p>
+        <SubscriptionComparisonTable rows={aggregates} />
+      </section>
+
+      {/* Why measured values differ from SemiAnalysis */}
+      <section aria-labelledby="insights-heading">
+        <h2 id="insights-heading">Why real-world values differ from SemiAnalysis</h2>
+        <div className="sub-insights">
+          <div className="sub-insight">
+            <h3>95%–99.4% prompt cache reads</h3>
+            <p>
+              Long coding-agent loops repeatedly re-read repository context from prompt cache. Pricing actual token mixes at API
+              list rates lifts Codex Pro 200 (GPT-6.2 Astra) to <strong>2.31×</strong> SemiAnalysis even without subagents.
+            </p>
+          </div>
+          <div className="sub-insight">
+            <h3>Subagents on live Codex runs</h3>
+            <p>
+              Live GPT-6.3 Astra measurements attribute parallel subagent transcripts to the parent account, pushing average value
+              to <strong>$23.3k/mo</strong> (independently backed by a $22.5k/mo single-week hard floor on Codex D).
+            </p>
+          </div>
+          <div className="sub-insight">
+            <h3>Model-group caps split Claude Ultra</h3>
+            <p>
+              Claude Fable 5.2 hits its separate weekly cap around <strong>$2.2k/mo</strong> (<strong>0.90×</strong> SemiAnalysis)
+              with only ~51% of the overall meter used, whereas Opus 5.5 and 5.6 draw from the full weekly pool.
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* SemiAnalysis reference benchmark table */}
+      {/* Provider deep-dive cards */}
+      <section aria-labelledby="providers-heading">
+        <h2 id="providers-heading">Inspect by provider</h2>
+        <div className="sub-cards">
+          {cards.map(({ meta, harnessesTracked, fullCount, maxBenchmark }) => {
+            const pAggs = aggregates.filter((a) => a.providerSlug === meta.slug);
+            const bestAgg = [...pAggs].sort((a, b) => b.monthlyUsd - a.monthlyUsd)[0];
+            return (
+              <a key={meta.slug} href={`/subscriptions/${meta.slug}`} className="sub-card">
+                <div className="sub-card__head">
+                  <ProviderLogo provider={meta.brandProvider} size={18} />
+                  <strong>{meta.name}</strong>
+                </div>
+                <p className="sub-card__plan">{meta.planHeadline}</p>
+                <dl className="sub-card__stats">
+                  {bestAgg && (
+                    <div>
+                      <dt>Top measured est.</dt>
+                      <dd className="mono">
+                        {formatCompactUsd(bestAgg.monthlyUsd)}/mo ({bestAgg.multiple.toFixed(0)}×)
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>SemiAnalysis max</dt>
+                    <dd className="mono">
+                      {formatCompactUsd(maxBenchmark.api)}/mo ({formatMultiple(maxBenchmark.api, maxBenchmark.fee)})
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Raw audit log</dt>
+                    <dd className="mono">
+                      {harnessesTracked > 0 ? `${harnessesTracked} accounts · ${fullCount} full wks` : "2 partial spans"}
+                    </dd>
+                  </div>
+                </dl>
+                <span className="sub-card__cta">View {meta.name} breakdown →</span>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Full SemiAnalysis reference baseline */}
       <section aria-labelledby="semianalysis-heading">
-        <h2 id="semianalysis-heading">SemiAnalysis monthly value estimates</h2>
+        <h2 id="semianalysis-heading">SemiAnalysis reference baseline</h2>
         <p className="sub-note">
-          Published <time dateTime={subscriptionStudy.benchmark.asOf}>{longDate(subscriptionStudy.benchmark.asOf)}</time> assuming
-          full utilization of each plan’s limits at standard API text rates.{" "}
-          <a href={subscriptionStudy.benchmark.source}>Source post</a> ·{" "}
-          <a href={subscriptionStudy.benchmark.snapshot}>Rate snapshot</a>.
+          All six published{" "}
+          <a href={subscriptionStudy.benchmark.source}>SemiAnalysis estimates</a> (
+          <time dateTime={subscriptionStudy.benchmark.asOf}>{longDate(subscriptionStudy.benchmark.asOf)}</time>,{" "}
+          <a href={subscriptionStudy.benchmark.snapshot}>rate snapshot</a>) assuming full monthly utilization at standard API
+          text rates.
         </p>
         <div className="table-scroll">
           <table className="sub-table">
@@ -171,327 +227,22 @@ export default function SubscriptionsPage() {
         </div>
       </section>
 
-      {/* Live measured weekly window per account */}
-      <section aria-labelledby="live-windows-heading">
-        <h2 id="live-windows-heading">Measured weekly windows (live)</h2>
-        <p className="sub-note">
-          Most recent measured weekly cycle per anonymous account as of{" "}
-          <time dateTime={checkedAt}>{longDate(checkedAt)}</time> (UTC). <strong>API value (min)</strong> counts only API-priced
-          calls directly tied to that account; unassigned calls are excluded, so actual subscription yield is at least this high.
-        </p>
-        {measuredRows.length > 0 ? (
-          <>
-            <div className="table-scroll">
-              <table className="sub-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Account &amp; plan</th>
-                    <th scope="col" className="num">API value (min)</th>
-                    <th scope="col" className="num">Weekly meter</th>
-                    <th scope="col">Cycle</th>
-                    <th scope="col">Primary model</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {measuredRows.map((w) => {
-                    const brand = providerBrand(w.provider);
-                    const model = dominantModelParts(w);
-                    const meterPct = Math.max(0, Math.min(100, Math.round(w.usedEnd)));
-                    return (
-                      <tr key={`${w.harness}-${w.resetsAt}`}>
-                        <th scope="row">
-                          <span className="sub-inline-lab">
-                            <ProviderLogo provider={brand} size={15} />
-                            <span>{w.harness}</span>
-                          </span>
-                          <span className="sub-cell-sub">{formatPlanMeta(w.plan, w.feeUsd)}</span>
-                        </th>
-                        <td className="mono num">
-                          <span className="sub-cell-main">{usd(w.floorUsd ?? 0)}</span>
-                          <span className="sub-cell-sub">{formatCalls(w.calls)}</span>
-                        </td>
-                        <td className="num">
-                          <span className="sub-gauge">
-                            <span className="sub-gauge__track" aria-hidden="true">
-                              <span
-                                className={`sub-gauge__fill sub-gauge__fill--${brand}`}
-                                style={{ display: "block", width: `${meterPct}%` }}
-                              />
-                            </span>
-                            <span className="sub-gauge__pct">{formatPct(w.usedEnd)}</span>
-                          </span>
-                          {w.usedStart > 0 && (
-                            <span className="sub-cell-sub">from {formatPct(w.usedStart)}</span>
-                          )}
-                        </td>
-                        <td className="nowrap">
-                          <span className="sub-date-cell">
-                            <span>{windowSpan(w)}</span>
-                            {w.open && <span className="sub-pill sub-pill--open">Open</span>}
-                          </span>
-                        </td>
-                        <td className="nowrap">
-                          <span className="sub-cell-main">{model.label}</span>
-                          {model.sharePct != null && (
-                            <span className="sub-cell-sub">{model.sharePct}% of calls</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {fellBackCount > 0 && (
-              <p className="sub-note">
-                {fellBackCount} {fellBackCount === 1 ? "account has" : "accounts have"} a freshly opened cycle with no captured
-                calls or meter movement yet, so their previous completed cycle is shown above. All {dataset.windows.length} raw
-                windows are available in the provider pages and <a href="/api/subscriptions">JSON API</a>.
-              </p>
-            )}
-          </>
-        ) : (
-          <p className="sub-note">No live weekly windows published yet.</p>
-        )}
-      </section>
-
-      {/* Full-window estimates */}
-      <section aria-labelledby="estimates-heading">
-        <h2 id="estimates-heading">Qualifying full-window projections</h2>
-        <p className="sub-note">
-          We only project a partial meter to 100% when cleanly attributed spans cover at least{" "}
-          <strong>{dataset.qualifyingMovementPp} percentage points</strong> of meter movement (bounding rounding error) and a
-          model-group cap saw calls from that group alone.
-        </p>
-        {qualifying.length > 0 ? (
-          <div className="table-scroll">
-            <table className="sub-table">
-              <thead>
-                <tr>
-                  <th scope="col">Account &amp; meter</th>
-                  <th scope="col">Cycle</th>
-                  <th scope="col" className="num">Full week est.</th>
-                  <th scope="col" className="num">30-day est.</th>
-                  <th scope="col">vs. SemiAnalysis</th>
-                </tr>
-              </thead>
-              <tbody>
-                {qualifying.map((w) => {
-                  const brand = providerBrand(w.provider);
-                  const proj = windowMonthlyProjection(w);
-                  const bench = benchmarkForWindow(w);
-                  const model = dominantModelParts(w);
-                  return (
-                    <tr key={`${w.harness}-${w.meter}-${w.resetsAt}`}>
-                      <th scope="row">
-                        <span className="sub-inline-lab">
-                          <ProviderLogo provider={brand} size={15} />
-                          <span>{w.harness}</span>
-                        </span>
-                        <span className="sub-cell-sub">
-                          {w.plan} · {meterLabel(w.meter)}
-                        </span>
-                      </th>
-                      <td className="nowrap">{windowSpan(w)}</td>
-                      <td className="mono num">
-                        <span className="sub-cell-main">{usd(w.estimateUsd!)}</span>
-                        <span className="sub-cell-sub">{w.cleanMovementPp} pp clean span</span>
-                      </td>
-                      <td className="mono num">
-                        {proj ? (
-                          <>
-                            <span className="sub-cell-main">{usd(proj.monthUsd)}</span>
-                            {proj.multiple && <span className="sub-cell-sub">{proj.multiple} plan fee</span>}
-                          </>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="nowrap">
-                        {bench && proj ? (
-                          <>
-                            <span className="sub-cell-main">{(proj.monthUsd / bench.api).toFixed(2)}× of SemiAnalysis</span>
-                            <span className="sub-cell-sub">
-                              vs {usd(bench.api)} ({subscriptionModelLabel(bench.model)})
-                            </span>
-                          </>
-                        ) : (
-                          <>
-                            <span className="sub-cell-main">{model.label}</span>
-                            {model.sharePct != null && <span className="sub-cell-sub">{model.sharePct}% of calls</span>}
-                          </>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="sub-note">No live window has met the {dataset.qualifyingMovementPp} percentage-point attribution threshold yet.</p>
-        )}
-        {capped.length > 0 && (
-          <p className="sub-note">
-            Note: {capped.map((w) => `${w.harness} (${windowSpan(w)})`).join(", ")} spent almost the entire week on a model with its
-            own separate group cap, so the overall weekly meter could not fill on that model alone; see its model-group meter instead.
-          </p>
-        )}
-      </section>
-
-      {/* Weekly totals by provider */}
-      <section aria-labelledby="weekly-totals-heading">
-        <h2 id="weekly-totals-heading">Weekly totals by provider</h2>
-        <p className="sub-note">
-          Combined API value across all tracked accounts per UTC week (overall weekly meters only, so calls are never double-counted).
-        </p>
-        <div className="table-scroll">
-          <table className="sub-table">
-            <thead>
-              <tr>
-                <th scope="col">Week of</th>
-                <th scope="col">Provider</th>
-                <th scope="col" className="num">Accounts</th>
-                <th scope="col" className="num">API value (min)</th>
-                <th scope="col" className="num">Clean-span share</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...dataset.weeks].reverse().map((w) => (
-                <tr key={`${w.week}-${w.provider}`}>
-                  <th scope="row" className="mono nowrap">{shortDay(w.week)}</th>
-                  <td className="nowrap">
-                    <span className="sub-inline-lab">
-                      <ProviderLogo provider={providerBrand(w.provider)} size={15} />
-                      <span>{w.provider}</span>
-                    </span>
-                  </td>
-                  <td className="mono num">{w.harnesses}</td>
-                  <td className="mono num"><strong>{usd(w.floorUsd)}</strong></td>
-                  <td className="mono num">
-                    <span className="sub-cell-main">{formatShare(w.cleanShare)}</span>
-                    <span className="sub-cell-sub">
-                      {w.cleanMovementPp} / {w.movementPp} pp
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      {/* Interactive calculator */}
+      {/* Interactive self-service calculator */}
       <SubscriptionMeter />
 
-      {/* December 2026 baseline study */}
-      <section aria-labelledby="december-study-heading">
-        <h2 id="december-study-heading">December 2026 field study baseline</h2>
-        <p className="sub-note">
-          Measured across 1.90 million model calls indexed between November 5 and December 13, 2026:
-        </p>
-        <div className="table-scroll">
-          <table className="sub-table">
-            <thead>
-              <tr>
-                <th scope="col">Subscription</th>
-                <th scope="col">Workload</th>
-                <th scope="col" className="num">Full week API</th>
-                <th scope="col" className="num">30-day est.</th>
-                <th scope="col" className="num">Cache read</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <th scope="row">
-                  <span className="sub-inline-lab">
-                    <ProviderLogo provider="anthropic" size={15} />
-                    <span>Claude Ultra</span>
-                  </span>
-                  <span className="sub-cell-sub">$200/mo</span>
-                </th>
-                <td className="nowrap">
-                  <span className="sub-cell-main">Opus 5.5 + Fable 5.2</span>
-                  <span className="sub-cell-sub">{subscriptionStudy.claude.dates}</span>
-                </td>
-                <td className="mono num"><strong>{usd(subscriptionStudy.claude.mixed.apiUsd)}</strong></td>
-                <td className="mono num">
-                  <span className="sub-cell-main">{usd(claudeMixed.monthUsd)}</span>
-                  <span className="sub-cell-sub">{formatMultiple(claudeMixed.monthUsd, 200)} fee</span>
-                </td>
-                <td className="mono num">{subscriptionStudy.claude.mixed.cachePct}%</td>
-              </tr>
-              <tr>
-                <th scope="row">
-                  <span className="sub-inline-lab">
-                    <ProviderLogo provider="anthropic" size={15} />
-                    <span>Claude Ultra</span>
-                  </span>
-                  <span className="sub-cell-sub">$200/mo · Fable cap</span>
-                </th>
-                <td className="nowrap">
-                  <span className="sub-cell-main">Fable 5.2 (hit cap at 51% overall)</span>
-                  <span className="sub-cell-sub">{subscriptionStudy.claude.dates}</span>
-                </td>
-                <td className="mono num"><strong>{usd(subscriptionStudy.claude.fable.apiUsd)}</strong></td>
-                <td className="mono num">
-                  <span className="sub-cell-main">{usd(claudeFable.monthUsd)}</span>
-                  <span className="sub-cell-sub">{formatMultiple(claudeFable.monthUsd, 200)} fee</span>
-                </td>
-                <td className="mono num">{subscriptionStudy.claude.fable.cachePct}%</td>
-              </tr>
-              {subscriptionStudy.codex.windows.map((row) => {
-                const lo = row.apiUsd[0]!;
-                const hi = row.apiUsd[row.apiUsd.length - 1]!;
-                return (
-                  <tr key={`${row.plan}-${row.dates}`}>
-                    <th scope="row">
-                      <span className="sub-inline-lab">
-                        <ProviderLogo provider="openai" size={15} />
-                        <span>ChatGPT {row.plan}</span>
-                      </span>
-                      <span className="sub-cell-sub">{usd(row.feeUsd)}/mo</span>
-                    </th>
-                    <td className="nowrap">
-                      <span className="sub-cell-main">{row.model}</span>
-                      <span className="sub-cell-sub">{row.dates}</span>
-                    </td>
-                    <td className="mono num">
-                      <strong>{lo === hi ? usd(lo) : `${usd(lo)}–${usd(hi)}`}</strong>
-                    </td>
-                    <td className="mono num">
-                      {lo === hi ? (
-                        <>
-                          <span className="sub-cell-main">{usd(thirtyDays(lo))}</span>
-                          <span className="sub-cell-sub">{formatMultiple(thirtyDays(lo), row.feeUsd)} fee</span>
-                        </>
-                      ) : (
-                        <span className="sub-cell-main">
-                          {usd(thirtyDays(lo))}–{usd(thirtyDays(hi))}
-                        </span>
-                      )}
-                    </td>
-                    <td className="mono num">{row.cachePct != null ? `${row.cachePct}%` : "—"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <p className="sub-note">
-          Antigravity on Google AI Ultra ($200) had partial primary-meter readings of 14.97 pp ({usd(299.59)}) and 4.20 pp ({usd(82.96)}),
-          averaging {usd(20.01, 2)} and {usd(19.75, 2)} per percentage point (95.5% cache read across 26,377 calls). Live Codex totals
-          include subagent calls attributed to their parent harness, whereas the December Codex study excluded subagents.
-        </p>
-      </section>
-
+      {/* Method & privacy */}
       <section aria-labelledby="method-heading">
-        <h2 id="method-heading">Method &amp; privacy</h2>
+        <h2 id="method-heading">Method, error bars &amp; privacy</h2>
         <p className="sub-note">
-          Every published file contains only anonymous account letters, plan tiers, dates, meter readings, call counts, and API-equivalent
-          dollars. No prompts, transcripts, account emails, or provider hashes leave the local machine. Download the complete dataset at{" "}
-          <a href="/api/subscriptions">/api/subscriptions</a> or inspect how{" "}
-          <a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">Vapor Trail prices transcripts and prompt-cache tiers</a>.
+          Live windows come from local <code>vapor trail quota-windows</code> readings paired with API list prices. To avoid
+          under-counting when multiple accounts run concurrently, live estimates use only <em>clean spans</em> (intervals between
+          meter readings with zero unattributed calls for that provider), pooled as{" "}
+          <code>Σ(USD) ÷ Σ(percentage points) × 100 × 30/7</code> and deduplicated against completed December study cycles. Error
+          bars combine integer meter quantization (<code>±√k pp</code>) in quadrature with cycle-to-cycle standard error (or a
+          conservative ±10% workload floor on single/partial cycles). No prompts, transcripts, account emails, or provider hashes
+          ever leave the local machine; inspect the full anonymized dataset at <a href="/api/subscriptions">/api/subscriptions</a>{" "}
+          or read how{" "}
+          <a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">Vapor Trail prices transcripts and prompt caches</a>.
         </p>
       </section>
     </article>

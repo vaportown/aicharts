@@ -2,7 +2,9 @@ import { notFound } from "next/navigation";
 import { ProviderLogo } from "@/components/brand-icon";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { Freshness } from "@/components/catalog/freshness";
+import { SubscriptionComparisonTable } from "@/components/catalog/subscription-comparison-table";
 import { pageMetadata } from "@/journal/content";
+import { computeSubscriptionAggregates } from "@/lib/subscriptions/aggregate";
 import {
   dominantModelParts,
   formatCalls,
@@ -14,10 +16,8 @@ import {
   latestWeekly,
   longDate,
   meterLabel,
-  qualifyingWindows,
   SUBSCRIPTION_PROVIDERS,
   subscriptionCheckedAt,
-  windowMonthlyProjection,
   windowSpan,
 } from "@/lib/subscriptions/report";
 import { SEMIANALYSIS_BENCHMARKS, subscriptionStudy } from "@/lib/subscriptions/study";
@@ -41,12 +41,12 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
 
   const dataset = harnessWindowsDataset;
   const checkedAt = subscriptionCheckedAt(dataset);
+  const aggregates = computeSubscriptionAggregates(dataset).filter((a) => a.providerSlug === meta.slug);
   const latest = latestWeekly(dataset).filter((w) => w.provider === meta.harnessProvider);
   const allWindows = dataset.windows
     .filter((w) => w.provider === meta.harnessProvider && !w.superseded)
     .sort((a, b) => b.end.localeCompare(a.end) || a.harness.localeCompare(b.harness));
   const hasMultipleMeters = new Set(allWindows.map((w) => w.meter)).size > 1;
-  const qualifying = qualifyingWindows(dataset).filter((w) => w.provider === meta.harnessProvider);
   const benchmarks = SEMIANALYSIS_BENCHMARKS.filter((r) => r.provider === meta.brandProvider);
   const maxBenchApi = Math.max(...benchmarks.map((r) => r.api), 1);
   const others = SUBSCRIPTION_PROVIDERS.filter((p) => p.slug !== meta.slug);
@@ -78,6 +78,19 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
 
       <p className="lead">{meta.description}</p>
 
+      {/* Aggregated comparison with error bars */}
+      {aggregates.length > 0 && (
+        <section aria-labelledby="provider-aggregates">
+          <h2 id="provider-aggregates">Measured monthly API value vs. SemiAnalysis</h2>
+          <p className="sub-note">
+            Aggregated average monthly API equivalent across all non-overlapping {meta.name} observations, with uncertainty bars
+            combining meter quantization and cycle-to-cycle variation.
+          </p>
+          <SubscriptionComparisonTable rows={aggregates} linkToProvider={false} />
+        </section>
+      )}
+
+      {/* SemiAnalysis baseline for this provider */}
       <section aria-labelledby="provider-semianalysis">
         <h2 id="provider-semianalysis">SemiAnalysis reference estimates</h2>
         <div className="table-scroll">
@@ -122,21 +135,88 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
         </div>
       </section>
 
-      <section aria-labelledby="provider-live">
-        <h2 id="provider-live">All recorded {meta.name} weekly windows</h2>
-        {allWindows.length > 0 ? (
-          <>
-            <p className="sub-note">
-              Data as of <time dateTime={checkedAt}>{longDate(checkedAt)}</time> (UTC). Tracking {latest.length}{" "}
-              {latest.length === 1 ? "account" : "accounts"} across {allWindows.length} recorded cycles (including model-group
-              caps and open cycles).
-            </p>
+      {/* Field study details */}
+      <section aria-labelledby="provider-december">
+        <h2 id="provider-december">December 2026 field study findings</h2>
+        {meta.slug === "claude" && (
+          <p className="sub-note">
+            From {subscriptionStudy.claude.dates}, two $200 Claude Ultra subscriptions hit 100% on different meters: a mixed Opus 5.5 +
+            Fable 5.2 workload reached <strong>{usd(subscriptionStudy.claude.mixed.apiUsd)}</strong> ({usd(claudeMixed.monthUsd)}/30d,{" "}
+            {formatMultiple(claudeMixed.monthUsd, 200)}, {subscriptionStudy.claude.mixed.cachePct}% cache reads) on the overall weekly
+            meter, while a Fable-only subscription hit the Fable weekly cap at <strong>{usd(subscriptionStudy.claude.fable.apiUsd)}</strong>{" "}
+            ({usd(claudeFable.monthUsd)}/30d) with only {subscriptionStudy.claude.fable.overallEnd}% used overall.
+          </p>
+        )}
+        {meta.slug === "codex" && (
+          <div className="table-scroll">
+            <table className="sub-table">
+              <thead>
+                <tr>
+                  <th scope="col">Plan</th>
+                  <th scope="col">Workload</th>
+                  <th scope="col" className="num">Full week API</th>
+                  <th scope="col" className="num">30-day est.</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subscriptionStudy.codex.windows.map((row) => {
+                  const lo = row.apiUsd[0]!;
+                  const hi = row.apiUsd[row.apiUsd.length - 1]!;
+                  return (
+                    <tr key={`${row.plan}-${row.dates}`}>
+                      <th scope="row">
+                        <span className="sub-cell-main">ChatGPT {row.plan}</span>
+                        <span className="sub-cell-sub">{usd(row.feeUsd)}/mo</span>
+                      </th>
+                      <td className="nowrap">
+                        <span className="sub-cell-main">{row.model}</span>
+                        <span className="sub-cell-sub">{row.dates}</span>
+                      </td>
+                      <td className="mono num"><strong>{lo === hi ? usd(lo) : `${usd(lo)}–${usd(hi)}`}</strong></td>
+                      <td className="mono num">
+                        {lo === hi ? (
+                          <>
+                            <span className="sub-cell-main">{usd(thirtyDays(lo))}</span>
+                            <span className="sub-cell-sub">{formatMultiple(thirtyDays(lo), row.feeUsd)} fee</span>
+                          </>
+                        ) : (
+                          <span className="sub-cell-main">
+                            {usd(thirtyDays(lo))}–{usd(thirtyDays(hi))}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {meta.slug === "antigravity" && (
+          <p className="sub-note">
+            Antigravity reports separate weekly quota meters per model group via <code>/usage</code>. Across{" "}
+            {subscriptionStudy.google.calls.toLocaleString("en-US")} calls ({subscriptionStudy.google.cachePct}% cache read), two partial
+            primary-meter intervals measured <strong>{usd(googleFirst.perPoint, 2)}/pt</strong> (14.97 pp, Dec 9–11) and{" "}
+            <strong>{usd(googleSecond.perPoint, 2)}/pt</strong> (4.20 pp, Dec 12–13) on Google AI Ultra ($200).
+          </p>
+        )}
+      </section>
+
+      {/* Collapsible raw window audit log */}
+      {allWindows.length > 0 && (
+        <section aria-labelledby="provider-raw">
+          <h2 id="provider-raw" className="sr-only">Raw recorded weekly windows</h2>
+          <details className="sub-details">
+            <summary>
+              Raw recorded {meta.name} cycles ({allWindows.length} windows across {latest.length}{" "}
+              {latest.length === 1 ? "account" : "accounts"}, as of {longDate(checkedAt)})
+            </summary>
             <div className="table-scroll">
               <table className="sub-table">
                 <thead>
                   <tr>
                     <th scope="col">{hasMultipleMeters ? "Account & meter" : "Account & plan"}</th>
-                    <th scope="col" className="num">API value (min)</th>
+                    <th scope="col" className="num">API floor</th>
                     <th scope="col" className="num">Weekly meter</th>
                     <th scope="col">Cycle</th>
                     <th scope="col">Primary model</th>
@@ -204,128 +284,9 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
                 </tbody>
               </table>
             </div>
-          </>
-        ) : (
-          <p className="sub-note">
-            No weekly {meta.name} windows are published in the live feed yet. See the December study readings below.
-          </p>
-        )}
-
-        {qualifying.length > 0 && (
-          <>
-            <h3>Qualifying full-window projections</h3>
-            <div className="table-scroll">
-              <table className="sub-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Account &amp; meter</th>
-                    <th scope="col">Cycle</th>
-                    <th scope="col" className="num">Full week est.</th>
-                    <th scope="col" className="num">30-day est.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {qualifying.map((w) => {
-                    const proj = windowMonthlyProjection(w);
-                    return (
-                      <tr key={`q-${w.harness}-${w.meter}-${w.resetsAt}`}>
-                        <th scope="row">
-                          <span className="sub-cell-main">{w.harness}</span>
-                          <span className="sub-cell-sub">
-                            {w.plan} · {meterLabel(w.meter)}
-                          </span>
-                        </th>
-                        <td className="nowrap">{windowSpan(w)}</td>
-                        <td className="mono num">
-                          <span className="sub-cell-main">{usd(w.estimateUsd!)}</span>
-                          <span className="sub-cell-sub">{w.cleanMovementPp} pp clean span</span>
-                        </td>
-                        <td className="mono num">
-                          {proj ? (
-                            <>
-                              <span className="sub-cell-main">{usd(proj.monthUsd)}</span>
-                              {proj.multiple && <span className="sub-cell-sub">{proj.multiple} plan fee</span>}
-                            </>
-                          ) : (
-                            "—"
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </section>
-
-      <section aria-labelledby="provider-december">
-        <h2 id="provider-december">December 2026 field study findings</h2>
-        {meta.slug === "claude" && (
-          <p className="sub-note">
-            From {subscriptionStudy.claude.dates}, two $200 Claude Ultra subscriptions hit 100% on different meters: a mixed Opus 5.5 +
-            Fable 5.2 workload reached <strong>{usd(subscriptionStudy.claude.mixed.apiUsd)}</strong> ({usd(claudeMixed.monthUsd)}/30d,{" "}
-            {formatMultiple(claudeMixed.monthUsd, 200)}, {subscriptionStudy.claude.mixed.cachePct}% cache reads) on the overall weekly
-            meter, while a Fable-only subscription hit the Fable weekly cap at <strong>{usd(subscriptionStudy.claude.fable.apiUsd)}</strong>{" "}
-            ({usd(claudeFable.monthUsd)}/30d) with only {subscriptionStudy.claude.fable.overallEnd}% used overall.
-          </p>
-        )}
-        {meta.slug === "codex" && (
-          <div className="table-scroll">
-            <table className="sub-table">
-              <thead>
-                <tr>
-                  <th scope="col">Plan</th>
-                  <th scope="col">Workload</th>
-                  <th scope="col" className="num">Full week API</th>
-                  <th scope="col" className="num">30-day est.</th>
-                </tr>
-              </thead>
-              <tbody>
-                {subscriptionStudy.codex.windows.map((row) => {
-                  const lo = row.apiUsd[0]!;
-                  const hi = row.apiUsd[row.apiUsd.length - 1]!;
-                  return (
-                    <tr key={`${row.plan}-${row.dates}`}>
-                      <th scope="row">
-                        <span className="sub-cell-main">ChatGPT {row.plan}</span>
-                        <span className="sub-cell-sub">{usd(row.feeUsd)}/mo</span>
-                      </th>
-                      <td className="nowrap">
-                        <span className="sub-cell-main">{row.model}</span>
-                        <span className="sub-cell-sub">{row.dates}</span>
-                      </td>
-                      <td className="mono num"><strong>{lo === hi ? usd(lo) : `${usd(lo)}–${usd(hi)}`}</strong></td>
-                      <td className="mono num">
-                        {lo === hi ? (
-                          <>
-                            <span className="sub-cell-main">{usd(thirtyDays(lo))}</span>
-                            <span className="sub-cell-sub">{formatMultiple(thirtyDays(lo), row.feeUsd)} fee</span>
-                          </>
-                        ) : (
-                          <span className="sub-cell-main">
-                            {usd(thirtyDays(lo))}–{usd(thirtyDays(hi))}
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        {meta.slug === "antigravity" && (
-          <p className="sub-note">
-            Antigravity reports separate weekly quota meters per model group via <code>/usage</code>. Across{" "}
-            {subscriptionStudy.google.calls.toLocaleString("en-US")} calls ({subscriptionStudy.google.cachePct}% cache read), two partial
-            primary-meter intervals measured <strong>{usd(googleFirst.perPoint, 2)}/pt</strong> (14.97 pp, Dec 9–11) and{" "}
-            <strong>{usd(googleSecond.perPoint, 2)}/pt</strong> (4.20 pp, Dec 12–13) on Google AI Ultra ($200). Neither covered a full
-            meter, so Antigravity is kept out of full-week rankings until a full window qualifies.
-          </p>
-        )}
-      </section>
+          </details>
+        </section>
+      )}
 
       <section aria-labelledby="provider-sources">
         <h2 id="provider-sources">Sources</h2>
