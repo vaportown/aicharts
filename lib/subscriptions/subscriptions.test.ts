@@ -9,7 +9,7 @@ import {
   parseTrailQuotaWindows,
   publicModelName,
 } from "./harness-windows";
-import { harnessWindowsDataset, latestWeekly, providerSummaryCards } from "./report";
+import { dominantModelParts, harnessWindowsDataset, latestMeasuredWeekly, latestWeekly, providerSummaryCards } from "./report";
 import { meterFields, readMeter, thirtyDays, usd, weeklyProjection } from "./weekly-meter";
 
 describe("subscription weekly meter calculator", () => {
@@ -77,6 +77,15 @@ describe("harness windows anonymization and dataset invariants", () => {
     expect(() => assertAnonymous(harnessWindowsDataset)).not.toThrow();
     expect(harnessWindowsDataset.windows.length).toBeGreaterThan(0);
     expect(latestWeekly(harnessWindowsDataset).length).toBeGreaterThan(0);
+    const measured = latestMeasuredWeekly(harnessWindowsDataset);
+    expect(measured.rows.length).toBeGreaterThan(0);
+    for (const row of measured.rows) {
+      expect(row.movementPp).toBeGreaterThan(0);
+      expect(row.calls).toBeGreaterThan(0);
+      expect(row.floorUsd ?? 0).toBeGreaterThan(0);
+    }
+    const model = dominantModelParts(measured.rows[0]!);
+    expect(model.label).not.toBe("—");
     expect(providerSummaryCards(harnessWindowsDataset).map((c) => c.meta.slug)).toEqual([
       "claude",
       "codex",

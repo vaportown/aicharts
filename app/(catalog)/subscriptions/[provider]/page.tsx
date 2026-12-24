@@ -4,10 +4,11 @@ import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { Freshness } from "@/components/catalog/freshness";
 import { pageMetadata } from "@/journal/content";
 import {
-  dominantModelSummary,
+  dominantModelParts,
+  formatCalls,
   formatMultiple,
   formatPct,
-  formatShare,
+  formatPlanMeta,
   getSubscriptionProvider,
   harnessWindowsDataset,
   latestWeekly,
@@ -44,8 +45,10 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
   const allWindows = dataset.windows
     .filter((w) => w.provider === meta.harnessProvider && !w.superseded)
     .sort((a, b) => b.end.localeCompare(a.end) || a.harness.localeCompare(b.harness));
+  const hasMultipleMeters = new Set(allWindows.map((w) => w.meter)).size > 1;
   const qualifying = qualifyingWindows(dataset).filter((w) => w.provider === meta.harnessProvider);
   const benchmarks = SEMIANALYSIS_BENCHMARKS.filter((r) => r.provider === meta.brandProvider);
+  const maxBenchApi = Math.max(...benchmarks.map((r) => r.api), 1);
   const others = SUBSCRIPTION_PROVIDERS.filter((p) => p.slug !== meta.slug);
 
   const claudeMixed = weeklyProjection(subscriptionStudy.claude.mixed);
@@ -78,73 +81,126 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
       <section aria-labelledby="provider-semianalysis">
         <h2 id="provider-semianalysis">SemiAnalysis reference estimates</h2>
         <div className="table-scroll">
-          <table className="board-table">
+          <table className="sub-table">
             <thead>
               <tr>
                 <th scope="col">Plan</th>
                 <th scope="col">Model</th>
-                <th scope="col" className="align-right">Fee / mo</th>
-                <th scope="col" className="align-right">Est. API value / mo</th>
-                <th scope="col" className="align-right">Value ÷ fee</th>
+                <th scope="col" className="num">Est. API value / mo</th>
+                <th scope="col" className="num">Value ÷ fee</th>
               </tr>
             </thead>
             <tbody>
-              {benchmarks.map((row) => (
-                <tr key={`${row.plan}-${row.model}`}>
-                  <th scope="row">{row.plan}</th>
-                  <td>{row.modelLabel}</td>
-                  <td className="mono align-right">{usd(row.fee)}</td>
-                  <td className="mono align-right"><strong>{usd(row.api)}</strong></td>
-                  <td className="mono align-right">{formatMultiple(row.api, row.fee)}</td>
-                </tr>
-              ))}
+              {benchmarks.map((row) => {
+                const pct = Math.max(12, Math.round((row.api / maxBenchApi) * 100));
+                return (
+                  <tr key={`${row.plan}-${row.model}`}>
+                    <th scope="row" className="nowrap">
+                      <span className="sub-cell-main">{row.plan}</span>
+                      <span className="sub-cell-sub">{usd(row.fee)}/mo</span>
+                    </th>
+                    <td className="nowrap">{row.modelLabel}</td>
+                    <td className="mono num">
+                      <span className="sub-valbar">
+                        <span className="sub-valbar__track" aria-hidden="true">
+                          <span
+                            className={`sub-valbar__fill sub-valbar__fill--${meta.brandProvider}`}
+                            style={{ display: "block", width: `${pct}%` }}
+                          />
+                        </span>
+                        <strong>{usd(row.api)}</strong>
+                      </span>
+                    </td>
+                    <td className="num">
+                      <span className="sub-pill sub-pill--mult">{formatMultiple(row.api, row.fee)}</span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </section>
 
       <section aria-labelledby="provider-live">
-        <h2 id="provider-live">Live {meta.name} weekly windows</h2>
+        <h2 id="provider-live">All recorded {meta.name} weekly windows</h2>
         {allWindows.length > 0 ? (
           <>
             <p className="sub-note">
               Data as of <time dateTime={checkedAt}>{longDate(checkedAt)}</time> (UTC). Tracking {latest.length}{" "}
-              {latest.length === 1 ? "harness" : "harnesses"} ({allWindows.length} recorded weekly windows).
+              {latest.length === 1 ? "account" : "accounts"} across {allWindows.length} recorded cycles (including model-group
+              caps and open cycles).
             </p>
             <div className="table-scroll">
-              <table className="board-table">
+              <table className="sub-table">
                 <thead>
                   <tr>
-                    <th scope="col">Harness</th>
-                    <th scope="col">Meter</th>
-                    <th scope="col">Plan</th>
-                    <th scope="col">Dates</th>
-                    <th scope="col" className="align-right">Used</th>
-                    <th scope="col" className="align-right">Priced floor</th>
-                    <th scope="col" className="align-right">Attributed</th>
+                    <th scope="col">{hasMultipleMeters ? "Account & meter" : "Account & plan"}</th>
+                    <th scope="col" className="num">API value (min)</th>
+                    <th scope="col" className="num">Weekly meter</th>
+                    <th scope="col">Cycle</th>
                     <th scope="col">Primary model</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {allWindows.map((w) => (
-                    <tr key={`${w.harness}-${w.meter}-${w.resetsAt}`}>
-                      <th scope="row">{w.harness}</th>
-                      <td>{meterLabel(w.meter)}</td>
-                      <td>{w.plan}</td>
-                      <td>
-                        {windowSpan(w)}
-                        {w.open && <span className="sub-badge">Open</span>}
-                      </td>
-                      <td className="mono align-right">
-                        {formatPct(w.usedStart)} → {formatPct(w.usedEnd)}
-                      </td>
-                      <td className="mono align-right">
-                        <strong>{w.floorUsd != null ? usd(w.floorUsd) : "—"}</strong>
-                      </td>
-                      <td className="mono align-right">{formatShare(w.cleanShare)}</td>
-                      <td>{dominantModelSummary(w)}</td>
-                    </tr>
-                  ))}
+                  {allWindows.map((w) => {
+                    const model = dominantModelParts(w);
+                    const meterPct = Math.max(0, Math.min(100, Math.round(w.usedEnd)));
+                    const hasFloor = w.floorUsd != null && w.calls > 0;
+                    return (
+                      <tr key={`${w.harness}-${w.meter}-${w.resetsAt}`}>
+                        <th scope="row">
+                          <span className="sub-cell-main">
+                            {hasMultipleMeters ? `${w.harness} · ${meterLabel(w.meter)}` : w.harness}
+                          </span>
+                          <span className="sub-cell-sub">{formatPlanMeta(w.plan, w.feeUsd)}</span>
+                        </th>
+                        <td className="mono num">
+                          {hasFloor ? (
+                            <>
+                              <span className="sub-cell-main">{usd(w.floorUsd!)}</span>
+                              <span className="sub-cell-sub">{formatCalls(w.calls)}</span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="sub-cell-muted">—</span>
+                              <span className="sub-cell-sub">
+                                {w.meter !== "weekly"
+                                  ? `${formatCalls(w.calls)} (group cap)`
+                                  : "No calls captured"}
+                              </span>
+                            </>
+                          )}
+                        </td>
+                        <td className="num">
+                          <span className="sub-gauge">
+                            <span className="sub-gauge__track" aria-hidden="true">
+                              <span
+                                className={`sub-gauge__fill sub-gauge__fill--${meta.brandProvider}`}
+                                style={{ display: "block", width: `${meterPct}%` }}
+                              />
+                            </span>
+                            <span className="sub-gauge__pct">{formatPct(w.usedEnd)}</span>
+                          </span>
+                          {w.usedStart > 0 && (
+                            <span className="sub-cell-sub">from {formatPct(w.usedStart)}</span>
+                          )}
+                        </td>
+                        <td className="nowrap">
+                          <span className="sub-date-cell">
+                            <span>{windowSpan(w)}</span>
+                            {w.open && <span className="sub-pill sub-pill--open">Open</span>}
+                          </span>
+                        </td>
+                        <td className="nowrap">
+                          <span className={model.label === "—" ? "sub-cell-muted" : "sub-cell-main"}>{model.label}</span>
+                          {model.sharePct != null && (
+                            <span className="sub-cell-sub">{model.sharePct}% of calls</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -159,15 +215,13 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
           <>
             <h3>Qualifying full-window projections</h3>
             <div className="table-scroll">
-              <table className="board-table">
+              <table className="sub-table">
                 <thead>
                   <tr>
-                    <th scope="col">Harness</th>
-                    <th scope="col">Meter</th>
-                    <th scope="col">Dates</th>
-                    <th scope="col" className="align-right">Measured</th>
-                    <th scope="col" className="align-right">Full week est.</th>
-                    <th scope="col" className="align-right">30-day est.</th>
+                    <th scope="col">Account &amp; meter</th>
+                    <th scope="col">Cycle</th>
+                    <th scope="col" className="num">Full week est.</th>
+                    <th scope="col" className="num">30-day est.</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -175,13 +229,26 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
                     const proj = windowMonthlyProjection(w);
                     return (
                       <tr key={`q-${w.harness}-${w.meter}-${w.resetsAt}`}>
-                        <th scope="row">{w.harness}</th>
-                        <td>{meterLabel(w.meter)}</td>
-                        <td>{windowSpan(w)}</td>
-                        <td className="mono align-right">{w.cleanMovementPp} pp</td>
-                        <td className="mono align-right"><strong>{usd(w.estimateUsd!)}</strong></td>
-                        <td className="mono align-right">
-                          {proj ? `${usd(proj.monthUsd)}${proj.multiple ? ` (${proj.multiple})` : ""}` : "—"}
+                        <th scope="row">
+                          <span className="sub-cell-main">{w.harness}</span>
+                          <span className="sub-cell-sub">
+                            {w.plan} · {meterLabel(w.meter)}
+                          </span>
+                        </th>
+                        <td className="nowrap">{windowSpan(w)}</td>
+                        <td className="mono num">
+                          <span className="sub-cell-main">{usd(w.estimateUsd!)}</span>
+                          <span className="sub-cell-sub">{w.cleanMovementPp} pp clean span</span>
+                        </td>
+                        <td className="mono num">
+                          {proj ? (
+                            <>
+                              <span className="sub-cell-main">{usd(proj.monthUsd)}</span>
+                              {proj.multiple && <span className="sub-cell-sub">{proj.multiple} plan fee</span>}
+                            </>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                       </tr>
                     );
@@ -206,14 +273,13 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
         )}
         {meta.slug === "codex" && (
           <div className="table-scroll">
-            <table className="board-table">
+            <table className="sub-table">
               <thead>
                 <tr>
                   <th scope="col">Plan</th>
-                  <th scope="col">Dates</th>
-                  <th scope="col">Model</th>
-                  <th scope="col" className="align-right">Full week API</th>
-                  <th scope="col" className="align-right">30-day est.</th>
+                  <th scope="col">Workload</th>
+                  <th scope="col" className="num">Full week API</th>
+                  <th scope="col" className="num">30-day est.</th>
                 </tr>
               </thead>
               <tbody>
@@ -222,12 +288,26 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
                   const hi = row.apiUsd[row.apiUsd.length - 1]!;
                   return (
                     <tr key={`${row.plan}-${row.dates}`}>
-                      <th scope="row">ChatGPT {row.plan} ({usd(row.feeUsd)})</th>
-                      <td>{row.dates}</td>
-                      <td>{row.model}</td>
-                      <td className="mono align-right"><strong>{lo === hi ? usd(lo) : `${usd(lo)}–${usd(hi)}`}</strong></td>
-                      <td className="mono align-right">
-                        {lo === hi ? usd(thirtyDays(lo)) : `${usd(thirtyDays(lo))}–${usd(thirtyDays(hi))}`}
+                      <th scope="row">
+                        <span className="sub-cell-main">ChatGPT {row.plan}</span>
+                        <span className="sub-cell-sub">{usd(row.feeUsd)}/mo</span>
+                      </th>
+                      <td className="nowrap">
+                        <span className="sub-cell-main">{row.model}</span>
+                        <span className="sub-cell-sub">{row.dates}</span>
+                      </td>
+                      <td className="mono num"><strong>{lo === hi ? usd(lo) : `${usd(lo)}–${usd(hi)}`}</strong></td>
+                      <td className="mono num">
+                        {lo === hi ? (
+                          <>
+                            <span className="sub-cell-main">{usd(thirtyDays(lo))}</span>
+                            <span className="sub-cell-sub">{formatMultiple(thirtyDays(lo), row.feeUsd)} fee</span>
+                          </>
+                        ) : (
+                          <span className="sub-cell-main">
+                            {usd(thirtyDays(lo))}–{usd(thirtyDays(hi))}
+                          </span>
+                        )}
                       </td>
                     </tr>
                   );

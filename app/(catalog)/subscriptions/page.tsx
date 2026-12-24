@@ -7,13 +7,15 @@ import { catalog } from "@/lib/catalog";
 import {
   benchmarkForWindow,
   cappedWindows,
-  dominantModelSummary,
+  dominantModelParts,
+  formatCalls,
   formatMultiple,
   formatPct,
+  formatPlanMeta,
   formatShare,
   fullMeters,
   harnessWindowsDataset,
-  latestWeekly,
+  latestMeasuredWeekly,
   longDate,
   meterLabel,
   providerBrand,
@@ -39,13 +41,14 @@ export const metadata = pageMetadata(
 export default function SubscriptionsPage() {
   const dataset = harnessWindowsDataset;
   const cards = providerSummaryCards(dataset);
-  const latest = latestWeekly(dataset);
+  const { rows: measuredRows, fellBackCount } = latestMeasuredWeekly(dataset);
   const full = fullMeters(dataset);
   const qualifying = qualifyingWindows(dataset);
   const capped = cappedWindows(dataset);
   const claudeMixed = weeklyProjection(subscriptionStudy.claude.mixed);
   const claudeFable = weeklyProjection(subscriptionStudy.claude.fable);
   const topFull = [...full].sort((a, b) => (b.floorUsd ?? 0) - (a.floorUsd ?? 0))[0] ?? null;
+  const maxSemiApi = Math.max(...SEMIANALYSIS_BENCHMARKS.map((r) => r.api));
 
   return (
     <article className="catalog-page sub-page">
@@ -66,8 +69,9 @@ export default function SubscriptionsPage() {
         <a href={subscriptionStudy.benchmark.source}>SemiAnalysis monthly value estimates</a>.
         {topFull?.floorUsd != null && (
           <>
-            {" "}Across {full.length} completed weekly meters (0% to 100%), the largest priced floor tied to a single harness was{" "}
-            <strong className="mono">{usd(topFull.floorUsd)}</strong> ({topFull.harness} on {topFull.plan}, {windowSpan(topFull)}).
+            {" "}Across {full.length} completed weekly meters (0% to 100%), the highest single-week API value directly tied to one
+            account was <strong className="mono">{usd(topFull.floorUsd)}</strong> ({topFull.harness} on {topFull.plan},{" "}
+            {windowSpan(topFull)}).
           </>
         )}
       </p>
@@ -91,14 +95,14 @@ export default function SubscriptionsPage() {
                   </dd>
                 </div>
                 <div>
-                  <dt>Live harnesses</dt>
+                  <dt>Live accounts</dt>
                   <dd className="mono">
                     {harnessesTracked > 0 ? `${harnessesTracked} tracked · ${fullCount} full` : "Partial readings"}
                   </dd>
                 </div>
                 {topFullText && (
                   <div>
-                    <dt>Top 0–100% floor</dt>
+                    <dt>Peak 1-week min</dt>
                     <dd className="mono">{topFullText}</dd>
                   </div>
                 )}
@@ -119,32 +123,46 @@ export default function SubscriptionsPage() {
           <a href={subscriptionStudy.benchmark.snapshot}>Rate snapshot</a>.
         </p>
         <div className="table-scroll">
-          <table className="board-table">
+          <table className="sub-table">
             <thead>
               <tr>
                 <th scope="col">Plan</th>
                 <th scope="col">Model</th>
-                <th scope="col" className="align-right">Monthly fee</th>
-                <th scope="col" className="align-right">Est. API value / mo</th>
-                <th scope="col" className="align-right">Value ÷ fee</th>
+                <th scope="col" className="num">Est. API value / mo</th>
+                <th scope="col" className="num">Value ÷ fee</th>
               </tr>
             </thead>
             <tbody>
               {SEMIANALYSIS_BENCHMARKS.map((row) => {
                 const modelSlug = row.model.replace(/\./g, "-");
                 const hasPage = Boolean(catalog.find(modelSlug));
+                const pct = Math.max(8, Math.round((row.api / maxSemiApi) * 100));
                 return (
                   <tr key={`${row.plan}-${row.model}`}>
-                    <th scope="row">
+                    <th scope="row" className="nowrap">
                       <span className="sub-inline-lab">
-                        <ProviderLogo provider={row.provider} size={14} />
+                        <ProviderLogo provider={row.provider} size={15} />
                         <span>{row.plan}</span>
                       </span>
+                      <span className="sub-cell-sub">{usd(row.fee)}/mo</span>
                     </th>
-                    <td>{hasPage ? <a href={`/models/${modelSlug}`}>{row.modelLabel}</a> : row.modelLabel}</td>
-                    <td className="mono align-right">{usd(row.fee)}</td>
-                    <td className="mono align-right"><strong>{usd(row.api)}</strong></td>
-                    <td className="mono align-right">{formatMultiple(row.api, row.fee)}</td>
+                    <td className="nowrap">
+                      {hasPage ? <a href={`/models/${modelSlug}`}>{row.modelLabel}</a> : row.modelLabel}
+                    </td>
+                    <td className="mono num">
+                      <span className="sub-valbar">
+                        <span className="sub-valbar__track" aria-hidden="true">
+                          <span
+                            className={`sub-valbar__fill sub-valbar__fill--${row.provider}`}
+                            style={{ display: "block", width: `${pct}%` }}
+                          />
+                        </span>
+                        <strong>{usd(row.api)}</strong>
+                      </span>
+                    </td>
+                    <td className="num">
+                      <span className="sub-pill sub-pill--mult">{formatMultiple(row.api, row.fee)}</span>
+                    </td>
                   </tr>
                 );
               })}
@@ -153,53 +171,85 @@ export default function SubscriptionsPage() {
         </div>
       </section>
 
-      {/* Live latest weekly window per harness */}
+      {/* Live measured weekly window per account */}
       <section aria-labelledby="live-windows-heading">
-        <h2 id="live-windows-heading">Latest weekly window per harness</h2>
+        <h2 id="live-windows-heading">Measured weekly windows (live)</h2>
         <p className="sub-note">
-          Live readings as of <time dateTime={checkedAt}>{longDate(checkedAt)}</time> (UTC). Each letter (e.g. Claude A, Codex B)
-          represents one anonymous subscription profile tracked consistently across resets. <strong>Priced floor</strong> counts
-          only API calls directly bound to that harness; unbound calls are excluded so every figure is a lower bound.
+          Most recent measured weekly cycle per anonymous account as of{" "}
+          <time dateTime={checkedAt}>{longDate(checkedAt)}</time> (UTC). <strong>API value (min)</strong> counts only API-priced
+          calls directly tied to that account; unassigned calls are excluded, so actual subscription yield is at least this high.
         </p>
-        {latest.length > 0 ? (
-          <div className="table-scroll">
-            <table className="board-table">
-              <thead>
-                <tr>
-                  <th scope="col">Harness</th>
-                  <th scope="col">Plan</th>
-                  <th scope="col">Dates</th>
-                  <th scope="col" className="align-right">Meter used</th>
-                  <th scope="col" className="align-right">Priced floor</th>
-                  <th scope="col" className="align-right">Attributed</th>
-                  <th scope="col">Primary model</th>
-                </tr>
-              </thead>
-              <tbody>
-                {latest.map((w) => (
-                  <tr key={`${w.harness}-${w.resetsAt}`}>
-                    <th scope="row">
-                      <span className="sub-inline-lab">
-                        <ProviderLogo provider={providerBrand(w.provider)} size={14} />
-                        <span>{w.harness}</span>
-                      </span>
-                    </th>
-                    <td>{w.plan}</td>
-                    <td>
-                      {windowSpan(w)}
-                      {w.open && <span className="sub-badge">Open</span>}
-                    </td>
-                    <td className="mono align-right">
-                      {formatPct(w.usedStart)} → {formatPct(w.usedEnd)}
-                    </td>
-                    <td className="mono align-right"><strong>{usd(w.floorUsd ?? 0)}</strong></td>
-                    <td className="mono align-right">{formatShare(w.cleanShare)}</td>
-                    <td>{dominantModelSummary(w)}</td>
+        {measuredRows.length > 0 ? (
+          <>
+            <div className="table-scroll">
+              <table className="sub-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Account &amp; plan</th>
+                    <th scope="col" className="num">API value (min)</th>
+                    <th scope="col" className="num">Weekly meter</th>
+                    <th scope="col">Cycle</th>
+                    <th scope="col">Primary model</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {measuredRows.map((w) => {
+                    const brand = providerBrand(w.provider);
+                    const model = dominantModelParts(w);
+                    const meterPct = Math.max(0, Math.min(100, Math.round(w.usedEnd)));
+                    return (
+                      <tr key={`${w.harness}-${w.resetsAt}`}>
+                        <th scope="row">
+                          <span className="sub-inline-lab">
+                            <ProviderLogo provider={brand} size={15} />
+                            <span>{w.harness}</span>
+                          </span>
+                          <span className="sub-cell-sub">{formatPlanMeta(w.plan, w.feeUsd)}</span>
+                        </th>
+                        <td className="mono num">
+                          <span className="sub-cell-main">{usd(w.floorUsd ?? 0)}</span>
+                          <span className="sub-cell-sub">{formatCalls(w.calls)}</span>
+                        </td>
+                        <td className="num">
+                          <span className="sub-gauge">
+                            <span className="sub-gauge__track" aria-hidden="true">
+                              <span
+                                className={`sub-gauge__fill sub-gauge__fill--${brand}`}
+                                style={{ display: "block", width: `${meterPct}%` }}
+                              />
+                            </span>
+                            <span className="sub-gauge__pct">{formatPct(w.usedEnd)}</span>
+                          </span>
+                          {w.usedStart > 0 && (
+                            <span className="sub-cell-sub">from {formatPct(w.usedStart)}</span>
+                          )}
+                        </td>
+                        <td className="nowrap">
+                          <span className="sub-date-cell">
+                            <span>{windowSpan(w)}</span>
+                            {w.open && <span className="sub-pill sub-pill--open">Open</span>}
+                          </span>
+                        </td>
+                        <td className="nowrap">
+                          <span className="sub-cell-main">{model.label}</span>
+                          {model.sharePct != null && (
+                            <span className="sub-cell-sub">{model.sharePct}% of calls</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {fellBackCount > 0 && (
+              <p className="sub-note">
+                {fellBackCount} {fellBackCount === 1 ? "account has" : "accounts have"} a freshly opened cycle with no captured
+                calls or meter movement yet, so their previous completed cycle is shown above. All {dataset.windows.length} raw
+                windows are available in the provider pages and <a href="/api/subscriptions">JSON API</a>.
+              </p>
+            )}
+          </>
         ) : (
           <p className="sub-note">No live weekly windows published yet.</p>
         )}
@@ -207,50 +257,70 @@ export default function SubscriptionsPage() {
 
       {/* Full-window estimates */}
       <section aria-labelledby="estimates-heading">
-        <h2 id="estimates-heading">Qualifying full-window estimates</h2>
+        <h2 id="estimates-heading">Qualifying full-window projections</h2>
         <p className="sub-note">
-          A window earns a full-meter extrapolation only when fully attributed spans cover at least{" "}
-          <strong>{dataset.qualifyingMovementPp} percentage points</strong> of meter movement (bounding whole-point rounding error)
-          and a group meter only saw calls from that model group.
+          We only project a partial meter to 100% when cleanly attributed spans cover at least{" "}
+          <strong>{dataset.qualifyingMovementPp} percentage points</strong> of meter movement (bounding rounding error) and a
+          model-group cap saw calls from that group alone.
         </p>
         {qualifying.length > 0 ? (
           <div className="table-scroll">
-            <table className="board-table">
+            <table className="sub-table">
               <thead>
                 <tr>
-                  <th scope="col">Harness</th>
-                  <th scope="col">Meter</th>
-                  <th scope="col">Dates</th>
-                  <th scope="col" className="align-right">Measured</th>
-                  <th scope="col" className="align-right">Full week est.</th>
-                  <th scope="col" className="align-right">30-day projection</th>
+                  <th scope="col">Account &amp; meter</th>
+                  <th scope="col">Cycle</th>
+                  <th scope="col" className="num">Full week est.</th>
+                  <th scope="col" className="num">30-day est.</th>
                   <th scope="col">vs. SemiAnalysis</th>
                 </tr>
               </thead>
               <tbody>
                 {qualifying.map((w) => {
+                  const brand = providerBrand(w.provider);
                   const proj = windowMonthlyProjection(w);
                   const bench = benchmarkForWindow(w);
+                  const model = dominantModelParts(w);
                   return (
                     <tr key={`${w.harness}-${w.meter}-${w.resetsAt}`}>
                       <th scope="row">
                         <span className="sub-inline-lab">
-                          <ProviderLogo provider={providerBrand(w.provider)} size={14} />
+                          <ProviderLogo provider={brand} size={15} />
                           <span>{w.harness}</span>
                         </span>
-                        <span>{w.plan}</span>
+                        <span className="sub-cell-sub">
+                          {w.plan} · {meterLabel(w.meter)}
+                        </span>
                       </th>
-                      <td>{meterLabel(w.meter)}</td>
-                      <td>{windowSpan(w)}</td>
-                      <td className="mono align-right">{w.cleanMovementPp} pp</td>
-                      <td className="mono align-right"><strong>{usd(w.estimateUsd!)}</strong></td>
-                      <td className="mono align-right">
-                        {proj ? `${usd(proj.monthUsd)}${proj.multiple ? ` (${proj.multiple})` : ""}` : "—"}
+                      <td className="nowrap">{windowSpan(w)}</td>
+                      <td className="mono num">
+                        <span className="sub-cell-main">{usd(w.estimateUsd!)}</span>
+                        <span className="sub-cell-sub">{w.cleanMovementPp} pp clean span</span>
                       </td>
-                      <td>
-                        {bench && proj
-                          ? `${(proj.monthUsd / bench.api).toFixed(2)}× of ${usd(bench.api)} (${subscriptionModelLabel(bench.model)})`
-                          : dominantModelSummary(w)}
+                      <td className="mono num">
+                        {proj ? (
+                          <>
+                            <span className="sub-cell-main">{usd(proj.monthUsd)}</span>
+                            {proj.multiple && <span className="sub-cell-sub">{proj.multiple} plan fee</span>}
+                          </>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="nowrap">
+                        {bench && proj ? (
+                          <>
+                            <span className="sub-cell-main">{(proj.monthUsd / bench.api).toFixed(2)}× of SemiAnalysis</span>
+                            <span className="sub-cell-sub">
+                              vs {usd(bench.api)} ({subscriptionModelLabel(bench.model)})
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <span className="sub-cell-main">{model.label}</span>
+                            {model.sharePct != null && <span className="sub-cell-sub">{model.sharePct}% of calls</span>}
+                          </>
+                        )}
                       </td>
                     </tr>
                   );
@@ -273,33 +343,36 @@ export default function SubscriptionsPage() {
       <section aria-labelledby="weekly-totals-heading">
         <h2 id="weekly-totals-heading">Weekly totals by provider</h2>
         <p className="sub-note">
-          UTC Monday weeks across all overall weekly meters (model-group meters are excluded so calls are never double-counted).
+          Combined API value across all tracked accounts per UTC week (overall weekly meters only, so calls are never double-counted).
         </p>
         <div className="table-scroll">
-          <table className="board-table">
+          <table className="sub-table">
             <thead>
               <tr>
                 <th scope="col">Week of</th>
                 <th scope="col">Provider</th>
-                <th scope="col" className="align-right">Harnesses</th>
-                <th scope="col" className="align-right">Priced floor</th>
-                <th scope="col" className="align-right">Attributed movement</th>
+                <th scope="col" className="num">Accounts</th>
+                <th scope="col" className="num">API value (min)</th>
+                <th scope="col" className="num">Clean-span share</th>
               </tr>
             </thead>
             <tbody>
               {[...dataset.weeks].reverse().map((w) => (
                 <tr key={`${w.week}-${w.provider}`}>
-                  <th scope="row" className="mono">{shortDay(w.week)}</th>
-                  <td>
+                  <th scope="row" className="mono nowrap">{shortDay(w.week)}</th>
+                  <td className="nowrap">
                     <span className="sub-inline-lab">
-                      <ProviderLogo provider={providerBrand(w.provider)} size={14} />
+                      <ProviderLogo provider={providerBrand(w.provider)} size={15} />
                       <span>{w.provider}</span>
                     </span>
                   </td>
-                  <td className="mono align-right">{w.harnesses}</td>
-                  <td className="mono align-right"><strong>{usd(w.floorUsd)}</strong></td>
-                  <td className="mono align-right">
-                    {w.cleanMovementPp} / {w.movementPp} pp ({formatShare(w.cleanShare)})
+                  <td className="mono num">{w.harnesses}</td>
+                  <td className="mono num"><strong>{usd(w.floorUsd)}</strong></td>
+                  <td className="mono num">
+                    <span className="sub-cell-main">{formatShare(w.cleanShare)}</span>
+                    <span className="sub-cell-sub">
+                      {w.cleanMovementPp} / {w.movementPp} pp
+                    </span>
                   </td>
                 </tr>
               ))}
@@ -315,50 +388,90 @@ export default function SubscriptionsPage() {
       <section aria-labelledby="december-study-heading">
         <h2 id="december-study-heading">December 2026 field study baseline</h2>
         <p className="sub-note">
-          Across 1.90 million model calls indexed between November 5 and December 13, 2026:
+          Measured across 1.90 million model calls indexed between November 5 and December 13, 2026:
         </p>
         <div className="table-scroll">
-          <table className="board-table">
+          <table className="sub-table">
             <thead>
               <tr>
                 <th scope="col">Subscription</th>
-                <th scope="col">Workload &amp; dates</th>
-                <th scope="col" className="align-right">Full week API</th>
-                <th scope="col" className="align-right">30-day est.</th>
-                <th scope="col" className="align-right">Cache read</th>
+                <th scope="col">Workload</th>
+                <th scope="col" className="num">Full week API</th>
+                <th scope="col" className="num">30-day est.</th>
+                <th scope="col" className="num">Cache read</th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Claude Ultra ($200)</th>
-                <td>Opus 5.5 + Fable 5.2 ({subscriptionStudy.claude.dates})</td>
-                <td className="mono align-right"><strong>{usd(subscriptionStudy.claude.mixed.apiUsd)}</strong></td>
-                <td className="mono align-right">{usd(claudeMixed.monthUsd)} ({formatMultiple(claudeMixed.monthUsd, 200)})</td>
-                <td className="mono align-right">{subscriptionStudy.claude.mixed.cachePct}%</td>
+                <th scope="row">
+                  <span className="sub-inline-lab">
+                    <ProviderLogo provider="anthropic" size={15} />
+                    <span>Claude Ultra</span>
+                  </span>
+                  <span className="sub-cell-sub">$200/mo</span>
+                </th>
+                <td className="nowrap">
+                  <span className="sub-cell-main">Opus 5.5 + Fable 5.2</span>
+                  <span className="sub-cell-sub">{subscriptionStudy.claude.dates}</span>
+                </td>
+                <td className="mono num"><strong>{usd(subscriptionStudy.claude.mixed.apiUsd)}</strong></td>
+                <td className="mono num">
+                  <span className="sub-cell-main">{usd(claudeMixed.monthUsd)}</span>
+                  <span className="sub-cell-sub">{formatMultiple(claudeMixed.monthUsd, 200)} fee</span>
+                </td>
+                <td className="mono num">{subscriptionStudy.claude.mixed.cachePct}%</td>
               </tr>
               <tr>
-                <th scope="row">Claude Ultra ($200)</th>
-                <td>Fable 5.2 cap hit at 51% overall ({subscriptionStudy.claude.dates})</td>
-                <td className="mono align-right"><strong>{usd(subscriptionStudy.claude.fable.apiUsd)}</strong></td>
-                <td className="mono align-right">{usd(claudeFable.monthUsd)} ({formatMultiple(claudeFable.monthUsd, 200)})</td>
-                <td className="mono align-right">{subscriptionStudy.claude.fable.cachePct}%</td>
+                <th scope="row">
+                  <span className="sub-inline-lab">
+                    <ProviderLogo provider="anthropic" size={15} />
+                    <span>Claude Ultra</span>
+                  </span>
+                  <span className="sub-cell-sub">$200/mo · Fable cap</span>
+                </th>
+                <td className="nowrap">
+                  <span className="sub-cell-main">Fable 5.2 (hit cap at 51% overall)</span>
+                  <span className="sub-cell-sub">{subscriptionStudy.claude.dates}</span>
+                </td>
+                <td className="mono num"><strong>{usd(subscriptionStudy.claude.fable.apiUsd)}</strong></td>
+                <td className="mono num">
+                  <span className="sub-cell-main">{usd(claudeFable.monthUsd)}</span>
+                  <span className="sub-cell-sub">{formatMultiple(claudeFable.monthUsd, 200)} fee</span>
+                </td>
+                <td className="mono num">{subscriptionStudy.claude.fable.cachePct}%</td>
               </tr>
               {subscriptionStudy.codex.windows.map((row) => {
                 const lo = row.apiUsd[0]!;
                 const hi = row.apiUsd[row.apiUsd.length - 1]!;
                 return (
                   <tr key={`${row.plan}-${row.dates}`}>
-                    <th scope="row">ChatGPT {row.plan} ({usd(row.feeUsd)})</th>
-                    <td>{row.model} ({row.dates})</td>
-                    <td className="mono align-right">
+                    <th scope="row">
+                      <span className="sub-inline-lab">
+                        <ProviderLogo provider="openai" size={15} />
+                        <span>ChatGPT {row.plan}</span>
+                      </span>
+                      <span className="sub-cell-sub">{usd(row.feeUsd)}/mo</span>
+                    </th>
+                    <td className="nowrap">
+                      <span className="sub-cell-main">{row.model}</span>
+                      <span className="sub-cell-sub">{row.dates}</span>
+                    </td>
+                    <td className="mono num">
                       <strong>{lo === hi ? usd(lo) : `${usd(lo)}–${usd(hi)}`}</strong>
                     </td>
-                    <td className="mono align-right">
-                      {lo === hi
-                        ? `${usd(thirtyDays(lo))} (${formatMultiple(thirtyDays(lo), row.feeUsd)})`
-                        : `${usd(thirtyDays(lo))}–${usd(thirtyDays(hi))}`}
+                    <td className="mono num">
+                      {lo === hi ? (
+                        <>
+                          <span className="sub-cell-main">{usd(thirtyDays(lo))}</span>
+                          <span className="sub-cell-sub">{formatMultiple(thirtyDays(lo), row.feeUsd)} fee</span>
+                        </>
+                      ) : (
+                        <span className="sub-cell-main">
+                          {usd(thirtyDays(lo))}–{usd(thirtyDays(hi))}
+                        </span>
+                      )}
                     </td>
-                    <td className="mono align-right">{row.cachePct != null ? `${row.cachePct}%` : "—"}</td>
+                    <td className="mono num">{row.cachePct != null ? `${row.cachePct}%` : "—"}</td>
                   </tr>
                 );
               })}
@@ -375,7 +488,7 @@ export default function SubscriptionsPage() {
       <section aria-labelledby="method-heading">
         <h2 id="method-heading">Method &amp; privacy</h2>
         <p className="sub-note">
-          Every published file contains only anonymous harness letters, plan tiers, dates, meter readings, call counts, and API-equivalent
+          Every published file contains only anonymous account letters, plan tiers, dates, meter readings, call counts, and API-equivalent
           dollars. No prompts, transcripts, account emails, or provider hashes leave the local machine. Download the complete dataset at{" "}
           <a href="/api/subscriptions">/api/subscriptions</a> or inspect how{" "}
           <a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">Vapor Trail prices transcripts and prompt-cache tiers</a>.

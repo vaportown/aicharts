@@ -952,37 +952,228 @@ a.model-link {
   align-items: center;
   gap: 7px;
   vertical-align: middle;
-}
-
-.sub-page .board-table .sub-inline-lab {
-  display: inline-flex;
-  color: var(--fg);
-  font-size: inherit;
-  font-weight: 600;
-}
-
-.sub-page .board-table .sub-inline-lab > span {
-  display: inline;
-  color: inherit;
-  font-size: inherit;
-  font-weight: inherit;
-}
-
-.sub-page .board-table td a {
   white-space: nowrap;
 }
 
-.sub-badge {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 10.5px;
+/* Dedicated subscription data tables: balanced widths, tabular right-aligned
+   numbers, crisp 2-line hierarchy, and zero awkward mid-phrase wraps. */
+.sub-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.sub-table :is(th, td) {
+  padding: 11px 14px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.sub-table thead th {
+  border-top: 0;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--fg-muted);
   background: var(--surface-subtle);
+  white-space: nowrap;
+}
+
+.sub-table tbody tr {
+  transition: background 100ms ease;
+}
+
+.sub-table tbody tr:hover {
+  background: var(--surface-subtle);
+}
+
+.sub-table tbody th {
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.sub-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sub-table .nowrap {
+  white-space: nowrap;
+}
+
+.sub-table td a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.sub-table td a:hover {
+  text-decoration-color: var(--fg);
+}
+
+.sub-cell-main {
+  display: block;
+  font-weight: 600;
+  color: var(--fg);
+  white-space: nowrap;
+}
+
+.sub-cell-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fg-muted);
+  white-space: nowrap;
+}
+
+.sub-cell-muted {
+  color: var(--fg-muted);
+  font-weight: 400;
+}
+
+.sub-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: nowrap;
+  color: var(--fg-muted);
+  background: var(--surface-subtle);
   border: 1px solid var(--border-strong);
-  vertical-align: middle;
+}
+
+.sub-pill--open {
+  color: var(--brand-openai);
+  border-color: color-mix(in srgb, var(--brand-openai) 35%, var(--border-strong));
+  background: color-mix(in srgb, var(--brand-openai) 10%, transparent);
+}
+
+.sub-pill--full {
+  color: var(--fg);
+  border-color: var(--border-strong);
+  background: var(--surface-subtle);
+}
+
+.sub-pill--mult {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--fg);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+}
+
+.sub-date-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* Inline horizontal weekly meter gauge */
+.sub-gauge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.sub-gauge__track {
+  width: 56px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sub-gauge__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand-openai);
+}
+
+.sub-gauge__fill--anthropic {
+  background: var(--brand-anthropic);
+}
+
+.sub-gauge__fill--openai {
+  background: var(--brand-openai);
+}
+
+.sub-gauge__fill--google {
+  background: var(--brand-google);
+}
+
+.sub-gauge__pct {
+  min-width: 4.5ch;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+/* Subtle comparative bar inside SemiAnalysis API value column */
+.sub-valbar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  white-space: nowrap;
+}
+
+.sub-valbar strong {
+  min-width: 7.5ch;
+  text-align: right;
+}
+
+.sub-valbar__track {
+  width: 72px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.sub-valbar__fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.sub-valbar__fill--anthropic {
+  background: var(--brand-anthropic);
+}
+
+.sub-valbar__fill--openai {
+  background: var(--brand-openai);
+}
+
+.sub-valbar__fill--google {
+  background: var(--brand-google);
+}
+
+@media (max-width: 640px) {
+  .sub-table :is(th, td) {
+    padding: 9px 10px;
+    font-size: 13px;
+  }
+
+  .sub-valbar__track,
+  .sub-gauge__track {
+    width: 40px;
+  }
 }
 
 .sub-cards {
