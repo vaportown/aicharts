@@ -99,11 +99,14 @@ export function windowSpan(w: HarnessWindow): string {
 export const formatPct = (value: number) => `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
 export const formatShare = (value: number | null) => (value === null ? "—" : `${Math.round(value * 100)}%`);
 export const formatMultiple = (apiUsd: number, feeUsd: number) => `${(apiUsd / feeUsd).toFixed(1)}×`;
+export const formatCalls = (calls: number) => `${calls.toLocaleString("en-US")} ${calls === 1 ? "call" : "calls"}`;
+export const formatPlanMeta = (plan: string, feeUsd: number | null) =>
+  feeUsd != null ? `${plan} · ${usd(feeUsd)}/mo` : plan;
 
 export function meterLabel(meter: string): string {
-  if (meter === "weekly") return "Weekly (all models)";
+  if (meter === "weekly") return "All models";
   const group = meter.slice(0, -" weekly".length);
-  return `Weekly (${group[0]!.toUpperCase()}${group.slice(1)})`;
+  return `${group[0]!.toUpperCase()}${group.slice(1)} cap`;
 }
 
 export function latestWeekly(dataset: HarnessWindowsDataset = harnessWindowsDataset): HarnessWindow[] {
@@ -116,6 +119,45 @@ export function latestWeekly(dataset: HarnessWindowsDataset = harnessWindowsData
   return [...latest.values()].sort(
     (a, b) => a.provider.localeCompare(b.provider) || a.harness.length - b.harness.length || a.harness.localeCompare(b.harness),
   );
+}
+
+/**
+ * Picks the most recent overall weekly window per harness that actually has
+ * both meter movement (> 0 pp) and captured priced API calls (> $0).
+ * Avoids showing confusing `$0` (0-call) or `0% -> 0%` placeholder cycles
+ * in the main summary table while still letting users inspect every raw window
+ * on per-provider pages and `/api/subscriptions`.
+ */
+export function latestMeasuredWeekly(dataset: HarnessWindowsDataset = harnessWindowsDataset): {
+  rows: HarnessWindow[];
+  fellBackCount: number;
+} {
+  const rawLatest = latestWeekly(dataset);
+  const byHarness = new Map<string, HarnessWindow[]>();
+  for (const w of dataset.windows) {
+    if (w.meter !== "weekly" || w.superseded) continue;
+    const list = byHarness.get(w.harness) ?? [];
+    list.push(w);
+    byHarness.set(w.harness, list);
+  }
+
+  let fellBackCount = 0;
+  const rows: HarnessWindow[] = [];
+  for (const newest of rawLatest) {
+    const isMeasured = (w: HarnessWindow) => w.movementPp > 0 && w.calls > 0 && (w.floorUsd ?? 0) > 0;
+    if (isMeasured(newest)) {
+      rows.push(newest);
+      continue;
+    }
+    const candidates = (byHarness.get(newest.harness) ?? [])
+      .filter(isMeasured)
+      .sort((a, b) => b.resetsAt.localeCompare(a.resetsAt));
+    if (candidates[0]) {
+      rows.push(candidates[0]);
+      fellBackCount++;
+    }
+  }
+  return { rows, fellBackCount };
 }
 
 export function qualifyingWindows(dataset: HarnessWindowsDataset = harnessWindowsDataset): HarnessWindow[] {
@@ -147,6 +189,15 @@ export function dominantModelSummary(w: HarnessWindow): string {
   const top = w.models[0]!;
   if (top.share <= 0) return subscriptionModelLabel(top.model);
   return `${subscriptionModelLabel(top.model)} (${Math.round(top.share * 100)}%)`;
+}
+
+export function dominantModelParts(w: HarnessWindow): { label: string; sharePct: number | null } {
+  if (!w.models.length) return { label: "—", sharePct: null };
+  const top = w.models[0]!;
+  return {
+    label: subscriptionModelLabel(top.model),
+    sharePct: top.share > 0 ? Math.round(top.share * 100) : null,
+  };
 }
 
 export function windowMonthlyProjection(w: HarnessWindow): { monthUsd: number; multiple: string | null } | null {
