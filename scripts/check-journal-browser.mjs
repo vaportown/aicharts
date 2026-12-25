@@ -498,6 +498,19 @@ async function checkSite(browser, url) {
     const subJson = await subApi.json();
     assert.ok(Array.isArray(subJson.windows) && subJson.windows.length > 0);
     assert.equal(subJson.semianalysis.rows.length, 6);
+    assert.equal(await page.locator("main .freshness time").first().getAttribute("datetime"), subJson.checkedAt);
+    const weeklyCalls = subJson.windows.reduce(
+      (sum, w) => sum + (w.meter === "weekly" && !w.superseded ? w.calls : 0), 0,
+    );
+    const traffic = page.locator(".sub-kpi").filter({ hasText: "Live traffic" });
+    assert.equal(await traffic.locator(".sub-kpi__value").innerText(), `${weeklyCalls.toLocaleString("en-US")} calls`);
+    const liveCodex = subJson.aggregates.find((row) => row.id === "chatgpt-pro-200-gpt-6-3-astra");
+    const codexNote = page.locator(".sub-insight").filter({ hasText: "Subagents on live Codex runs" });
+    assert.equal(await codexNote.count(), liveCodex ? 1 : 0);
+    if (liveCodex) {
+      assert.equal(await codexNote.locator("strong").innerText(), `$${(liveCodex.monthlyUsd / 1000).toFixed(1)}k/mo`);
+      assert.ok((await codexNote.innerText()).includes(liveCodex.detailNote));
+    }
     // The API page documents every object, and its example is real data.
     await page.goto(url + "/api");
     assert.equal(await page.locator("table.data-table--fields").count(), 8);
@@ -548,6 +561,13 @@ async function checkSite(browser, url) {
   assert.ok(
     await page.getByRole("link", { name: "Compare models" }).isVisible(),
   );
+  // SVG titles must carry the same values before and after hydration.
+  await page.goto(url + "/subscriptions");
+  const plots = await page.locator(".sub-plot-svg").evaluateAll((charts) => charts.map((chart) => ({
+    label: chart.getAttribute("aria-label"),
+    title: chart.querySelector("title")?.textContent,
+  })));
+  assert.ok(plots.length > 0 && plots.every(({ label, title }) => label && title === label));
   // Without JavaScript, a model page still draws its chart and hides the controls.
   await page.goto(url + "/models/" + model.slug);
   assert.ok(await page.locator(".catalog-chart .pareto-svg").isVisible());

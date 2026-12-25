@@ -1,5 +1,17 @@
 [
   {
+    "slug": "subscription-meter-totals",
+    "date": "2026-12-25",
+    "title": "Updated weekly usage for Claude and Codex",
+    "summary": "Explore 33 anonymous quota windows through December 25. The live call count excludes duplicate readings from model-specific caps. The notes and comparison table now use the same estimates for Codex and Claude.",
+    "category": "Fixed",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "Compare subscription usage",
+      "href": "/subscriptions"
+    }
+  },
+  {
     "slug": "subscriptions-benchmarks-on-aicharts",
     "date": "2026-12-23",
     "title": "AI coding subscription benchmarks move to /subscriptions",

@@ -100,6 +100,9 @@ export function SubscriptionComparisonTable({ rows, linkToProvider = true }: Pro
               const xSemi = r.semiAnalysisMonthlyUsd != null ? xFor(r.semiAnalysisMonthlyUsd) : null;
               const modelSlug = r.model.replace(/\./g, "-");
               const hasModelPage = Boolean(catalog.find(modelSlug));
+              const plotLabel =
+                `${r.plan} ${r.modelLabel}: measured ${usd(r.monthlyUsd)} per month (${usd(r.lowMonthlyUsd)} to ${usd(r.highMonthlyUsd)})` +
+                (r.semiAnalysisMonthlyUsd != null ? `, SemiAnalysis ${usd(r.semiAnalysisMonthlyUsd)}` : "");
               const ratioText = r.ratioToSemiAnalysis != null ? `${r.ratioToSemiAnalysis.toFixed(2)}×` : "—";
               const semiSub =
                 r.semiAnalysisMonthlyUsd != null
@@ -154,12 +157,9 @@ export function SubscriptionComparisonTable({ rows, linkToProvider = true }: Pro
                       height="30"
                       viewBox={`0 0 ${plotW} 30`}
                       role="img"
-                      aria-label={`${r.plan} ${r.modelLabel}: measured ${usd(r.monthlyUsd)} per month (${usd(r.lowMonthlyUsd)} to ${usd(r.highMonthlyUsd)})${r.semiAnalysisMonthlyUsd ? `, SemiAnalysis ${usd(r.semiAnalysisMonthlyUsd)}` : ""}`}
+                      aria-label={plotLabel}
                     >
-                      <title>
-                        {r.plan} ({r.modelLabel}): measured {usd(r.monthlyUsd)}/mo (range {usd(r.lowMonthlyUsd)}–{usd(r.highMonthlyUsd)}/mo)
-                        {r.semiAnalysisMonthlyUsd ? ` vs SemiAnalysis ${usd(r.semiAnalysisMonthlyUsd)}/mo` : ""}
-                      </title>
+                      <title>{plotLabel}</title>
                       {/* Subtle reference gridlines */}
                       {ticks.map((t) => (
                         <line
