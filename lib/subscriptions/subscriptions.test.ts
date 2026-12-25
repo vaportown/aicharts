@@ -94,6 +94,39 @@ describe("harness windows anonymization and dataset invariants", () => {
     ]);
   });
 
+  test("sample labels and Codex floors follow the windows used in each estimate", () => {
+    const window = {
+      ...harnessWindowsDataset.windows[0]!,
+      superseded: false, start: "2026-12-17", end: "2026-12-21",
+      usedStart: 0, usedEnd: 25, cleanMovementPp: 25, cleanUsd: 100, floorUsd: 100,
+    };
+    const fable = {
+      ...window, plan: "Claude Ultra", meter: "fable weekly",
+      models: [{ model: "claude-fable-5-2", share: 1, calls: 1 }],
+    };
+    const codex = {
+      ...window, provider: "Codex", plan: "ChatGPT Pro 200", meter: "weekly",
+      models: [{ model: "gpt-6.3-astra", share: 1, calls: 1 }],
+    };
+    const before = computeSubscriptionAggregates({
+      ...EMPTY_HARNESS_WINDOWS,
+      windows: [{ ...fable, start: "2026-12-07", end: "2026-12-10" }, codex],
+    });
+    expect(before.find((a) => a.model === "claude-fable-5-2")?.sampleSummary).toBe("Full cap");
+    const partial = before.find((a) => a.model === "gpt-6.3-astra")!;
+    expect(partial.observedFloorMonthlyUsd).toBeNull();
+    expect(partial.detailNote).not.toContain("$");
+
+    const after = computeSubscriptionAggregates({
+      ...EMPTY_HARNESS_WINDOWS,
+      windows: [fable, { ...codex, usedEnd: 100, floorUsd: 700 }],
+    });
+    expect(after.find((a) => a.model === "claude-fable-5-2")?.sampleSummary).toBe("2 cycles · 125 pp");
+    const full = after.find((a) => a.model === "gpt-6.3-astra")!;
+    expect(full.observedFloorMonthlyUsd).toBe(3000);
+    expect(full.detailNote).toContain("$3.0k");
+  });
+
   test("aggregates produce clean monthly averages and honest error bars vs SemiAnalysis", () => {
     const aggs = computeSubscriptionAggregates(harnessWindowsDataset);
     expect(aggs.length).toBeGreaterThanOrEqual(6);

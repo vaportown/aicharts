@@ -268,13 +268,13 @@ export function computeSubscriptionAggregates(dataset: HarnessWindowsDataset): S
       cycles: fableObs.length,
       measuredPp: stats.totalPp,
       confidence: "solid",
-      sampleSummary: "Full cap + 59 pp",
+      sampleSummary: fablePostStudy.length ? `${fableObs.length} cycles · ${stats.totalPp} pp` : "Full cap",
       detailNote:
         "Fable hits its separate model-group cap at ~51% of the overall Claude Ultra meter (97.4% cache read), closely matching SemiAnalysis.",
     });
   }
 
-  // 4. ChatGPT Pro 200 ($200) — GPT-6.3 Astra (live Dec 14-23, incl. subagents)
+  // 4. ChatGPT Pro 200 ($200) — GPT-6.3 Astra (live, incl. subagents)
   const codex63Windows = dataset.windows.filter(
     (w) => !w.superseded && w.plan === "ChatGPT Pro 200" && w.meter === "weekly" && w.models[0]?.model === "gpt-6.3-astra",
   );
@@ -310,7 +310,8 @@ export function computeSubscriptionAggregates(dataset: HarnessWindowsDataset): S
       confidence: "solid",
       sampleSummary: `${codex63Clean.length} cycles · ${stats.totalPp} pp`,
       detailNote:
-        "Live Codex runs attribute parallel subagent calls to the parent account (~99% cache reads); independently corroborated by a single completed 0–100% week with a $22.5k/mo hard floor.",
+        "We count parallel subagent calls toward the parent account." +
+        (floorMo === null ? "" : ` At the highest observed full-week usage, the monthly equivalent is at least ${formatCompactUsd(floorMo)}.`),
     });
   }
 

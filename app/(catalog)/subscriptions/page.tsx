@@ -7,6 +7,7 @@ import { pageMetadata } from "@/journal/content";
 import { catalog } from "@/lib/catalog";
 import { computeSubscriptionAggregates, formatCompactUsd } from "@/lib/subscriptions/aggregate";
 import {
+  formatCalls,
   formatMultiple,
   harnessWindowsDataset,
   longDate,
@@ -36,7 +37,12 @@ export default function SubscriptionsPage() {
   const closestToSemi = [...exactMatches].sort(
     (a, b) => Math.abs((a.ratioToSemiAnalysis ?? 1) - 1) - Math.abs((b.ratioToSemiAnalysis ?? 1) - 1),
   )[0];
-  const totalLiveCalls = dataset.windows.reduce((s, w) => s + w.calls, 0);
+  const liveCodex = aggregates.find((a) => a.id === "chatgpt-pro-200-gpt-6-3-astra");
+  const fable = aggregates.find((a) => a.id === "claude-ultra-fable-5-2");
+  // Model-specific caps can report the same calls as the overall weekly meter.
+  const totalLiveCalls = dataset.windows
+    .filter((w) => w.meter === "weekly" && !w.superseded)
+    .reduce((sum, w) => sum + w.calls, 0);
 
   return (
     <article className="catalog-page sub-page">
@@ -78,10 +84,10 @@ export default function SubscriptionsPage() {
           </div>
         )}
         <div className="sub-kpi">
-          <span className="sub-kpi__label">Measured traffic</span>
-          <span className="sub-kpi__value mono">&gt;2.2M calls</span>
+          <span className="sub-kpi__label">Live traffic</span>
+          <span className="sub-kpi__value mono">{formatCalls(totalLiveCalls)}</span>
           <span className="sub-kpi__sub">
-            1.90M study + {Math.round(totalLiveCalls / 1000)}k live bound calls through {longDate(checkedAt)}
+            Across weekly meters through {longDate(checkedAt)}
           </span>
         </div>
       </div>
@@ -108,20 +114,25 @@ export default function SubscriptionsPage() {
               list rates lifts Codex Pro 200 (GPT-6.2 Astra) to <strong>2.31×</strong> SemiAnalysis even without subagents.
             </p>
           </div>
-          <div className="sub-insight">
-            <h3>Subagents on live Codex runs</h3>
-            <p>
-              Live GPT-6.3 Astra measurements attribute parallel subagent transcripts to the parent account, pushing average value
-              to <strong>$23.3k/mo</strong> (independently backed by a $22.5k/mo single-week hard floor on Codex D).
-            </p>
-          </div>
-          <div className="sub-insight">
-            <h3>Model-group caps split Claude Ultra</h3>
-            <p>
-              Claude Fable 5.2 hits its separate weekly cap around <strong>$2.2k/mo</strong> (<strong>0.90×</strong> SemiAnalysis)
-              with only ~51% of the overall meter used, whereas Opus 5.5 and 5.6 draw from the full weekly pool.
-            </p>
-          </div>
+          {liveCodex && (
+            <div className="sub-insight">
+              <h3>Subagents on live Codex runs</h3>
+              <p>
+                {liveCodex.modelLabel} averages <strong>{formatCompactUsd(liveCodex.monthlyUsd)}/mo</strong> in API value.{" "}
+                {liveCodex.detailNote}
+              </p>
+            </div>
+          )}
+          {fable?.ratioToSemiAnalysis != null && (
+            <div className="sub-insight">
+              <h3>Model-group caps split Claude Ultra</h3>
+              <p>
+                {fable.modelLabel} has a separate weekly cap worth an estimated <strong>{formatCompactUsd(fable.monthlyUsd)}/mo</strong>{" "}
+                (<strong>{fable.ratioToSemiAnalysis.toFixed(2)}×</strong> SemiAnalysis). In the field study, it ran out at{" "}
+                {subscriptionStudy.claude.fable.overallEnd}% of the overall weekly allowance.
+              </p>
+            </div>
+          )}
         </div>
       </section>
 
