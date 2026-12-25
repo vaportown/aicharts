@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-24T23:26:23Z",
-  "checkedAt": "2026-12-24T23:26:23Z",
-  "snapshotDate": "2026-12-24",
+  "updatedAt": "2026-12-25T05:27:31Z",
+  "checkedAt": "2026-12-25T05:27:31Z",
+  "snapshotDate": "2026-12-25",
   "sources": [
     {
       "id": "terminal-bench",
@@ -331,15 +331,15 @@
       "name": "DeepSeek V4.1 Flash 1214",
       "provider": "deepseek",
       "releaseDate": "2026-12-14",
-      "modifiedOn": "2026-12-24",
+      "modifiedOn": "2026-12-25",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
       "announcementUrl": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214",
       "pricing": {
-        "inputPer1M": 0.02,
-        "outputPer1M": 0.1,
-        "cachedInputPer1M": 0.018,
+        "inputPer1M": 0.013,
+        "outputPer1M": 0.21,
+        "cachedInputPer1M": 0.006,
         "maxInputTokens": 1048576
       },
       "terminalBench": {
@@ -3042,15 +3042,15 @@
       "name": "DeepSeek V4 Pro 0813",
       "provider": "deepseek",
       "releaseDate": "2026-08-12",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-25",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
       "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4-pro-0813",
       "pricing": {
-        "inputPer1M": 0.66,
-        "outputPer1M": 1.98,
-        "cachedInputPer1M": 0.022,
+        "inputPer1M": 1.32,
+        "outputPer1M": 3.96,
+        "cachedInputPer1M": 0.044,
         "maxInputTokens": 1048576
       },
       "terminalBench": {
