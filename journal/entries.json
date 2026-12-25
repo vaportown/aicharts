@@ -1,5 +1,17 @@
 [
   {
+    "slug": "codex-weekly-reset-2026-12-25",
+    "date": "2026-12-25",
+    "title": "Codex usage before and after a weekly reset",
+    "summary": "Compare two readings from the same ChatGPT Pro 200 account on December 25. The meter showed 99% used in one cycle and 1% in the next. The subscription data now covers 34 anonymous windows and 326,178 calls across weekly meters.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See the recorded Codex cycles",
+      "href": "/subscriptions/codex#provider-raw"
+    }
+  },
+  {
     "slug": "subscription-meter-totals",
     "date": "2026-12-25",
     "title": "Updated weekly usage for Claude and Codex",
