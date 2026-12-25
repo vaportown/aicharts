@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-25T05:27:31Z",
-  "checkedAt": "2026-12-25T05:27:31Z",
+  "updatedAt": "2026-12-25T18:28:53Z",
+  "checkedAt": "2026-12-25T18:28:53Z",
   "snapshotDate": "2026-12-25",
   "sources": [
     {
@@ -337,9 +337,9 @@
       "openWeight": true,
       "announcementUrl": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214",
       "pricing": {
-        "inputPer1M": 0.013,
-        "outputPer1M": 0.21,
-        "cachedInputPer1M": 0.006,
+        "inputPer1M": 0.02,
+        "outputPer1M": 0.1,
+        "cachedInputPer1M": 0.018,
         "maxInputTokens": 1048576
       },
       "terminalBench": {
@@ -1508,15 +1508,15 @@
       "name": "DeepSeek V4.1 Flash 1017",
       "provider": "deepseek",
       "releaseDate": "2026-10-17",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-25",
       "deprecated": true,
       "supersededOn": "2026-12-14",
       "openWeight": true,
       "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "pricing": {
-        "inputPer1M": 0.098,
-        "outputPer1M": 0.294,
-        "cachedInputPer1M": 0.0029,
+        "inputPer1M": 0.04,
+        "outputPer1M": 0.3,
+        "cachedInputPer1M": 0.0111,
         "maxInputTokens": 1048576
       },
       "terminalBench": {
@@ -2410,15 +2410,15 @@
       "name": "DeepSeek V4.1 Flash",
       "provider": "deepseek",
       "releaseDate": "2026-09-09",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-25",
       "deprecated": true,
       "supersededOn": "2026-10-17",
       "openWeight": true,
       "announcementUrl": null,
       "pricing": {
-        "inputPer1M": 0.13,
-        "outputPer1M": 0.59,
-        "cachedInputPer1M": 0.002,
+        "inputPer1M": 0.05,
+        "outputPer1M": 0.24,
+        "cachedInputPer1M": 0.018,
         "maxInputTokens": 1048576
       },
       "terminalBench": null,
