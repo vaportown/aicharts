@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-25T18:28:53Z",
-  "checkedAt": "2026-12-25T18:28:53Z",
-  "snapshotDate": "2026-12-25",
+  "updatedAt": "2026-12-26T05:26:25Z",
+  "checkedAt": "2026-12-26T05:26:25Z",
+  "snapshotDate": "2026-12-26",
   "sources": [
     {
       "id": "terminal-bench",
@@ -1508,15 +1508,15 @@
       "name": "DeepSeek V4.1 Flash 1017",
       "provider": "deepseek",
       "releaseDate": "2026-10-17",
-      "modifiedOn": "2026-12-25",
+      "modifiedOn": "2026-12-26",
       "deprecated": true,
       "supersededOn": "2026-12-14",
       "openWeight": true,
       "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "pricing": {
-        "inputPer1M": 0.04,
-        "outputPer1M": 0.3,
-        "cachedInputPer1M": 0.0111,
+        "inputPer1M": 0.045,
+        "outputPer1M": 0.25,
+        "cachedInputPer1M": 0.0025,
         "maxInputTokens": 1048576
       },
       "terminalBench": {
