@@ -5,7 +5,7 @@ import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
 import { gradeSource } from "@/lib/evidence";
 import { Freshness } from "@/components/catalog/freshness";
 import { OtherSetups, Provenance } from "@/components/catalog/run-details";
-import { DecisionLinks } from "@/components/catalog/decision-links";
+import { EditorTurn } from "@/components/catalog/editor-turn";
 import { CatalogChart } from "@/components/catalog/catalog-chart";
 import { PairList } from "@/components/catalog/pair-list";
 import { Questions } from "@/components/catalog/questions";
@@ -392,7 +392,7 @@ export default async function ModelPage({ params }: { params: Params }) {
             <Cite n={cite.prices} />
           </p>
         )}
-        <DecisionLinks first={{ slug: release.slug, name: release.name }} placement="model" />
+        <EditorTurn first={release} />
       </section>
 
       {pairs.length > 0 && (

@@ -4,7 +4,7 @@ import { studyPath } from "@/lib/scenario";
 
 export const metadata = pageMetadata(
   "AI cost calculators | Attempts, reasoning effort, and editor turns",
-  "Compare the price of trying a task twice, choosing a different effort, or paying for a month of coding-agent turns at your own cache rate.",
+  "Compare the price of trying a task twice, choosing a different effort, or estimating a cached follow-up turn in your editor.",
   "/calculator",
 );
 
@@ -23,9 +23,9 @@ export default function CalculatorPage() {
       <a href="/effort">Compare reasoning settings</a>
     </section>
     <section>
-      <h2>A month of coding in your editor</h2>
-      <p>Choose a supported model, turns per day, context size, and prompt cache hit rate. A turn and a benchmark attempt use different amounts of work.</p>
-      <a referrerPolicy="origin" href="https://vapor.town/tools/agent-cost-calculator">Estimate monthly API costs on Vapor ↗</a>
+      <h2>One cached turn in your editor</h2>
+      <p>Compare the same 90,000 cached input tokens, 10,000 fresh input tokens and 1,000 output tokens at two models’ API rates. Multiply by the number of similar turns you expect in a month.</p>
+      <a href="/compare/gemini-4-hydrogen-vs-gpt-6-luna#editor-turn">See the calculation for Gemini 4 Hydrogen and GPT-6 Luna</a>
     </section>
   </article>;
 }

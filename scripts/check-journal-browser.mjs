@@ -598,6 +598,10 @@ async function checkSite(browser, url) {
     ["/local", "/"],
     ["/local/devices/android/oneplus-12", "/"],
     ["/calculator", "/calculator"],
+    ["/usage", "/calculator"],
+    ["/usage/codex", "/calculator"],
+    ["/gpt-subsidy", "/subscriptions"],
+    ["/gpt-subsidy/claude", "/subscriptions"],
     ["/effort", "/effort"],
     ["/effort/xhigh-vs-high", "/effort"],
   ]) {

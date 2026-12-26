@@ -5,6 +5,8 @@ import { pageMetadata } from "@/journal/content";
 import { afterMiss, overlap, passAt, TASKS, TRIALS } from "@/lib/attempts";
 import { board, boardPath } from "@/lib/board";
 import { catalog, pairSlug, SITE_URL } from "@/lib/catalog";
+import { showsEditorTurn } from "@/lib/editor-turn";
+import { compatible } from "@/lib/evidence";
 import { queryParams, type SearchValues } from "@/lib/explorer-state";
 import { example, percent, scenarioFrom, scenarioParams, scenarioRates, studyDate, studyPath, studyUrl } from "@/lib/scenario";
 import { expanded, study } from "@/lib/study";
@@ -54,6 +56,10 @@ function setupPair(first: string, other: string) {
 
 export default async function Study({ searchParams }: StudyProps) {
   const { state, invalid } = scenarioFrom(queryParams(await searchParams));
+  const models = new Set(study.map(s => s.slug));
+  const turnPairs = catalog.pairs.filter(({ first, second }) =>
+    models.has(first.slug) && models.has(second.slug) && showsEditorTurn(first.slug, second.slug) &&
+    first.terminalBench && second.terminalBench && compatible(first.terminalBench, second.terminalBench));
   return <article className="catalog-page study">
     <Breadcrumbs trail={[{ name: "Terminal-Bench", href: "/benchmarks/terminal-bench" }, { name: "Retry or switch", href: studyPath }]} />
     <header className="page-head">
@@ -63,7 +69,7 @@ export default async function Study({ searchParams }: StudyProps) {
         {" "}Across <a href="#sample">{expanded.length} setups</a>, it was <strong>{all.positive} of {all.unequal}</strong>.
         These estimates pair published attempts on {TASKS} tasks. We did not run a live retry experiment.</p>
     </header>
-    <Retry setups={study} initial={state} invalid={invalid} />
+    <Retry setups={study} initial={state} invalid={invalid} turnPairs={turnPairs.map(p => p.slug)} />
     <section>
       <h2>What a miss tells you</h2>
       <p><strong>{headline}</strong> A higher overall score can hide which tasks an alternative solves.</p>

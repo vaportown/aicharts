@@ -48,7 +48,7 @@ bun run dev
 
 ## What you can read
 
-- [`/effort`](https://aicharts.io/effort) shows what changed between adjacent tested settings of the same model. [`/calculator`](https://aicharts.io/calculator) separates benchmark attempts from session prices.
+- [`/effort`](https://aicharts.io/effort) shows what changed between adjacent tested settings of the same model. [`/calculator`](https://aicharts.io/calculator) separates benchmark attempts from cached editor turns.
 - [`/benchmarks/terminal-bench`](https://aicharts.io/benchmarks/terminal-bench) includes the three-lab catalog and an all-setups view. See alternative providers, agents, and routers, including setups outside the release API.
 - [`/`](https://aicharts.io): the explorer. Compare a model with today's lineup or the models available on its release day. Pick the benchmark above the chart.
 - [`/models`](https://aicharts.io/models) and `/models/<slug>`: a page per release with its Terminal-Bench run, Epoch AI scores, API prices, frontier stars and links to its comparisons.
@@ -126,9 +126,9 @@ The release pages use `data/releases.json` at build time. The additional explore
 
 ## Related tools
 
-- [Vapor Coding Models](https://vapor.town/models): coding model API rates, prompt-caching costs, and subscription tier comparisons for Claude Code, Codex, and Antigravity.
+- [Cached editor turn example](https://aicharts.io/compare/gemini-4-hydrogen-vs-gpt-6-luna#editor-turn) shows how much the same cached prompt and response would cost at two models’ API rates.
 - [Vapor Trail](https://github.com/vaportown/vapor-trail): local SQLite token and cache-tier cost ledger for Claude Code, Codex, and Antigravity sessions.
-- [AI Agent Cost Calculator](https://vapor.town/tools/agent-cost-calculator): estimate coding-agent session costs across models and plans.
+- [Subscription benchmarks](https://aicharts.io/subscriptions) compare measured usage allowances for Claude Code, Codex, and Antigravity.
 
 ## License
 

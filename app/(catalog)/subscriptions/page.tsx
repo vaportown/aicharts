@@ -253,7 +253,7 @@ export default function SubscriptionsPage() {
           conservative ±10% workload floor on single/partial cycles). No prompts, transcripts, account emails, or provider hashes
           ever leave the local machine; inspect the full anonymized dataset at <a href="/api/subscriptions">/api/subscriptions</a>{" "}
           or read how{" "}
-          <a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">Vapor Trail prices transcripts and prompt caches</a>.
+          <a href="https://github.com/vaportown/vapor-trail">Vapor Trail prices transcripts and prompt caches</a>.
         </p>
       </section>
     </article>

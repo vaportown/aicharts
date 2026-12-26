@@ -1,5 +1,17 @@
 [
   {
+    "slug": "cached-editor-turn-costs",
+    "date": "2026-12-26",
+    "title": "Compare the cost of one cached editor turn",
+    "summary": "See how cached input, fresh input and output contribute to the price of a follow-up turn. Supported comparisons now show the calculation beside the benchmark results. The retry study links to current prices for your selected models.",
+    "category": "Fixed",
+    "surfaces": ["Website", "Docs"],
+    "link": {
+      "label": "Compare Hydrogen and Luna turn costs",
+      "href": "/compare/gemini-4-hydrogen-vs-gpt-6-luna#editor-turn"
+    }
+  },
+  {
     "slug": "codex-weekly-reset-2026-12-25",
     "date": "2026-12-25",
     "title": "Codex usage before and after a weekly reset",

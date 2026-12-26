@@ -571,9 +571,8 @@ export function AgentComparison({
       <section aria-labelledby="subscriptions-and-pooling">
         <h2 id="subscriptions-and-pooling">How does this translate to my subscription?</h2>
         <p>The benchmark reports API costs. Subscription limits and cached turns have different units.
-          {" "}<a href="https://vapor.town/blog/measuring-ai-subscription-subsidies">See the subscription cost study on Vapor</a>.
-          {groups.some((g) => g.harness.id === "codex") && groups.some((g) => g.harness.id === "claude-code") &&
-            <> <a href="https://vapor.town/compare/codex-vs-claude-code">Walk through the same repository task with Codex and Claude Code</a>.</>}
+          {" "}<a href="/subscriptions">Compare measured subscription limits</a> or{" "}
+          <a href="/calculator">see how a cached editor turn is priced</a>.
         </p>
       </section>
 

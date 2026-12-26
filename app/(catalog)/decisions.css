@@ -1,6 +1,6 @@
 /* Evidence stays in reading order, including on screens too narrow for a table. */
 .pair-page > .page-head {margin-top: 16px}
-.pair-page > :is(.choose-model-pair,.pair-answer,.retry,.helpful,.decision-links) {margin-top: 16px}
+.pair-page > :is(.choose-model-pair,.pair-answer,.retry,.helpful,.editor-turn) {margin-top: 16px}
 .pair-page > .choose-model-pair,.scenario-pickers,.plans,.run-cards {
   display:grid;
   grid-template-columns: repeat(2,minmax(0,1fr));
@@ -23,12 +23,12 @@
 .run-readout strong,.plan-head b {font-size:26px;line-height:1.22;letter-spacing:-.035em}
 .run-readout span {font-size:15px}
 .provenance,.run-card details {font-size:13px;line-height:1.5}
-.provenance a,.run-card p a,.source-links a,.retry-top a,.decision-links a,.exports a,.run-card > a {text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)}
-.provenance a:hover,.source-links a:hover,.run-card a:hover,.retry-top a:hover,.decision-links a:hover,.exports a:hover {text-decoration-color:currentColor}
+.provenance a,.run-card p a,.source-links a,.retry-top a,.editor-turn a,.exports a,.run-card > a {text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--border-strong)}
+.provenance a:hover,.source-links a:hover,.run-card a:hover,.retry-top a:hover,.editor-turn a:hover,.exports a:hover {text-decoration-color:currentColor}
 .retry {border:1px solid var(--border-strong);border-radius:14px;padding:22px;background:var(--surface-subtle);scroll-margin-top:12px}
 .retry-top h2 {margin:0}
-.retry-top a,.source-links,.exports,.cost-controls,.helpful,.decision-links {font-size:14px}
-.scenario-controls,.scenario-modes,.helpful,.decision-links,.source-links,.exports {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
+.retry-top a,.source-links,.exports,.cost-controls,.helpful {font-size:14px}
+.scenario-controls,.scenario-modes,.helpful,.source-links,.exports {display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
 .scenario-modes {gap:3px;padding:3px;border:1px solid var(--border-strong);border-radius:9px}
 .scenario-controls,.scenario-pickers,.attempt-count,.retry details,.source-links,.exports {margin-top:14px}
 .scenario-controls button,.exports button,.helpful button {
@@ -67,10 +67,9 @@
 .count-grid :is(td,th,caption) {text-align:left;padding:6px 9px;border-bottom:1px solid var(--border)}
 .count-grid thead {background:var(--surface);position:sticky;top:0}
 .count-grid [data-only] {background:var(--brand-google-soft)}
-.decision-links {border-inline-start:3px solid var(--border-strong);padding-inline-start:14px}
-.decision-links p {margin:0;flex-basis:100%;color:var(--fg-muted)}
-.decision-links strong {color:var(--fg)}
-.retry .decision-links {margin-top:20px}
+.editor-turn {font-size:14px;scroll-margin-top:90px}
+.editor-turn > p {color:var(--fg-muted);margin:6px 0 12px}
+.editor-turn .turn-price {color:var(--fg);font-weight:600;font-size:22px;font-variant-numeric:tabular-nums}
 .study .page-head .lead {margin-top:16px}
 .study section > :is(p,ol,ul) {max-width:76ch}
 .study section > :is(ol,ul) {padding-left:20px}
@@ -115,7 +114,7 @@
   .cost-controls input {font-size:16px}
   .exports,.source-links {gap:8px 12px}
   .retry-top a,.source-links {font-size:13px}
-  .decision-links a {min-height:30px}
+  .editor-turn .run-cards {grid-template-columns:1fr}
 }
 @media (scripting:none) {
   .catalog-page .js-only,.pair-page > .choose-model-pair {display:none}

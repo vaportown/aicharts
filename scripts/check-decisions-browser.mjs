@@ -84,14 +84,20 @@ export async function checkDecisions(browser, url, pick) {
         assert.match(await page.locator("tr:target").innerText(), /GPT-6 Astra/);
         await go(missing);
         assert.match(await page.locator(".pair-answer").innerText(), /GPQA Diamond/);
-        assert.equal(await page.locator(".retry,.decision-links").count(), 0);
+        assert.equal(await page.locator(".retry,.editor-turn").count(), 0);
         await go(pair);
-        assert.equal(await page.locator(".run-cards .run-card").count(), 2);
+        assert.equal(await page.locator(".pair-answer .run-cards .run-card").count(), 2);
         assert.match(await page.locator(".paired-counts").innerText(), /50\/420.*211\/525/);
-        const rates = new URL(await page.locator("a[data-rates]").getAttribute("href"));
-        assert.deepEqual(Object.fromEntries(rates.searchParams), {
-          model: "gpt-6-3-astra", vs: "gemini-4-carbon", metric: "warmTurn", from: "aicharts", placement: "pair",
+        const turn = page.locator("#editor-turn");
+        assert.match(await turn.innerText(), /90,000 cached.*10,000 fresh.*1,000 output/s);
+        assert.deepEqual(await turn.locator(".run-card strong").allTextContents(), ["GPT-6.3 Astra", "Gemini 4 Carbon"]);
+        const prices = (await (await page.request.get(url + "/api/releases")).json()).releases;
+        const turnPrices = slugs => slugs.map(slug => {
+          const p = prices.find(r => r.slug === slug).pricing;
+          return "$" + ((90 * p.cachedInputPer1M + 10 * p.inputPer1M + p.outputPer1M) / 1000).toFixed(5);
         });
+        assert.deepEqual(await turn.locator(".turn-price").allTextContents(), turnPrices(["gpt-6-3-astra", "gemini-4-carbon"]));
+        assert.equal(await page.locator('a[href^="https://vapor.town/"]').count(), 0);
         if (javaScriptEnabled) {
           await button("⇄ Swap setups").click();
           await page.locator(".retry h3").filter({hasText:"Gemini 4 Carbon"}).waitFor();
@@ -110,6 +116,17 @@ export async function checkDecisions(browser, url, pick) {
           assert.match(await page.locator(".caution").innerText(), /Without a reliable check/);
           assert.match(await page.locator(".plans").innerText(), /68.18%/);
         }
+        await page.getByRole("link", {name: /Compare current cached turn costs/}).click();
+        await page.waitForURL(url + pair + "#editor-turn");
+        await page.locator("#editor-turn:target").waitFor();
+        await fits();
+        await go("/calculator");
+        await page.getByRole("link", {name: /See the calculation/}).click();
+        await page.waitForURL(url + "/compare/gemini-4-hydrogen-vs-gpt-6-luna#editor-turn");
+        await page.locator("#editor-turn:target").waitFor();
+        assert.deepEqual(await turn.locator(".run-card strong").allTextContents(), ["Gemini 4 Hydrogen", "GPT-6 Luna"]);
+        assert.deepEqual(await turn.locator(".turn-price").allTextContents(), turnPrices(["gemini-4-hydrogen", "gpt-6-luna"]));
+        await fits();
         await go(study);
         assert.match(await page.locator(".study .page-head").innerText(), /47 of 65.*123 of 252/s);
         await page.locator('.study .page-head a[href="#sample"]').click();

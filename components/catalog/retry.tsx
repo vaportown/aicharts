@@ -3,7 +3,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { CompactPicker } from "../compact-picker";
 import { measure } from "../article-action";
-import { DecisionLinks } from "./decision-links";
 import { observeView } from "@/lib/observe-view";
 import { afterMiss, allocation, overlap, sensitivity, TRIALS } from "@/lib/attempts";
 import {
@@ -71,9 +70,10 @@ type Props = {
   invalid?: boolean;
   fallback?: Scenario;
   embedded?: boolean;
+  turnPairs?: readonly string[];
 };
 
-export function Retry({ setups, initial, invalid = false, fallback = example, embedded = false }: Props) {
+export function Retry({ setups, initial, turnPairs, invalid = false, fallback = example, embedded = false }: Props) {
   const [state, setState] = useState(initial);
   const [notice, setNotice] = useState(invalid);
   const [check, setCheck] = useState("");
@@ -85,6 +85,8 @@ export function Retry({ setups, initial, invalid = false, fallback = example, em
   const root = useRef<HTMLElement>(null);
   const a = setups.find((r) => r.slug === state.first)!;
   const b = setups.find((r) => r.slug === state.other)!;
+  const turnPair = turnPairs?.find(slug =>
+    slug === a.slug + "-vs-" + b.slug || slug === b.slug + "-vs-" + a.slug);
   const placement = embedded ? "pair" : "study";
   const prices = state.verified ? parseDollars(check || "0") : 0;
   const limit = parseDollars(budget);
@@ -237,6 +239,8 @@ export function Retry({ setups, initial, invalid = false, fallback = example, em
     </div>
     <span role="status">{message}</span>
     {manual && <textarea readOnly aria-label="Text to copy" rows={4} onFocus={(e) => e.target.select()} value={manual} />}
-    {!embedded && <DecisionLinks first={a} other={b} placement="study" />}
+    {turnPair && <p className="source-links">
+      <a href={"/compare/" + turnPair + "#editor-turn"}>Compare current cached turn costs for {a.name} and {b.name}</a>
+    </p>}
   </section>;
 }
