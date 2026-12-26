@@ -87,11 +87,11 @@ export function formatRatio(value: number): string {
   return `${value.toFixed(value >= 2 ? 1 : 2)}×`;
 }
 
-/** A per-million-token price: $3, $0.10, $1.25 or $0.075. */
+/** Show whole dollars, two places for cents, and the full rate for fractional cents. */
 export function formatPrice(perMillion: number): string {
   if (Number.isInteger(perMillion)) return `$${perMillion}`;
   const cents = perMillion.toFixed(2);
-  return `$${Number(cents) === perMillion ? cents : Number(perMillion.toFixed(3))}`;
+  return `$${Number(cents) === perMillion ? cents : perMillion}`;
 }
 
 export function formatContext(tokens: number): string {

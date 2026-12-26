@@ -1,5 +1,29 @@
 [
   {
+    "slug": "subscription-call-share-2026-12-26",
+    "date": "2026-12-26",
+    "title": "See how many calls went to the primary model",
+    "summary": "The recorded cycles now show each primary model’s percentage of all calls, including calls without a listed price. In one new Codex window, GPT-6.3 Astra handled 87% of 48,837 calls. The subscription data now covers 36 anonymous windows through December 26.",
+    "category": "Fixed",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "Compare the recorded Codex cycles",
+      "href": "/subscriptions/codex#provider-raw"
+    }
+  },
+  {
+    "slug": "fractional-cent-token-prices",
+    "date": "2026-12-26",
+    "title": "More precise prices for cached tokens",
+    "summary": "Model pages now show the full rate when a price includes a fraction of a cent. For example, the December 26 rate for DeepSeek V4.1 Flash 1017 was $0.0025 per million cached input tokens.",
+    "category": "Fixed",
+    "surfaces": ["Website"],
+    "link": {
+      "label": "See DeepSeek V4.1 Flash 1017 pricing",
+      "href": "/models/deepseek-v4-1-flash-1017#pricing"
+    }
+  },
+  {
     "slug": "cached-editor-turn-costs",
     "date": "2026-12-26",
     "title": "Compare the cost of one cached editor turn",
