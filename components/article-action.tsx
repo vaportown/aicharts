@@ -5,7 +5,7 @@ import type { ViewResult } from "@/lib/observe-view";
 
 type Action = "scenario viewed" | "scenario changed" | "scenario used" | "task inspected" |
   "evidence opened" | "citation copied" | "counts exported" | "chart exported" |
-  "answer helpful" | "answer unhelpful" | "rates viewed" | "rates opened" | "calculator viewed" | "calculator opened";
+  "answer helpful" | "answer unhelpful";
 type Event = "article cta viewed" | Action;
 let client: Analytics<Event> | undefined;
 const seen = new Set<string>();

@@ -28,7 +28,7 @@ export function GET() {
     `- [Retry or switch?](${SITE_URL}${studyPath}) On December 20, 2026, we compared 12 setups across 66 Terminal-Bench 4.1 tasks with five attempts each. In ${study.positive} of ${study.unequal} pairs with unequal scores, the lower scorer passed more often on the higher scorer’s misses than another attempt by the higher scorer. Across ${expanded.length} eligible setups, this held in ${all.positive} of ${all.unequal} pairs. These are pairings of prior trials. None received the failed attempt. Live recovery is unmeasured.`,
     `- [Task counts](${SITE_URL}${boardPath}/counts.csv), [pair counts](${SITE_URL}${boardPath}/pairs.csv), and [reviewed score records](${SITE_URL}${boardPath}). Prices are means per benchmark attempt. Check coverage before drawing cost conclusions.`,
     `- [Reasoning effort](${SITE_URL}/effort) compares adjacent measured settings within the same model and benchmark.`,
-    `- [Calculators](${SITE_URL}/calculator) separates retries, reasoning effort, and monthly session costs.`,
+    `- [Calculators](${SITE_URL}/calculator) separates retries, reasoning effort, and the cost of a cached editor turn.`,
     "",
     "## Models",
     "",
@@ -59,8 +59,6 @@ export function GET() {
     `- [Terminal-Bench leaderboard](${SITE_URL}/benchmarks/terminal-bench) covers ${board.entries.length} setups under grade ${board.version} including the all-setups view. Each row links to its official entry.`,
     "",
     `- [Best AI coding agent](${SITE_URL}/agents): ${agentDescription(harnessGroups())}`,
-    "- [Vapor coding model rates and subscriptions](https://vapor.town/models): API token prices, prompt-caching costs, and subscription tier comparisons for Claude Code, Codex, and Antigravity.",
-    "- [AI agent cost calculator](https://vapor.town/tools/agent-cost-calculator): price coding-agent sessions across prompt-cache tiers and subscription plans.",
     ...agentPairs().map(
       (p) =>
         `- [${p.first.name} vs ${p.second.name}](${SITE_URL}/agents/${p.slug}): ${agentDescription(harnessGroups([p.first.id, p.second.id]))}`,

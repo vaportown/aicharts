@@ -14,7 +14,8 @@ import { epochTie, pairCopy, pairTitle } from "@/lib/copy";
 import { pairAnswer } from "@/lib/pair-answer";
 import { compatible, completeCost, gradeSource, priceNote } from "@/lib/evidence";
 import { Retry } from "@/components/catalog/retry";
-import { DecisionLinks, Feedback } from "@/components/catalog/decision-links";
+import { EditorTurn } from "@/components/catalog/editor-turn";
+import { Feedback } from "@/components/catalog/feedback";
 import { Freshness } from "@/components/catalog/freshness";
 import { RunDetails } from "@/components/catalog/run-details";
 import { ChooseModelPair } from "@/components/catalog/choose-model-pair";
@@ -260,7 +261,7 @@ export default async function ComparePairPage({ params, searchParams }: { params
       </section>
       {open && <Retry setups={study.filter((s) => s.slug === a.slug || s.slug === b.slug)} initial={open.state} invalid={open.invalid} fallback={scenario!} embedded />}
       <Feedback first={a.slug} other={b.slug} />
-      {same && <DecisionLinks first={a} other={b} placement="pair" />}
+      {same && <EditorTurn first={a} other={b} />}
 
       {same && charted.length > 0 && (
         <CatalogChart
