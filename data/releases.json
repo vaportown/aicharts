@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-27T05:26:41Z",
-  "checkedAt": "2026-12-27T05:26:41Z",
+  "updatedAt": "2026-12-27T16:27:07Z",
+  "checkedAt": "2026-12-27T16:27:07Z",
   "snapshotDate": "2026-12-27",
   "sources": [
     {
@@ -331,15 +331,15 @@
       "name": "DeepSeek V4.1 Flash 1214",
       "provider": "deepseek",
       "releaseDate": "2026-12-14",
-      "modifiedOn": "2026-12-25",
+      "modifiedOn": "2026-12-27",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
       "announcementUrl": "https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214",
       "pricing": {
-        "inputPer1M": 0.02,
-        "outputPer1M": 0.1,
-        "cachedInputPer1M": 0.018,
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.6,
+        "cachedInputPer1M": 0.003,
         "maxInputTokens": 1048576
       },
       "terminalBench": {
