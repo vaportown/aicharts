@@ -94,6 +94,21 @@ describe("harness windows anonymization and dataset invariants", () => {
     ]);
   });
 
+  test("the primary model's percentage includes unpriced calls in the window total", () => {
+    const window = {
+      ...harnessWindowsDataset.windows[0]!,
+      calls: 100,
+      pricedCalls: 87,
+      models: [
+        { model: "gpt-6.3-astra", share: 1, calls: 87 },
+        { model: "codex-auto-review", share: 0, calls: 13 },
+      ],
+    };
+    expect(dominantModelParts(window).sharePct).toBe(87);
+    const empty = { ...window, calls: 0, pricedCalls: 0, models: [{ model: "gpt-6.3-astra", share: 0, calls: 0 }] };
+    expect(dominantModelParts(empty).sharePct).toBeNull();
+  });
+
   test("sample labels and Codex floors follow the windows used in each estimate", () => {
     const window = {
       ...harnessWindowsDataset.windows[0]!,

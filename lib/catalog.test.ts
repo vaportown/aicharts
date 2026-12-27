@@ -224,11 +224,12 @@ describe("catalog on the published data", () => {
 });
 
 describe("formatting", () => {
-  test("formatPrice keeps whole dollars bare and cents to two or three places", () => {
+  test("formatPrice keeps whole dollars bare and preserves fractional cents", () => {
     expect(formatPrice(3)).toBe("$3");
     expect(formatPrice(0.1)).toBe("$0.10");
     expect(formatPrice(1.25)).toBe("$1.25");
     expect(formatPrice(0.075)).toBe("$0.075");
+    expect(formatPrice(0.0025)).toBe("$0.0025");
   });
 
   test("formatDelta signs changes with a true minus", () => {

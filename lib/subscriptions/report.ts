@@ -196,7 +196,8 @@ export function dominantModelParts(w: HarnessWindow): { label: string; sharePct:
   const top = w.models[0]!;
   return {
     label: subscriptionModelLabel(top.model),
-    sharePct: top.share > 0 ? Math.round(top.share * 100) : null,
+    // The stored share measures API cost. The cycle table counts all calls, including unpriced ones.
+    sharePct: w.calls > 0 ? Math.round((top.calls / w.calls) * 100) : null,
   };
 }
 
