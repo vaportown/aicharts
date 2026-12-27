@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-27T20:56:59Z",
-  "checkedAt": "2026-12-27T20:56:59Z",
+  "updatedAt": "2026-12-27T23:26:50Z",
+  "checkedAt": "2026-12-27T23:26:50Z",
   "snapshotDate": "2026-12-27",
   "sources": [
     {
@@ -1514,9 +1514,9 @@
       "openWeight": true,
       "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "pricing": {
-        "inputPer1M": 0.04,
-        "outputPer1M": 0.3,
-        "cachedInputPer1M": 0.0111,
+        "inputPer1M": 0.098,
+        "outputPer1M": 0.294,
+        "cachedInputPer1M": 0.0029,
         "maxInputTokens": 1048576
       },
       "terminalBench": {
