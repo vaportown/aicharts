@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-27T23:26:50Z",
-  "checkedAt": "2026-12-27T23:26:50Z",
-  "snapshotDate": "2026-12-27",
+  "updatedAt": "2026-12-28T05:29:50Z",
+  "checkedAt": "2026-12-28T05:29:50Z",
+  "snapshotDate": "2026-12-28",
   "sources": [
     {
       "id": "terminal-bench",
@@ -495,15 +495,15 @@
       "name": "Qwen4-35B-A3B",
       "provider": "qwen",
       "releaseDate": "2026-12-04",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
       "announcementUrl": null,
       "pricing": {
-        "inputPer1M": 0.02,
-        "outputPer1M": 0.15,
-        "cachedInputPer1M": null,
+        "inputPer1M": 0.06,
+        "outputPer1M": 0.36,
+        "cachedInputPer1M": 0.003,
         "maxInputTokens": 1048576
       },
       "terminalBench": null,
@@ -2937,15 +2937,15 @@
       "name": "Qwen 3.8 27B",
       "provider": "qwen",
       "releaseDate": "2026-08-14",
-      "modifiedOn": "2026-12-26",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
       "announcementUrl": null,
       "pricing": {
-        "inputPer1M": 0.04,
-        "outputPer1M": 2.3,
-        "cachedInputPer1M": 0.02,
+        "inputPer1M": 0.06,
+        "outputPer1M": 1.96,
+        "cachedInputPer1M": 0.059,
         "maxInputTokens": 1024000
       },
       "terminalBench": null,
