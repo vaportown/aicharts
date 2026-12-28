@@ -1,5 +1,17 @@
 [
   {
+    "slug": "subscription-windows-2026-12-28",
+    "date": "2026-12-28",
+    "title": "New Codex cycles through December 28",
+    "summary": "Explore 41 anonymous quota windows across seven weekly totals and 462,565 weekly-meter calls through December 28. One ChatGPT Pro 200 cycle reached 100% with a $3,948 API-equivalent floor across 58,708 calls, alongside five newly recorded Codex cycles.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See the recorded Codex cycles",
+      "href": "/subscriptions/codex#provider-raw"
+    }
+  },
+  {
     "slug": "subscription-call-share-2026-12-26",
     "date": "2026-12-26",
     "title": "See how many calls went to the primary model",

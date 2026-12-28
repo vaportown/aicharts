@@ -1,6 +1,6 @@
 {
   "schema": "vaportown.harness-windows.v1",
-  "asOf": "2026-12-26",
+  "asOf": "2026-12-28",
   "qualifyingMovementPp": 20,
   "windows": [
     {
@@ -171,9 +171,9 @@
       "plan": "Claude Ultra",
       "feeUsd": 200,
       "start": "2026-12-21",
-      "end": "2026-12-26",
+      "end": "2026-12-28",
       "firstAt": "2026-12-21T17:17Z",
-      "lastAt": "2026-12-26T23:38Z",
+      "lastAt": "2026-12-28T05:09Z",
       "resetsAt": "2026-12-28T17:00Z",
       "open": true,
       "superseded": false,
@@ -293,9 +293,9 @@
       "plan": "Claude Ultra",
       "feeUsd": 200,
       "start": "2026-12-21",
-      "end": "2026-12-26",
+      "end": "2026-12-28",
       "firstAt": "2026-12-21T17:17Z",
-      "lastAt": "2026-12-26T23:38Z",
+      "lastAt": "2026-12-28T05:09Z",
       "resetsAt": "2026-12-28T17:00Z",
       "open": true,
       "superseded": false,
@@ -425,9 +425,9 @@
       "plan": "Claude Ultra",
       "feeUsd": 200,
       "start": "2026-12-21",
-      "end": "2026-12-26",
+      "end": "2026-12-28",
       "firstAt": "2026-12-21T23:06Z",
-      "lastAt": "2026-12-26T23:38Z",
+      "lastAt": "2026-12-28T05:09Z",
       "resetsAt": "2026-12-28T23:00Z",
       "open": true,
       "superseded": false,
@@ -547,9 +547,9 @@
       "plan": "Claude Ultra",
       "feeUsd": 200,
       "start": "2026-12-21",
-      "end": "2026-12-26",
+      "end": "2026-12-28",
       "firstAt": "2026-12-21T23:06Z",
-      "lastAt": "2026-12-26T23:38Z",
+      "lastAt": "2026-12-28T05:09Z",
       "resetsAt": "2026-12-28T23:00Z",
       "open": true,
       "superseded": false,
@@ -635,9 +635,9 @@
       "plan": "Claude Ultra",
       "feeUsd": 200,
       "start": "2026-12-24",
-      "end": "2026-12-26",
+      "end": "2026-12-28",
       "firstAt": "2026-12-24T02:28Z",
-      "lastAt": "2026-12-26T23:38Z",
+      "lastAt": "2026-12-28T05:09Z",
       "resetsAt": "2026-12-29T03:00Z",
       "open": true,
       "superseded": false,
@@ -865,7 +865,7 @@
       "firstAt": "2026-12-19T21:59Z",
       "lastAt": "2026-12-25T22:48Z",
       "resetsAt": "2026-12-27T09:00Z",
-      "open": true,
+      "open": false,
       "superseded": false,
       "usedStart": 0,
       "usedEnd": 100,
@@ -899,6 +899,94 @@
         {
           "model": "other",
           "calls": 122,
+          "share": 0
+        }
+      ]
+    },
+    {
+      "harness": "Codex A",
+      "provider": "Codex",
+      "meter": "weekly",
+      "plan": "ChatGPT Pro 200",
+      "feeUsd": 200,
+      "start": "2026-12-26",
+      "end": "2026-12-27",
+      "firstAt": "2026-12-26T22:32Z",
+      "lastAt": "2026-12-27T20:15Z",
+      "resetsAt": "2027-01-02T23:00Z",
+      "open": false,
+      "superseded": false,
+      "usedStart": 0,
+      "usedEnd": 47,
+      "movementPp": 47,
+      "floorUsd": 1391,
+      "calls": 19931,
+      "pricedCalls": 17430,
+      "unattributedCalls": 56463,
+      "cleanMovementPp": 0,
+      "cleanUsd": 0,
+      "cleanShare": 0,
+      "estimateUsd": null,
+      "estimate": "short",
+      "rates": "2026-12-13",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "calls": 17416,
+          "share": 1
+        },
+        {
+          "model": "gpt-6.2-sol",
+          "calls": 14,
+          "share": 0
+        },
+        {
+          "model": "codex-auto-review",
+          "calls": 2443,
+          "share": 0
+        },
+        {
+          "model": "other",
+          "calls": 58,
+          "share": 0
+        }
+      ]
+    },
+    {
+      "harness": "Codex A",
+      "provider": "Codex",
+      "meter": "weekly",
+      "plan": "ChatGPT Pro 200",
+      "feeUsd": 200,
+      "start": "2026-12-28",
+      "end": "2026-12-28",
+      "firstAt": "2026-12-28T04:33Z",
+      "lastAt": "2026-12-28T05:09Z",
+      "resetsAt": "2027-01-04T05:00Z",
+      "open": true,
+      "superseded": false,
+      "usedStart": 0,
+      "usedEnd": 7,
+      "movementPp": 7,
+      "floorUsd": 322.39,
+      "calls": 4131,
+      "pricedCalls": 3458,
+      "unattributedCalls": 1832,
+      "cleanMovementPp": 0,
+      "cleanUsd": 0,
+      "cleanShare": 0,
+      "estimateUsd": null,
+      "estimate": "short",
+      "rates": "2026-12-13",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "calls": 3458,
+          "share": 1
+        },
+        {
+          "model": "codex-auto-review",
+          "calls": 673,
           "share": 0
         }
       ]
@@ -1070,21 +1158,21 @@
       "plan": "ChatGPT Pro 200",
       "feeUsd": 200,
       "start": "2026-12-26",
-      "end": "2026-12-26",
+      "end": "2026-12-27",
       "firstAt": "2026-12-26T22:29Z",
-      "lastAt": "2026-12-26T23:41Z",
+      "lastAt": "2026-12-27T20:15Z",
       "resetsAt": "2027-01-02T22:00Z",
       "open": true,
       "superseded": false,
       "usedStart": 0,
-      "usedEnd": 4,
-      "movementPp": 4,
-      "floorUsd": 142.41,
-      "calls": 2207,
-      "pricedCalls": 1860,
-      "unattributedCalls": 802,
+      "usedEnd": 100,
+      "movementPp": 100,
+      "floorUsd": 3948.25,
+      "calls": 58708,
+      "pricedCalls": 49585,
+      "unattributedCalls": 56498,
       "cleanMovementPp": 0,
-      "cleanUsd": 0,
+      "cleanUsd": 0.69,
       "cleanShare": 0,
       "estimateUsd": null,
       "estimate": "short",
@@ -1092,17 +1180,22 @@
       "models": [
         {
           "model": "gpt-6.3-astra",
-          "calls": 1860,
+          "calls": 49547,
           "share": 1
         },
         {
+          "model": "gpt-6.2-sol",
+          "calls": 38,
+          "share": 0
+        },
+        {
           "model": "codex-auto-review",
-          "calls": 284,
+          "calls": 8403,
           "share": 0
         },
         {
           "model": "other",
-          "calls": 63,
+          "calls": 720,
           "share": 0
         }
       ]
@@ -1239,7 +1332,7 @@
       "firstAt": "2026-12-25T22:51Z",
       "lastAt": "2026-12-26T22:29Z",
       "resetsAt": "2027-01-01T23:00Z",
-      "open": true,
+      "open": false,
       "superseded": false,
       "usedStart": 0,
       "usedEnd": 100,
@@ -1276,6 +1369,73 @@
           "share": 0
         }
       ]
+    },
+    {
+      "harness": "Codex C",
+      "provider": "Codex",
+      "meter": "weekly",
+      "plan": "ChatGPT Pro 200",
+      "feeUsd": 200,
+      "start": "2026-12-26",
+      "end": "2026-12-27",
+      "firstAt": "2026-12-26T22:32Z",
+      "lastAt": "2026-12-27T20:15Z",
+      "resetsAt": "2027-01-03T01:00Z",
+      "open": false,
+      "superseded": false,
+      "usedStart": 0,
+      "usedEnd": 6,
+      "movementPp": 6,
+      "floorUsd": 36.5,
+      "calls": 600,
+      "pricedCalls": 502,
+      "unattributedCalls": 56463,
+      "cleanMovementPp": 0,
+      "cleanUsd": 0,
+      "cleanShare": 0,
+      "estimateUsd": null,
+      "estimate": "short",
+      "rates": "2026-12-13",
+      "models": [
+        {
+          "model": "gpt-6.3-astra",
+          "calls": 502,
+          "share": 1
+        },
+        {
+          "model": "codex-auto-review",
+          "calls": 98,
+          "share": 0
+        }
+      ]
+    },
+    {
+      "harness": "Codex C",
+      "provider": "Codex",
+      "meter": "weekly",
+      "plan": "ChatGPT Pro 200",
+      "feeUsd": 200,
+      "start": "2026-12-28",
+      "end": "2026-12-28",
+      "firstAt": "2026-12-28T04:33Z",
+      "lastAt": "2026-12-28T05:09Z",
+      "resetsAt": "2027-01-04T05:00Z",
+      "open": true,
+      "superseded": false,
+      "usedStart": 0,
+      "usedEnd": 1,
+      "movementPp": 1,
+      "floorUsd": 0,
+      "calls": 0,
+      "pricedCalls": 0,
+      "unattributedCalls": 1832,
+      "cleanMovementPp": 0,
+      "cleanUsd": 0,
+      "cleanShare": 0,
+      "estimateUsd": null,
+      "estimate": "short",
+      "rates": "2026-12-13",
+      "models": []
     },
     {
       "harness": "Codex D",
@@ -1365,7 +1525,7 @@
       "firstAt": "2026-12-19T21:58Z",
       "lastAt": "2026-12-25T22:48Z",
       "resetsAt": "2026-12-27T17:00Z",
-      "open": true,
+      "open": false,
       "superseded": false,
       "usedStart": 0,
       "usedEnd": 100,
@@ -1397,6 +1557,34 @@
           "share": 0
         }
       ]
+    },
+    {
+      "harness": "Codex D",
+      "provider": "Codex",
+      "meter": "weekly",
+      "plan": "ChatGPT Pro 100",
+      "feeUsd": 100,
+      "start": "2026-12-26",
+      "end": "2026-12-27",
+      "firstAt": "2026-12-26T22:32Z",
+      "lastAt": "2026-12-27T20:15Z",
+      "resetsAt": "2027-01-03T03:00Z",
+      "open": true,
+      "superseded": false,
+      "usedStart": 0,
+      "usedEnd": 2,
+      "movementPp": 2,
+      "floorUsd": 0,
+      "calls": 0,
+      "pricedCalls": 0,
+      "unattributedCalls": 56463,
+      "cleanMovementPp": 0,
+      "cleanUsd": 0,
+      "cleanShare": 0,
+      "estimateUsd": null,
+      "estimate": "short",
+      "rates": "2026-12-13",
+      "models": []
     },
     {
       "harness": "Codex E",
@@ -1527,24 +1715,48 @@
     {
       "week": "2026-12-21",
       "provider": "Claude",
-      "windows": 4,
+      "windows": 2,
       "harnesses": 2,
-      "floorUsd": 881.84,
-      "movementPp": 329,
-      "cleanMovementPp": 14,
-      "cleanShare": 0.043,
+      "floorUsd": 298.85,
+      "movementPp": 129,
+      "cleanMovementPp": 8,
+      "cleanShare": 0.062,
       "qualifying": 0,
       "medianEstimateUsd": null
     },
     {
       "week": "2026-12-21",
       "provider": "Codex",
-      "windows": 8,
+      "windows": 11,
       "harnesses": 5,
-      "floorUsd": 11869.12,
-      "movementPp": 614,
+      "floorUsd": 17102.46,
+      "movementPp": 765,
       "cleanMovementPp": 11,
-      "cleanShare": 0.018,
+      "cleanShare": 0.014,
+      "qualifying": 0,
+      "medianEstimateUsd": null
+    },
+    {
+      "week": "2026-12-28",
+      "provider": "Claude",
+      "windows": 2,
+      "harnesses": 2,
+      "floorUsd": 582.99,
+      "movementPp": 200,
+      "cleanMovementPp": 6,
+      "cleanShare": 0.03,
+      "qualifying": 0,
+      "medianEstimateUsd": null
+    },
+    {
+      "week": "2026-12-28",
+      "provider": "Codex",
+      "windows": 2,
+      "harnesses": 2,
+      "floorUsd": 322.39,
+      "movementPp": 8,
+      "cleanMovementPp": 0,
+      "cleanShare": 0,
       "qualifying": 0,
       "medianEstimateUsd": null
     }
