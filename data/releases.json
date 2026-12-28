@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-28T16:28:20Z",
-  "checkedAt": "2026-12-28T16:28:20Z",
+  "updatedAt": "2026-12-28T18:30:08Z",
+  "checkedAt": "2026-12-28T18:30:08Z",
   "snapshotDate": "2026-12-28",
   "sources": [
     {
@@ -34,10 +34,10 @@
     {
       "id": "gamebench-2",
       "name": "DuelLab GameBench 2",
-      "url": "https://benchmarks.duellab.org/releases/gb2-20261217-88e46c0c7475/",
+      "url": "https://benchmarks.duellab.org/releases/gb2-20261228-8388d4fb72d2/",
       "license": "CC-BY-4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-      "attribution": "DuelLab, GameBench 2 public release gb2-20261217-88e46c0c7475. aicharts selected rows with complete scores and costs, matched model IDs and normalized effort labels.",
+      "attribution": "DuelLab, GameBench 2 public release gb2-20261228-8388d4fb72d2. aicharts selected rows with complete scores and costs, matched model IDs and normalized effort labels.",
       "covers": "Reasoning settings, relative scores and mean API costs per generated player program across eight strategy games."
     },
     {
@@ -65,7 +65,7 @@
       "name": "Claude Opus 5.6",
       "provider": "anthropic",
       "releaseDate": "2026-12-21",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -104,7 +104,26 @@
         "tableSuccesses": null
       },
       "epoch": [],
-      "gameBench": [],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 96.34271537565593,
+          "costPerProgramUsd": 0.3366945,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "medium",
+          "score": 98.53500012811266,
+          "costPerProgramUsd": 0.40017450000000004,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "xhigh",
+          "score": 97.71131855566463,
+          "costPerProgramUsd": 0.9801745,
+          "costBasis": "Standard list-price estimate"
+        }
+      ],
       "cursorBench": [
         {
           "effort": "low",
@@ -148,7 +167,7 @@
       "name": "Claude Sonnet 5.6",
       "provider": "anthropic",
       "releaseDate": "2026-12-21",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -187,7 +206,26 @@
         "tableSuccesses": null
       },
       "epoch": [],
-      "gameBench": [],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 96.64812610285409,
+          "costPerProgramUsd": 0.14504325,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "medium",
+          "score": 97.6722175931708,
+          "costPerProgramUsd": 0.1889225,
+          "costBasis": "Standard list-price estimate"
+        },
+        {
+          "effort": "xhigh",
+          "score": 98.66026217116551,
+          "costPerProgramUsd": 0.5558545,
+          "costBasis": "Standard list-price estimate"
+        }
+      ],
       "cursorBench": [
         {
           "effort": "low",
@@ -269,7 +307,7 @@
       "name": "Gemini Helium",
       "provider": "google",
       "releaseDate": "2026-12-18",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -323,7 +361,14 @@
           "runOn": "2026-12-21"
         }
       ],
-      "gameBench": [],
+      "gameBench": [
+        {
+          "effort": "medium",
+          "score": 78.8595870605244,
+          "costPerProgramUsd": 0.1131553125,
+          "costBasis": "Standard list-price estimate"
+        }
+      ],
       "cursorBench": []
     },
     {
@@ -331,7 +376,7 @@
       "name": "DeepSeek V4.1 Flash 1214",
       "provider": "deepseek",
       "releaseDate": "2026-12-14",
-      "modifiedOn": "2026-12-27",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -370,7 +415,26 @@
         "tableSuccesses": null
       },
       "epoch": [],
-      "gameBench": [],
+      "gameBench": [
+        {
+          "effort": "none",
+          "score": 41.65361842204258,
+          "costPerProgramUsd": 0.0029816692499999996,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "high",
+          "score": 76.23314875374453,
+          "costPerProgramUsd": 0.01889547375,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "max",
+          "score": 76.86971895434233,
+          "costPerProgramUsd": 0.04020263625000001,
+          "costBasis": "Provider-reported"
+        }
+      ],
       "cursorBench": []
     },
     {
@@ -378,7 +442,7 @@
       "name": "GPT-6.3 Astra",
       "provider": "openai",
       "releaseDate": "2026-12-11",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -435,19 +499,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 92.03492615421673,
+          "score": 92.14099277822675,
           "costPerProgramUsd": 0.31757900000000006,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 93.86378560688787,
+          "score": 93.9105648983482,
           "costPerProgramUsd": 0.41073899999999997,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 97.81411815076804,
+          "score": 97.77934315048736,
           "costPerProgramUsd": 1.0785939999999998,
           "costBasis": "Standard list-price estimate"
         }
@@ -526,7 +590,7 @@
       "gameBench": [
         {
           "effort": "high",
-          "score": 51.44498154632226,
+          "score": 51.461518984529484,
           "costPerProgramUsd": 0.012205539,
           "costBasis": "Provider-reported"
         }
@@ -538,7 +602,7 @@
       "name": "GLM-5.4",
       "provider": "zai",
       "releaseDate": "2026-11-23",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -595,19 +659,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 42.43559423455168,
+          "score": 42.4231364928389,
           "costPerProgramUsd": 0.022922475,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 51.271676936925466,
+          "score": 51.20141401088208,
           "costPerProgramUsd": 0.05878265000000001,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "max",
-          "score": 78.56812770219378,
+          "score": 78.66706258028044,
           "costPerProgramUsd": 0.15448325000000002,
           "costBasis": "Provider-reported"
         }
@@ -619,7 +683,7 @@
       "name": "Gemini 4 Neon",
       "provider": "google",
       "releaseDate": "2026-11-18",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -683,19 +747,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 83.77137591724903,
+          "score": 83.89192824002257,
           "costPerProgramUsd": 0.18819824999999998,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 92.68765745787846,
+          "score": 92.66206077800774,
           "costPerProgramUsd": 0.409414125,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 98.05783122941551,
+          "score": 98.1000141785768,
           "costPerProgramUsd": 1.8576172499999999,
           "costBasis": "Standard list-price estimate"
         }
@@ -736,7 +800,7 @@
       "name": "GPT-6.2 Astra",
       "provider": "openai",
       "releaseDate": "2026-11-17",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-12-11",
       "openWeight": false,
@@ -800,19 +864,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 91.58882004148775,
+          "score": 91.49957452191892,
           "costPerProgramUsd": 0.15296900000000002,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 93.84813966786521,
+          "score": 93.65973489571687,
           "costPerProgramUsd": 0.22132,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 97.34487666119769,
+          "score": 97.30109232690559,
           "costPerProgramUsd": 0.678774,
           "costBasis": "Standard list-price estimate"
         }
@@ -824,7 +888,7 @@
       "name": "GPT-6.2 Sol",
       "provider": "openai",
       "releaseDate": "2026-11-17",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -888,19 +952,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 87.63695593767775,
+          "score": 87.63048404250061,
           "costPerProgramUsd": 0.05140225,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 93.61122410367848,
+          "score": 93.58354136177147,
           "costPerProgramUsd": 0.09717475,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 94.97949303194095,
+          "score": 95.02695502494379,
           "costPerProgramUsd": 0.19944099999999998,
           "costBasis": "Standard list-price estimate"
         }
@@ -912,7 +976,7 @@
       "name": "Qwen4-Max",
       "provider": "qwen",
       "releaseDate": "2026-11-16",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -976,19 +1040,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 47.049274731141935,
+          "score": 47.146226573949,
           "costPerProgramUsd": 0.063051684375,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 82.43059457709083,
+          "score": 82.42746227257517,
           "costPerProgramUsd": 0.18071694375000003,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "xhigh",
-          "score": 76.05318574848674,
+          "score": 76.10763459355525,
           "costPerProgramUsd": 0.20502956718749998,
           "costBasis": "Provider-reported"
         }
@@ -1000,7 +1064,7 @@
       "name": "Gemini 4 Hydrogen",
       "provider": "google",
       "releaseDate": "2026-11-12",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -1064,13 +1128,13 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 57.87697873863197,
+          "score": 57.86442180564052,
           "costPerProgramUsd": 0.0554655,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 79.84287516258429,
+          "score": 79.77666263656533,
           "costPerProgramUsd": 0.128996625,
           "costBasis": "Standard list-price estimate"
         }
@@ -1111,7 +1175,7 @@
       "name": "Claude Fable 5.2",
       "provider": "anthropic",
       "releaseDate": "2026-11-09",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -1175,19 +1239,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 91.79176366989185,
+          "score": 91.7056594070996,
           "costPerProgramUsd": 0.468819,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 94.08535642417904,
+          "score": 94.09433151334649,
           "costPerProgramUsd": 0.648709,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 99.41909071166211,
+          "score": 99.40985090641576,
           "costPerProgramUsd": 4.579015,
           "costBasis": "Standard list-price estimate"
         }
@@ -1235,7 +1299,7 @@
       "name": "Gemini 4 Carbon",
       "provider": "google",
       "releaseDate": "2026-10-28",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -1292,14 +1356,14 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 85.71635267307494,
-          "costPerProgramUsd": 0.16463,
+          "score": 85.73014638726148,
+          "costPerProgramUsd": 0.32926,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "high",
-          "score": 94.94592322631568,
-          "costPerProgramUsd": 0.79900425,
+          "score": 94.99885661473094,
+          "costPerProgramUsd": 1.5980085,
           "costBasis": "Standard list-price estimate"
         }
       ],
@@ -1332,7 +1396,7 @@
       "name": "GPT-6.1 Terra",
       "provider": "openai",
       "releaseDate": "2026-10-26",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -1396,19 +1460,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 80.36711784444046,
+          "score": 80.42361511579651,
           "costPerProgramUsd": 0.026974875000000002,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 79.20307662965112,
+          "score": 79.08172703783255,
           "costPerProgramUsd": 0.03952675,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 86.29360505061219,
+          "score": 86.42894786535804,
           "costPerProgramUsd": 0.10675300000000001,
           "costBasis": "Standard list-price estimate"
         }
@@ -1420,7 +1484,7 @@
       "name": "Kimi K3.1 Pro",
       "provider": "moonshot",
       "releaseDate": "2026-10-23",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -1484,19 +1548,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 79.90515416704608,
+          "score": 79.8903195327399,
           "costPerProgramUsd": 0.2003284,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 72.87173184637561,
+          "score": 73.000739832569,
           "costPerProgramUsd": 0.1761925,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "max",
-          "score": 83.90377026803813,
+          "score": 84.00305574892644,
           "costPerProgramUsd": 0.45841275000000004,
           "costBasis": "Provider-reported"
         }
@@ -1565,19 +1629,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 49.48767324478506,
+          "score": 49.367602356565,
           "costPerProgramUsd": 0.0058554465,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 63.86798647636938,
+          "score": 63.88888141298492,
           "costPerProgramUsd": 0.04201661175,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "max",
-          "score": 70.56488621119804,
+          "score": 70.6142208408092,
           "costPerProgramUsd": 0.07554854925,
           "costBasis": "Provider-reported"
         }
@@ -1589,7 +1653,7 @@
       "name": "Claude Haiku 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-10-07",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -1653,19 +1717,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 36.62110435012291,
+          "score": 36.70799896258488,
           "costPerProgramUsd": 0.0031203999999999997,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 55.945781931372146,
+          "score": 56.11151483985432,
           "costPerProgramUsd": 0.0119476,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 75.04384432207792,
+          "score": 75.12487174125906,
           "costPerProgramUsd": 0.046909768750000004,
           "costBasis": "Standard list-price estimate"
         }
@@ -1713,7 +1777,7 @@
       "name": "Gemini 4 Argon",
       "provider": "google",
       "releaseDate": "2026-09-30",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -1777,20 +1841,20 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 78.90635257506652,
-          "costPerProgramUsd": 0.08425525,
+          "score": 78.85969193515957,
+          "costPerProgramUsd": 0.1685105,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 76.2774254455952,
-          "costPerProgramUsd": 0.09679175,
+          "score": 76.2927356307698,
+          "costPerProgramUsd": 0.1935835,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "high",
-          "score": 89.20726238186973,
-          "costPerProgramUsd": 0.440512,
+          "score": 89.15287388460368,
+          "costPerProgramUsd": 0.881024,
           "costBasis": "Standard list-price estimate"
         }
       ],
@@ -1823,7 +1887,7 @@
       "name": "GPT-6.1 Sol",
       "provider": "openai",
       "releaseDate": "2026-09-29",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-11-17",
       "openWeight": false,
@@ -1887,19 +1951,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 77.4483924067287,
+          "score": 77.27397391187868,
           "costPerProgramUsd": 0.0485635,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 86.37252031414847,
+          "score": 86.26617417386835,
           "costPerProgramUsd": 0.084337375,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 91.84285938934157,
+          "score": 91.71610918376089,
           "costPerProgramUsd": 0.2665285,
           "costBasis": "Standard list-price estimate"
         }
@@ -1911,7 +1975,7 @@
       "name": "Claude Sonnet 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-09-28",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-12-21",
       "openWeight": false,
@@ -1975,19 +2039,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 39.985679892789555,
+          "score": 40.12087771277329,
           "costPerProgramUsd": 0.040937249999999994,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 49.89039477203299,
+          "score": 49.87461692586502,
           "costPerProgramUsd": 0.06079725,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 92.65959525351727,
+          "score": 92.66892403035217,
           "costPerProgramUsd": 0.54817025,
           "costBasis": "Standard list-price estimate"
         }
@@ -2035,7 +2099,7 @@
       "name": "Claude Opus 5.5",
       "provider": "anthropic",
       "releaseDate": "2026-09-22",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-12-21",
       "openWeight": false,
@@ -2106,19 +2170,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 76.84313689846873,
+          "score": 76.75023787634855,
           "costPerProgramUsd": 0.11677924999999999,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 91.38606854343092,
+          "score": 91.41257575982964,
           "costPerProgramUsd": 0.33381875,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 95.10431895794359,
+          "score": 95.11048550997057,
           "costPerProgramUsd": 1.98688675,
           "costBasis": "Standard list-price estimate"
         }
@@ -2166,7 +2230,7 @@
       "name": "GPT-6 Sol",
       "provider": "openai",
       "releaseDate": "2026-09-22",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-09-29",
       "openWeight": false,
@@ -2230,19 +2294,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 64.88474675175387,
+          "score": 64.82826029099826,
           "costPerProgramUsd": 0.043196000000000005,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 75.80811263001131,
+          "score": 75.82434379707536,
           "costPerProgramUsd": 0.07831456249999999,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 79.2610230326716,
+          "score": 79.19886597745995,
           "costPerProgramUsd": 0.20679475000000003,
           "costBasis": "Standard list-price estimate"
         }
@@ -2254,7 +2318,7 @@
       "name": "GPT-6 Luna",
       "provider": "openai",
       "releaseDate": "2026-09-22",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -2318,19 +2382,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 45.101582942575654,
+          "score": 45.004144417461596,
           "costPerProgramUsd": 0.0031813812500000004,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 40.968867701296226,
+          "score": 41.28018684193414,
           "costPerProgramUsd": 0.0038361124999999998,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 55.72897446026523,
+          "score": 55.496079882144755,
           "costPerProgramUsd": 0.0117399875,
           "costBasis": "Standard list-price estimate"
         }
@@ -2342,7 +2406,7 @@
       "name": "GLM-5.3-FlashX",
       "provider": "zai",
       "releaseDate": "2026-09-18",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -2358,19 +2422,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 49.054147260939715,
+          "score": 48.915458482767114,
           "costPerProgramUsd": 0.0085203375,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 50.206155735548265,
+          "score": 50.08398730211525,
           "costPerProgramUsd": 0.026445697500000004,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "max",
-          "score": 68.50907980855348,
+          "score": 68.50772735735941,
           "costPerProgramUsd": 0.060370179999999996,
           "costBasis": "Provider-reported"
         }
@@ -2382,7 +2446,7 @@
       "name": "Qwen3.8 Omni Flash",
       "provider": "qwen",
       "releaseDate": "2026-09-17",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -2398,7 +2462,7 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 37.85168365380282,
+          "score": 37.90358081277297,
           "costPerProgramUsd": 0.00400792875,
           "costBasis": "Provider-reported"
         }
@@ -2410,7 +2474,7 @@
       "name": "DeepSeek V4.1 Flash",
       "provider": "deepseek",
       "releaseDate": "2026-09-09",
-      "modifiedOn": "2026-12-25",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-10-17",
       "openWeight": true,
@@ -2448,19 +2512,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 34.57066483822325,
+          "score": 34.67920232300455,
           "costPerProgramUsd": 0.00359850675,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 56.22039017267331,
+          "score": 56.31763364501931,
           "costPerProgramUsd": 0.0190911675,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "max",
-          "score": 68.73364150807377,
+          "score": 68.76986186488335,
           "costPerProgramUsd": 0.02640173625,
           "costBasis": "Provider-reported"
         }
@@ -2472,7 +2536,7 @@
       "name": "GPT-6 Astra",
       "provider": "openai",
       "releaseDate": "2026-09-03",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-11-17",
       "openWeight": false,
@@ -2517,19 +2581,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 83.9176539137861,
+          "score": 84.00349215683629,
           "costPerProgramUsd": 0.23918625000000002,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 88.8260481483168,
+          "score": 88.66633708016099,
           "costPerProgramUsd": 0.4090425,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 94.27081024694124,
+          "score": 94.26009809997463,
           "costPerProgramUsd": 1.30343,
           "costBasis": "Standard list-price estimate"
         }
@@ -2541,7 +2605,7 @@
       "name": "Gemini 3.8 Flash",
       "provider": "google",
       "releaseDate": "2026-09-02",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-11-12",
       "openWeight": false,
@@ -2605,19 +2669,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 53.98666473040112,
+          "score": 54.016481365773295,
           "costPerProgramUsd": 0.031941679879238995,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 59.572562661053,
+          "score": 59.42196011567924,
           "costPerProgramUsd": 0.07182689102312519,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "high",
-          "score": 64.20897477324363,
+          "score": 64.00738332671814,
           "costPerProgramUsd": 0.14318721034763582,
           "costBasis": "Standard list-price estimate"
         }
@@ -2629,7 +2693,7 @@
       "name": "Claude Fable 5.1",
       "provider": "anthropic",
       "releaseDate": "2026-09-01",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-11-09",
       "openWeight": false,
@@ -2693,19 +2757,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 84.75691901982567,
+          "score": 84.8763438844062,
           "costPerProgramUsd": 0.7923815012907612,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 82.56494907829286,
+          "score": 82.54801027293512,
           "costPerProgramUsd": 1.1541937045345083,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 93.88213282904296,
+          "score": 93.85180198412407,
           "costPerProgramUsd": 5.15427625,
           "costBasis": "Standard list-price estimate"
         }
@@ -2717,7 +2781,7 @@
       "name": "Qwen3.8 Max (0902)",
       "provider": "qwen",
       "releaseDate": "2026-09-01",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-11-16",
       "openWeight": false,
@@ -2755,19 +2819,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 49.60699593442916,
+          "score": 49.69955348590355,
           "costPerProgramUsd": 0.12122175,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "medium",
-          "score": 43.13632554251776,
+          "score": 43.19593123811378,
           "costPerProgramUsd": 0.10921525,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "xhigh",
-          "score": 69.67281672009995,
+          "score": 69.84800305331817,
           "costPerProgramUsd": 0.398628,
           "costBasis": "Provider-reported"
         }
@@ -2779,7 +2843,7 @@
       "name": "Qwen3.8 Flash",
       "provider": "qwen",
       "releaseDate": "2026-08-26",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -2795,7 +2859,7 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 30.837375269673224,
+          "score": 30.854213236668286,
           "costPerProgramUsd": 0.00343607875,
           "costBasis": "Provider-reported"
         }
@@ -2807,7 +2871,7 @@
       "name": "GLM-5.3-Flash",
       "provider": "zai",
       "releaseDate": "2026-08-20",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -2864,19 +2928,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 46.353699547191944,
+          "score": 46.28858043744736,
           "costPerProgramUsd": 0.0037309874999999996,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 60.66477243715979,
+          "score": 60.74789999000967,
           "costPerProgramUsd": 0.00578608125,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "max",
-          "score": 56.894554659540546,
+          "score": 57.01919682620672,
           "costPerProgramUsd": 0.014901165624999999,
           "costBasis": "Provider-reported"
         }
@@ -2888,7 +2952,7 @@
       "name": "GLM-5.3",
       "provider": "zai",
       "releaseDate": "2026-08-14",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-11-23",
       "openWeight": true,
@@ -2919,13 +2983,13 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 50.9479096200491,
+          "score": 50.828358110155726,
           "costPerProgramUsd": 0.053977109999999995,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 70.53162706070637,
+          "score": 70.43821938052923,
           "costPerProgramUsd": 0.156944395,
           "costBasis": "Provider-reported"
         }
@@ -2961,7 +3025,7 @@
       "gameBench": [
         {
           "effort": "xhigh",
-          "score": 43.61802274354744,
+          "score": 43.618383467601966,
           "costPerProgramUsd": 0.19569013062499999,
           "costBasis": "Provider-reported"
         }
@@ -3042,7 +3106,7 @@
       "name": "DeepSeek V4 Pro 0813",
       "provider": "deepseek",
       "releaseDate": "2026-08-12",
-      "modifiedOn": "2026-12-25",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -3106,19 +3170,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 26.938065896815537,
+          "score": 26.963864641855892,
           "costPerProgramUsd": 0.02704530848,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "high",
-          "score": 45.89898611750509,
+          "score": 45.967988813552786,
           "costPerProgramUsd": 0.12355654023,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "max",
-          "score": 53.17406741272018,
+          "score": 53.02561557701997,
           "costPerProgramUsd": 0.14657020603499998,
           "costBasis": "Provider-reported"
         }
@@ -3130,7 +3194,7 @@
       "name": "Qwen3.8 2.4T A95B",
       "provider": "qwen",
       "releaseDate": "2026-08-12",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -3146,19 +3210,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 49.39847506577167,
+          "score": 49.47381940947864,
           "costPerProgramUsd": 0.1497312219916341,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 42.60002024596094,
+          "score": 42.91752025309901,
           "costPerProgramUsd": 0.10235142090592425,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 66.99238107730181,
+          "score": 66.95835204474422,
           "costPerProgramUsd": 0.4317783571024416,
           "costBasis": "Standard list-price estimate"
         }
@@ -3170,7 +3234,7 @@
       "name": "Qwen 3.8 Max",
       "provider": "qwen",
       "releaseDate": "2026-08-02",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-09-01",
       "openWeight": false,
@@ -3208,19 +3272,19 @@
       "gameBench": [
         {
           "effort": "minimal",
-          "score": 48.27155050811528,
+          "score": 48.368591304238876,
           "costPerProgramUsd": 0.1197105,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "medium",
-          "score": 49.548323955500045,
+          "score": 49.672048181819704,
           "costPerProgramUsd": 0.104435,
           "costBasis": "Provider-reported"
         },
         {
           "effort": "xhigh",
-          "score": 50.78683329939298,
+          "score": 50.48658773069505,
           "costPerProgramUsd": 0.3468699583333334,
           "costBasis": "Provider-reported"
         }
@@ -3591,7 +3655,7 @@
       "name": "Claude Sonnet 5",
       "provider": "anthropic",
       "releaseDate": "2026-06-29",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-09-28",
       "openWeight": false,
@@ -3662,19 +3726,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 42.38873798214226,
+          "score": 42.36894792514569,
           "costPerProgramUsd": 0.06167125,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 43.14944462619481,
+          "score": 43.098285840600894,
           "costPerProgramUsd": 0.06562375000000001,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 54.23328350538005,
+          "score": 54.18248190629129,
           "costPerProgramUsd": 0.35099375,
           "costBasis": "Standard list-price estimate"
         }
@@ -3686,7 +3750,7 @@
       "name": "GPT-5.6 Sol",
       "provider": "openai",
       "releaseDate": "2026-06-26",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-09-22",
       "openWeight": false,
@@ -3771,19 +3835,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 54.33391347696539,
+          "score": 54.37694085506953,
           "costPerProgramUsd": 0.12786562499999998,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 66.78904988605926,
+          "score": 66.68800677393955,
           "costPerProgramUsd": 0.229063125,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 79.990138110529,
+          "score": 80.26598297950753,
           "costPerProgramUsd": 0.7965692187500001,
           "costBasis": "Standard list-price estimate"
         }
@@ -3831,7 +3895,7 @@
       "name": "GPT-5.6 Terra",
       "provider": "openai",
       "releaseDate": "2026-06-26",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-10-26",
       "openWeight": false,
@@ -3909,19 +3973,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 35.12527363563398,
+          "score": 34.87648331463117,
           "costPerProgramUsd": 0.07671781250000001,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 48.59349600596093,
+          "score": 48.59944035508342,
           "costPerProgramUsd": 0.09696234375000001,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 54.26527664824091,
+          "score": 54.51235922573298,
           "costPerProgramUsd": 0.38340421874999997,
           "costBasis": "Standard list-price estimate"
         }
@@ -3933,7 +3997,7 @@
       "name": "GPT-5.6 Luna",
       "provider": "openai",
       "releaseDate": "2026-06-26",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-09-22",
       "openWeight": false,
@@ -4025,19 +4089,19 @@
       "gameBench": [
         {
           "effort": "none",
-          "score": 23.78342094654084,
+          "score": 23.79200302907353,
           "costPerProgramUsd": 0.004598475,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 42.737992259986186,
+          "score": 42.84270134329314,
           "costPerProgramUsd": 0.00631805625,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 53.443017149237846,
+          "score": 53.4600189897495,
           "costPerProgramUsd": 0.030833324999999998,
           "costBasis": "Standard list-price estimate"
         }
@@ -4049,7 +4113,7 @@
       "name": "GLM-5.2",
       "provider": "zai",
       "releaseDate": "2026-06-16",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-08-14",
       "openWeight": true,
@@ -4115,7 +4179,7 @@
       "gameBench": [
         {
           "effort": "xhigh",
-          "score": 44.91735685119815,
+          "score": 44.9058986596328,
           "costPerProgramUsd": 0.1808710912875,
           "costBasis": "Provider-reported"
         }
@@ -4163,7 +4227,7 @@
       "name": "Claude Fable 5",
       "provider": "anthropic",
       "releaseDate": "2026-06-07",
-      "modifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-28",
       "deprecated": true,
       "supersededOn": "2026-09-01",
       "openWeight": false,
@@ -4248,19 +4312,19 @@
       "gameBench": [
         {
           "effort": "low",
-          "score": 57.842042971037586,
+          "score": 57.825262197798,
           "costPerProgramUsd": 0.28860625,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "medium",
-          "score": 63.93686189393827,
+          "score": 63.90472348037983,
           "costPerProgramUsd": 0.5233875,
           "costBasis": "Standard list-price estimate"
         },
         {
           "effort": "xhigh",
-          "score": 74.97064882347988,
+          "score": 75.00665584025681,
           "costPerProgramUsd": 1.47056875,
           "costBasis": "Standard list-price estimate"
         }
