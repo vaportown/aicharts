@@ -1,4 +1,5 @@
 import { ProviderLogo } from "../brand-icon";
+import { ProviderMark } from "../provider-marks";
 import type { ReleasePair } from "@/lib/catalog";
 import type { ModelRelease } from "@/lib/types";
 
@@ -7,7 +8,15 @@ export function PairList({
   title,
   pairs,
   from,
-}: Readonly<{ title: string; pairs: readonly ReleasePair[]; from?: ModelRelease }>) {
+  sharedMarks = false,
+}: Readonly<{
+  title: string;
+  pairs: readonly ReleasePair[];
+  from?: ModelRelease;
+  /** Set on a page that renders ProviderMarks, so hundreds of links don't each carry a full logo. */
+  sharedMarks?: boolean;
+}>) {
+  const Mark = sharedMarks ? ProviderMark : ProviderLogo;
   return (
     <div className="pair-group">
       <h3>{title}</h3>
@@ -24,7 +33,7 @@ export function PairList({
               <a href={`/compare/${pair.slug}`}>
                 <span className="pair-links__marks">
                   {marks.map((r) => (
-                    <ProviderLogo key={r.slug} provider={r.provider} size={14} />
+                    <Mark key={r.slug} provider={r.provider} size={14} />
                   ))}
                 </span>
                 <span>
