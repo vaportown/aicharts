@@ -157,7 +157,7 @@ export function parseTrailQuotaWindows(raw: unknown): TrailQuotaWindows {
   if (
     !doc ||
     typeof doc !== "object" ||
-    !text(doc.basis, /^models\.dev\/\d{4}-\d{2}-\d{2}\/[a-z0-9.-]+$/) ||
+    !text(doc.basis, /^models\.dev\/\d{4}-\d{2}-\d{2}\/[a-z0-9.-]+(?:\+sha256:[a-f0-9]{64})?$/) ||
     !natural(doc.reset_drift_secs) ||
     !Array.isArray(doc.windows)
   ) {
