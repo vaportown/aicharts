@@ -9,7 +9,7 @@ import { Questions } from "@/components/catalog/questions";
 import { Cite, Sources, type Source } from "@/components/catalog/sources";
 import { pageMetadata } from "@/journal/content";
 import { agentPairs } from "@/lib/agents";
-import { bestEpoch, catalog, effortName, isComparable, TB_TIE } from "@/lib/catalog";
+import { bestEpoch, catalog, effortName, isComparable, pickerPairs, TB_TIE } from "@/lib/catalog";
 import { epochTie, pairCopy, pairTitle } from "@/lib/copy";
 import { pairAnswer } from "@/lib/pair-answer";
 import { indexPairs } from "@/lib/pair-index";
@@ -100,7 +100,7 @@ export default async function ComparePairPage({ params, searchParams }: { params
   const path = `/compare/${pair.slug}`;
   const options = catalog.releases.map(({ slug, name, deprecated, provider }) =>
     ({ slug, name, group: (deprecated ? "Earlier · " : "") + PROVIDERS[provider].name }));
-  const links = indexPairs(options, catalog.pairs.filter((p) => isComparable(p) || p === pair));
+  const links = indexPairs(options, pickerPairs(catalog.pairs, pair));
 
   // Sources are numbered in the order they are added; duplicates share a number.
   const sources: Source[] = [];

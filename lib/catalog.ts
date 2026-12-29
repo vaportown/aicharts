@@ -230,6 +230,11 @@ export function isComparable(pair: ReleasePair): boolean {
   return sharedMeasures(pair.first, pair.second).length > 0;
 }
 
+/** What one pair page's picker offers: every pair worth indexing, and the page's own. */
+export function pickerPairs(pairs: readonly ReleasePair[], own: ReleasePair): ReleasePair[] {
+  return pairs.filter((pair) => isComparable(pair) || pair === own);
+}
+
 export function median(values: readonly number[]): number {
   if (values.length === 0) return Number.NaN;
   const sorted = [...values].sort((a, b) => a - b);

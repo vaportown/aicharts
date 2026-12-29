@@ -10,11 +10,13 @@ import {
   isComparable,
   noiseFloor,
   orderPair,
+  pickerPairs,
   sharedMeasures,
   TB_TIE,
 } from "./catalog";
 import { epochTie, listNames, modelCopy, pairCopy } from "./copy";
 import { formatDelta, formatPrice, formatRatio } from "./format";
+import { indexPairs, pathsFor } from "./pair-index";
 import { epoch, release, run } from "./test-fixtures";
 import type { ReleaseDataset } from "./types";
 
@@ -70,6 +72,15 @@ describe("catalog fixture", () => {
     expect(sharedMeasures(NEW_SOL, OPUS)).toEqual(["terminal-bench", "gpqaDiamond"]);
     expect(isComparable(cat.findPair("gpt-9-1-sol-vs-claude-opus-9")!)).toBe(true);
     expect(isComparable(cat.findPair("gemini-9-neon-vs-gpt-9-1-sol")!)).toBe(false);
+  });
+
+  test("a page's picker offers every indexed pair, plus its own when that isn't indexed", () => {
+    const indexed = cat.pairs.filter(isComparable);
+    const own = cat.findPair("gemini-9-neon-vs-gpt-9-1-sol")!;
+    expect(pickerPairs(cat.pairs, indexed[0]!)).toEqual(indexed);
+    expect(pickerPairs(cat.pairs, own)).toEqual([own, ...indexed]);
+    const index = indexPairs(cat.releases, pickerPairs(cat.pairs, own));
+    expect([...pathsFor("gemini-9-neon", cat.releases, index)]).toEqual([["gpt-9-1-sol", `/compare/${own.slug}`]]);
   });
 
   test("reads Epoch scores by benchmark, best first and lowest setting first", () => {
