@@ -9,9 +9,10 @@ import { Questions } from "@/components/catalog/questions";
 import { Cite, Sources, type Source } from "@/components/catalog/sources";
 import { pageMetadata } from "@/journal/content";
 import { agentPairs } from "@/lib/agents";
-import { bestEpoch, catalog, effortName, isComparable, TB_TIE } from "@/lib/catalog";
+import { bestEpoch, catalog, effortName, isComparable, pickerPairs, TB_TIE } from "@/lib/catalog";
 import { epochTie, pairCopy, pairTitle } from "@/lib/copy";
 import { pairAnswer } from "@/lib/pair-answer";
+import { indexPairs } from "@/lib/pair-index";
 import { compatible, completeCost, gradeSource, priceNote } from "@/lib/evidence";
 import { Retry } from "@/components/catalog/retry";
 import { EditorTurn } from "@/components/catalog/editor-turn";
@@ -99,8 +100,7 @@ export default async function ComparePairPage({ params, searchParams }: { params
   const path = `/compare/${pair.slug}`;
   const options = catalog.releases.map(({ slug, name, deprecated, provider }) =>
     ({ slug, name, group: (deprecated ? "Earlier · " : "") + PROVIDERS[provider].name }));
-  const links = catalog.pairs.filter((p) => isComparable(p) || p === pair)
-    .map((p) => ({ first: p.first.slug, second: p.second.slug, path: `/compare/${p.slug}` }));
+  const links = indexPairs(options, pickerPairs(catalog.pairs, pair));
 
   // Sources are numbered in the order they are added; duplicates share a number.
   const sources: Source[] = [];

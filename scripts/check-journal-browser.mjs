@@ -480,7 +480,14 @@ async function checkSite(browser, url) {
       await checkFooter(page);
       assert.equal(await noSideScroll(page), true, path + " scrolls sideways");
     }
+    // Google reads the first 2 MB of a page, so the whole directory has to fit in that.
+    const directory = await (await page.request.get(url + "/compare")).body();
+    const lastPair = directory.lastIndexOf('href="/compare/');
+    assert.ok(lastPair > 0 && lastPair < 2_000_000, "/compare lists a pair at byte " + lastPair);
     await page.goto(url + "/compare");
+    const marks = await page.locator(".pair-links__marks use").evaluateAll((uses) =>
+      uses.map((use) => Boolean(document.querySelector(use.getAttribute("href") + " svg > *"))));
+    assert.ok(marks.length > 0 && marks.every(Boolean), "/compare is missing a lab mark or its drawing");
     const matchup = page.getByRole("region", { name: "Current models" }).getByRole("link").first();
     const [firstSlug, secondSlug] = (await matchup.getAttribute("href")).slice("/compare/".length).split("-vs-");
     const [firstModel, secondModel] = [firstSlug, secondSlug].map(slug => releases.find(release => release.slug === slug));

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ProviderMarks } from "@/components/provider-marks";
 import { Freshness } from "@/components/catalog/freshness";
 import { studyPath } from "@/lib/scenario";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
@@ -6,6 +7,7 @@ import { ChooseModelPair } from "@/components/catalog/choose-model-pair";
 import { PairList } from "@/components/catalog/pair-list";
 import { pageMetadata } from "@/journal/content";
 import { catalog, isComparable, type ReleasePair } from "@/lib/catalog";
+import { indexPairs } from "@/lib/pair-index";
 import { PROVIDERS } from "@/lib/types";
 
 // Only pairs with a result in common get listed; the rest have little to compare.
@@ -43,19 +45,18 @@ export default function ComparePage() {
         Choose two releases to see what each setup passed, the cost of an attempt, and which tests they share.
         For matched tasks, see when a different setup passed after the first one missed.
       </p>
-      <ChooseModelPair models={options} pairs={current.map(pair => ({
-        first: pair.first.slug, second: pair.second.slug, path: `/compare/${pair.slug}`,
-      }))} />
+      <ChooseModelPair models={options} pairs={indexPairs(options, current)} />
       <p className="onward">
         <a href={studyPath}>Should I retry or switch after a failed run?</a>{" · "}
         <a href="/effort">What did extra effort buy?</a>{" · "}
         <a href="/benchmarks/terminal-bench">See all Terminal-Bench setups</a>
       </p>
+      <ProviderMarks providers={catalog.releases.map((r) => r.provider)} />
       <section aria-labelledby="current-pairs">
         <h2 id="current-pairs">Current models</h2>
         <div className="pair-columns">
           {[...groups.values()].map((pairs) => (
-            <PairList key={pairs[0]!.first.slug} title={pairs[0]!.first.name} pairs={pairs} from={pairs[0]!.first} />
+            <PairList key={pairs[0]!.first.slug} title={pairs[0]!.first.name} pairs={pairs} from={pairs[0]!.first} sharedMarks />
           ))}
         </div>
       </section>
@@ -63,14 +64,14 @@ export default function ComparePage() {
         <section aria-labelledby="upgrades">
           <h2 id="upgrades">Upgrades</h2>
           <p>Each model against the release that replaced it.</p>
-          <PairList title="New against old" pairs={upgrades} />
+          <PairList title="New against old" pairs={upgrades} sharedMarks />
         </section>
       )}
       {earlier.length > 0 && (
         <section aria-labelledby="earlier">
           <h2 id="earlier">Earlier matchups</h2>
           <p>Models that were current together before one was superseded.</p>
-          <PairList title="Superseded on one side" pairs={earlier} />
+          <PairList title="Superseded on one side" pairs={earlier} sharedMarks />
         </section>
       )}
     </article>
