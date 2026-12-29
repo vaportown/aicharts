@@ -74,6 +74,50 @@ describe("harness windows anonymization and dataset invariants", () => {
     expect(merged.windows[0]?.estimateUsd).toBe(2000);
   });
 
+  test("accepts Trail basis strings with a sha256 digest without leaking the digest", () => {
+    const fakeAccount = "b".repeat(64);
+    const basisDigest = "c".repeat(64);
+    const parsed = parseTrailQuotaWindows({
+      basis: `models.dev/2026-12-13/standard-text-v1+sha256:${basisDigest}`,
+      reset_drift_secs: 3600,
+      windows: [
+        {
+          provider: "openai",
+          account: fakeAccount,
+          bucket: "weekly",
+          plan: "promax",
+          reset: 1_798_500_000,
+          first_at: 1_798_000_000,
+          first_used: 0,
+          last_at: 1_798_200_000,
+          last_used: 40,
+          readings: 5,
+          models: [{ provider: "openai", model: "gpt-6.3-astra", calls: 100, priced_calls: 100, fuel: 50000 }],
+          priced_fuel: 50000,
+          calls: 100,
+          priced_calls: 100,
+          unbound_calls: 0,
+          complete_spans: 4,
+          complete_movement_pp: 40,
+          complete_priced_fuel: 50000,
+        },
+      ],
+    });
+    const labels = assignHarnessLabels({ schema: HARNESS_LABELS_SCHEMA, harnesses: [] }, parsed);
+    const merged = mergeHarnessWindows(EMPTY_HARNESS_WINDOWS, parsed, labels);
+    expect(merged.windows[0]?.rates).toBe("2026-12-13");
+    expect(JSON.stringify(merged)).not.toContain(basisDigest);
+    expect(() => assertAnonymous(merged, labels)).not.toThrow();
+
+    expect(() =>
+      parseTrailQuotaWindows({
+        basis: "models.dev/2026-12-13/standard-text-v1+sha256:not-a-digest",
+        reset_drift_secs: 3600,
+        windows: [],
+      }),
+    ).toThrow("unexpected document");
+  });
+
   test("committed harness-windows dataset validates cleanly and powers all 3 provider cards", () => {
     expect(() => assertAnonymous(harnessWindowsDataset)).not.toThrow();
     expect(harnessWindowsDataset.windows.length).toBeGreaterThan(0);
