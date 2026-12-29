@@ -602,6 +602,7 @@ a.model-link {
 .provider-marks {
   position: absolute;
 }
+
 .pair-links__marks {
   display: inline-flex;
   flex-shrink: 0;
