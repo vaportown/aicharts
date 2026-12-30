@@ -109,12 +109,17 @@ export function meterLabel(meter: string): string {
   return `${group[0]!.toUpperCase()}${group.slice(1)} cap`;
 }
 
+// Public reset times are rounded to the hour. Separate windows can share one.
+function newestFirst(a: HarnessWindow, b: HarnessWindow): number {
+  return b.resetsAt.localeCompare(a.resetsAt) || b.lastAt.localeCompare(a.lastAt) || b.firstAt.localeCompare(a.firstAt);
+}
+
 export function latestWeekly(dataset: HarnessWindowsDataset = harnessWindowsDataset): HarnessWindow[] {
   const latest = new Map<string, HarnessWindow>();
   for (const w of dataset.windows) {
     if (w.meter !== "weekly" || w.superseded) continue;
     const prior = latest.get(w.harness);
-    if (!prior || w.resetsAt > prior.resetsAt) latest.set(w.harness, w);
+    if (!prior || newestFirst(w, prior) < 0) latest.set(w.harness, w);
   }
   return [...latest.values()].sort(
     (a, b) => a.provider.localeCompare(b.provider) || a.harness.length - b.harness.length || a.harness.localeCompare(b.harness),
@@ -151,7 +156,7 @@ export function latestMeasuredWeekly(dataset: HarnessWindowsDataset = harnessWin
     }
     const candidates = (byHarness.get(newest.harness) ?? [])
       .filter(isMeasured)
-      .sort((a, b) => b.resetsAt.localeCompare(a.resetsAt));
+      .sort(newestFirst);
     if (candidates[0]) {
       rows.push(candidates[0]);
       fellBackCount++;

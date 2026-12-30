@@ -1,22 +1,29 @@
 import { expect, test } from "bun:test";
-import { catalog } from "./catalog";
+import { buildCatalog, catalog } from "./catalog";
 import { agentLead, harnessGroups, bestRun } from "./agents";
 import { pairCopy } from "./copy";
 import { completeCost, gradeNote } from "./evidence";
+import { release, run } from "./test-fixtures";
 import { validateDataset } from "../scripts/refresh-data";
 
-test("catalog answers follow the common grade, including the tie in Claude Code", () => {
+test("catalog answers follow the common grade and each agent's current best run", () => {
   const { releases, pairs } = catalog;
   const runs = releases.flatMap((r) => r.terminalBench ?? []);
   expect(runs.length).toBeGreaterThanOrEqual(24);
   expect(new Set(runs.map((r) => r.version)).size).toBe(1);
   expect(catalog.find("claude-opus-5-5")!.terminalBench!.successes).toBe(217);
-  expect(catalog.find("claude-opus-5-6")!.terminalBench!.successes).toBe(232);
+  for (const run of runs.filter((r) => !r.reviewedOn)) {
+    expect(run.originalSuccesses).toBe(run.successes);
+    expect(run.originalVersion).toBe(run.version);
+  }
   const groups = harnessGroups();
-  const claude = groups.find((g) => g.harness.name === "Claude Code")!;
-  expect(bestRun(claude.runs)?.release.slug).toBe("claude-opus-5-6");
-  expect(agentLead(groups)).not.toContain("10.0×");
-  expect(agentLead(groups)).toMatch(/70\.3%.*Claude Opus 5\.6/);
+  const lead = agentLead(groups);
+  for (const group of groups) {
+    const best = bestRun(group.runs);
+    expect(best.run.accuracy).toBe(Math.max(...group.runs.map((r) => r.run.accuracy)));
+    expect(lead).toContain(best.release.name);
+    expect(lead).toContain(`${best.run.accuracy.toFixed(1)}%`);
+  }
   for (const pair of pairs) {
     const copy = pairCopy(pair);
     expect(copy.choose.flatMap(c => c.reasons).join(" ")).not.toContain("matches or beats");
@@ -24,6 +31,23 @@ test("catalog answers follow the common grade, including the tie in Claude Code"
   const compared = pairs.filter(({ first, second }) =>
     first.terminalBench && second.terminalBench && first.terminalBench.version === second.terminalBench.version);
   expect(compared.length).toBeGreaterThanOrEqual(163);
+});
+
+test("a better run breaks a Claude Code tie without claiming savings from an unverified price", () => {
+  const claude = (name: string, score: number, cost: number) =>
+    release(name.toLowerCase(), name, "anthropic", "2026-12-01", null, run(score, cost, { agent: "Claude Code" }));
+  const tied = [claude("First", 60, 12), claude("Second", 60, 3)];
+  const groups = (releases: typeof tied) => harnessGroups(undefined, buildCatalog({ ...catalog.dataset, releases }));
+  const [group] = groups(tied);
+  expect(bestRun(group!.runs).release.name).toBe("Second");
+  expect(agentLead([group!])).toContain("Second and First tied in Claude Code with 198/330 passes each");
+
+  const rival = release("rival", "Rival", "openai", "2026-12-02", null,
+    run(70, 1, { agent: "Codex", costStatus: "unreviewed", pricedTrials: 0 }));
+  const lead = agentLead(groups([...tied, claude("New", 70, 10), rival]));
+  expect(lead).toContain("70.0% for Claude Code with New");
+  expect(lead).not.toContain("tied in Claude Code");
+  expect(lead).not.toContain("10.0×");
 });
 
 test("a different grader cannot produce a winner, savings or a score gap", () => {
@@ -80,7 +104,7 @@ test("unreviewed and partially documented totals cannot support cost advice", ()
   expect(completeCost({ ...sample, costStatus: undefined })).toBe(false);
   expect(completeCost({ ...sample, costStatus: "unreviewed" })).toBe(false);
   expect(gradeNote({ ...sample, tableSuccesses: null })).not.toContain("null");
-  expect(gradeNote(catalog.find("claude-opus-5-6")!.terminalBench!)).toBe("Graded on 4.1.");
+  expect(gradeNote(run(60, 1))).toBe("Graded on 4.1.");
   const pair = catalog.findPair("gpt-6-3-astra-vs-gemini-4-carbon")!;
   expect(pairCopy(pair).questions[1]!.a).toContain("incomplete prices");
 });

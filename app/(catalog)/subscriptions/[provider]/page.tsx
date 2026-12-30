@@ -45,7 +45,7 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
   const latest = latestWeekly(dataset).filter((w) => w.provider === meta.harnessProvider);
   const allWindows = dataset.windows
     .filter((w) => w.provider === meta.harnessProvider && !w.superseded)
-    .sort((a, b) => b.end.localeCompare(a.end) || a.harness.localeCompare(b.harness));
+    .sort((a, b) => b.end.localeCompare(a.end) || a.harness.localeCompare(b.harness) || b.lastAt.localeCompare(a.lastAt));
   const hasMultipleMeters = new Set(allWindows.map((w) => w.meter)).size > 1;
   const benchmarks = SEMIANALYSIS_BENCHMARKS.filter((r) => r.provider === meta.brandProvider);
   const maxBenchApi = Math.max(...benchmarks.map((r) => r.api), 1);
@@ -228,7 +228,7 @@ export default async function SubscriptionProviderPage({ params }: { params: Pro
                     const meterPct = Math.max(0, Math.min(100, Math.round(w.usedEnd)));
                     const hasFloor = w.floorUsd != null && w.calls > 0;
                     return (
-                      <tr key={`${w.harness}-${w.meter}-${w.resetsAt}`}>
+                      <tr key={`${w.harness}-${w.meter}-${w.resetsAt}-${w.firstAt}`}>
                         <th scope="row">
                           <span className="sub-cell-main">
                             {hasMultipleMeters ? `${w.harness} · ${meterLabel(w.meter)}` : w.harness}

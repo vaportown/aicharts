@@ -263,6 +263,17 @@ describe("reading a price", () => {
     expect(after("2099-01-08", { source: "models-dev" })).toEqual(read);
   });
 
+  test("an agreeing list cannot bring an older hand-read price back on the next refresh", () => {
+    const qwen = model("qwen", "qwen4-35b-a3b", "Qwen4-35B-A3B");
+    // Simulate a lab with a usable dollar list on models.dev as well as a hand-read price.
+    const modelsDev = readModelsDev({ alibaba: section(["qwen4-35b-a3b", qwen.name, "2026-12-04", 2, 10, 0.2]) });
+    const key = "qwen:qwen4-35b-a3b";
+    modelsDev.set(key, { ...modelsDev.get(key)!, pricing: { ...PRICING, source: "models-dev" } });
+    const newer = { ...PRICING, asOf: "2099-01-08" };
+    const check = (last: ModelPricing) => readPricing(qwen, { prices: {}, modelsDev }, published(qwen, last))!;
+    expect(check(check(newer))).toEqual(newer);
+  });
+
   test("a price read by hand is published as it was read", () => {
     const read = dataset.releases.filter((r) => r.pricing?.source === "lab");
     expect(read.length).toBeGreaterThanOrEqual(3);
@@ -330,6 +341,34 @@ describe("a model that leaves every list", () => {
     modelsDev,
   });
   const glm = (ds: ReleaseDataset) => ds.releases.find((r) => r.slug === "glm-9")!.pricing;
+
+  test("GameBench keeps matching a published model after its only catalog listing disappears", () => {
+    const row = {
+      provider_key: "qwen", model_slug: "qwen-qwen9-flash", reasoning_level: "High",
+      ranking_status: "ranked", score: 72, headline_games: Array(8).fill({}),
+      codegen_cost_usd: { mean: 0.4, cost_is_complete: true, evidence_basis: "Standard list-price estimate" },
+    };
+    const gameBench = { public_release_id: "gb2-20261228-123abc", track_id: "full_freedom/mixed", rows: [row] };
+    const listing = { id: "qwen/qwen9-flash", name: "Qwen9 Flash", created: Date.parse("2026-12-01") / 1000, is_open_weight: true };
+    const inputs = { ...raw({}, { data: [] }), gameBench };
+    const before = buildDataset({ ...inputs, openRouter: { data: [listing] } }, "2026-12-29", null);
+    const qwen = (ds: ReleaseDataset) => ds.releases.find((r) => r.slug === "qwen9-flash");
+    expect(qwen(before)).toMatchObject({ name: listing.name, releaseDate: "2026-12-01", openWeight: true });
+    expect(qwen(buildDataset(inputs, "2026-12-30", null))).toBeUndefined();
+    const refresh = (rows: typeof row[]) =>
+      qwen(buildDataset({ ...inputs, gameBench: { ...gameBench, rows } }, "2026-12-30", before));
+    expect(refresh([row])).toEqual(qwen(before));
+    expect(refresh([{ ...row, score: 73 }])?.gameBench?.[0]?.score).toBe(73);
+    expect(refresh([])).toBeUndefined();
+    expect(refresh([{ ...row, provider_key: "google", model_slug: "qwen9-flash" }])).toBeUndefined();
+  });
+
+  test("remembered models cannot mask the loss of a whole catalog", () => {
+    for (const id of ["openrouter", "models-dev"]) {
+      const missing = { ...dataset, sources: dataset.sources.filter((s) => s.id !== id) };
+      expect(() => validatePublication(missing, dataset)).toThrow(`Missing source ${id}`);
+    }
+  });
 
   test("keeps its price, with the last recorded day it was confirmed", () => {
     const listed = { ...buildDataset(raw({ "zai/glm-9": lite(1.4, 4.4, 0.26) }), "2026-12-28", null), checkedAt: "2026-12-28T05:23:00Z" };

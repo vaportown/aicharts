@@ -129,6 +129,7 @@ type Curation = Readonly<{
 }>;
 
 const CURATION: Readonly<Record<string, Curation>> = {
+  "kimi-k3-2-flash": { announcementUrl: "https://www.kimi.com/en/blog/kimi-k3-2-flash" },
   "gemini-4-neon": { announcementUrl: "https://deepmind.google/models/gemini/", releaseDate: "2026-11-18" },
   "gpt-6-2-astra": { announcementUrl: "https://developers.openai.com/api/docs/models/gpt-6.2-astra" },
   "gpt-6-2-sol": { announcementUrl: "https://developers.openai.com/api/docs/models/gpt-6.2-sol" },
@@ -142,6 +143,7 @@ const CURATION: Readonly<Record<string, Curation>> = {
       "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-carbon/",
   },
   "gpt-6-1-terra": { announcementUrl: "https://developers.openai.com/api/docs/models/gpt-6.1-terra" },
+  "deepseek-v4-1-flash-1017": { announcementUrl: "https://api-docs.deepseek.com/news/news261017/" },
   "claude-haiku-5-5": { announcementUrl: "https://www.anthropic.com/claude-haiku-5-5" },
   "gemini-4-argon": {
     announcementUrl: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-4-argon/",
@@ -159,6 +161,7 @@ const CURATION: Readonly<Record<string, Curation>> = {
   },
   "claude-fable-5-1": { announcementUrl: "https://www.anthropic.com/claude-fable-and-mythos-5-1" },
   "claude-opus-5": { announcementUrl: "https://www.anthropic.com/news/claude-opus-5" },
+  "deepseek-v4-pro-0813": { announcementUrl: "https://api-docs.deepseek.com/news/news260813/" },
   "gemini-3-5-flash-lite": {
     announcementUrl:
       "https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/",
@@ -889,9 +892,10 @@ export function readPricing(
     previous && last && last.source !== "openrouter"
       ? { ...last, asOf: last.asOf ?? (previous.checkedAt ?? previous.updatedAt).slice(0, 10) }
       : null;
-  // LiteLLM may have had the model, and a newer price, since its page was read.
+  // Keep the newer LiteLLM confirmation even if models.dev agrees. Switching
+  // sources would let the older page price win again on the next refresh.
   const read = LAB_PRICES[slug];
-  if (read && !(kept?.source === "litellm" && kept.asOf > read.asOf)) return read;
+  if (read) return kept?.source === "litellm" && kept.asOf > read.asOf ? kept : read;
 
   const entry = labEntry(modelsDev, provider, slug);
   const current = entry?.pricing;
@@ -1051,14 +1055,19 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous: Rel
   const openRouter = raw.openRouter === undefined ? undefined : readOpenRouter(raw.openRouter);
   const modelsDev = raw.modelsDev === undefined ? undefined : readModelsDev(raw.modelsDev);
 
-  const gameBenchMeta = new Map<string, { provider: ProviderId; slug: string }>();
+  // A host can delist a model while GameBench still publishes its results.
+  // Reuse only the identity of a previously matched release, never its scores.
+  const priorGames = new Map(
+    previous?.releases.filter((r) => r.gameBench?.length).map((r) => [`${r.provider}:${r.slug}`, r]),
+  );
+  const gameBenchProviders = new Map<string, ProviderId>();
   if (gameBench) {
     for (const key of gameBench.byModel.keys()) {
       const [provider, slug] = key.split(":") as [ProviderId, string];
       if (!provider || !slug || NON_TEXT_MODEL_RE.test(slug)) continue;
       if (provider === "openai" && /-pro$/.test(slug)) continue;
-      if (epoch.has(slug) || openRouter?.has(key) || modelsDev?.has(key)) {
-        gameBenchMeta.set(slug, { provider, slug });
+      if (epoch.has(slug) || openRouter?.has(key) || modelsDev?.has(key) || priorGames.has(key)) {
+        gameBenchProviders.set(slug, provider);
       }
     }
   }
@@ -1080,7 +1089,7 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous: Rel
     ...tb.keys(),
     ...[...epoch].filter(([, g]) => g.scores.size > 0).map(([slug]) => slug),
     ...cursorBenchBySlug.keys(),
-    ...gameBenchMeta.keys(),
+    ...gameBenchProviders.keys(),
     ...Object.keys(CURATION).filter((slug) => epoch.has(slug) || CURATION[slug]?.releaseDate),
   ]);
 
@@ -1090,13 +1099,14 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous: Rel
     const run = tb.get(slug);
     const group = epoch.get(slug);
     const cbMeta = cursorBenchBySlug.get(slug);
-    const gbMeta = gameBenchMeta.get(slug);
+    const gbProvider = gameBenchProviders.get(slug);
     const curated = CURATION[slug] ?? {};
-    const provider = run?.provider ?? group?.provider ?? cbMeta?.provider ?? gbMeta?.provider;
+    const provider = run?.provider ?? group?.provider ?? cbMeta?.provider ?? gbProvider;
     const catalogKey = provider ? `${provider}:${slug}` : "";
     const orMeta = catalogKey ? openRouter?.get(catalogKey) : undefined;
     const mdMeta = catalogKey ? modelsDev?.get(catalogKey) : undefined;
-    const name = group?.name ?? run?.name ?? cbMeta?.name ?? mdMeta?.name ?? orMeta?.name;
+    const priorGame = gbProvider && priorGames.get(catalogKey);
+    const name = group?.name ?? run?.name ?? cbMeta?.name ?? mdMeta?.name ?? orMeta?.name ?? priorGame?.name;
     const dates = [
       run?.releaseDate,
       group?.releaseDate,
@@ -1104,7 +1114,7 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous: Rel
       mdMeta?.releaseDate,
       orMeta?.releaseDate,
     ].filter(isDate).sort();
-    const releaseDate = curated.releaseDate ?? dates[0];
+    const releaseDate = curated.releaseDate ?? dates[0] ?? priorGame?.releaseDate;
     if (!provider || !name || !releaseDate) {
       console.warn(`! Skipped ${slug}: no ${!provider ? "lab" : !name ? "name" : "release date"}`);
       continue;
@@ -1409,6 +1419,12 @@ export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], prev
 }
 
 export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDataset | null) {
+  // A catalog with no recognized models may have changed its response format.
+  for (const { id } of previous?.sources ?? []) {
+    if ((id === "openrouter" || id === "models-dev") && !ds.sources.some((s) => s.id === id)) {
+      throw new Error(`Missing source ${id}. Review the catalog before publishing.`);
+    }
+  }
   validateDataset(ds);
   validateBoard(board);
   if (!ds.checkedAt || !Number.isFinite(Date.parse(ds.checkedAt)) || ds.checkedAt < ds.updatedAt) {
