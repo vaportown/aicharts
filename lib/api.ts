@@ -158,7 +158,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field(
         "asOf",
         "string or null",
-        "The last day the price was confirmed, YYYY-MM-DD; null while a source in sources still lists it.",
+        "The last recorded day the price was confirmed, YYYY-MM-DD; null while a source in sources still lists it.",
       ),
     ],
   },

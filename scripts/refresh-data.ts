@@ -173,11 +173,13 @@ const CURATION: Readonly<Record<string, Curation>> = {
   "gemma-4-31b-it-qat": { openWeight: true },
 };
 
+type DatedPrice = ModelPricing & Readonly<{ asOf: string }>;
+
 /**
  * The last prices a lab published for builds it no longer sells. They are final:
  * no list replaces them, because a list may reuse a build's name for a newer one.
  */
-const RETIRED_PRICES: Readonly<Record<string, ModelPricing>> = {
+const RETIRED_PRICES: Readonly<Record<string, DatedPrice>> = {
   // DeepSeek sells only the newest build of each model, so each price is dated the
   // day the next build replaced it. Its change log says the October and December
   // builds left the September 10 prices unchanged: https://api-docs.deepseek.com/updates.
@@ -200,11 +202,11 @@ const RETIRED_PRICES: Readonly<Record<string, ModelPricing>> = {
 };
 
 /**
- * Current list prices read by hand on the lab's own pages, for models no price
- * list has. LiteLLM's entry takes over once it has the model, and `--audit`
- * names the rest so that a data pass can read their pages again.
+ * Current list prices that neither LiteLLM nor models.dev has, read by hand on
+ * the lab's own pages. LiteLLM's entry takes over once it has the model, and
+ * `--audit` names the rest so that a data pass can read their pages again.
  */
-const LAB_PRICES: Readonly<Record<string, ModelPricing>> = {
+const LAB_PRICES: Readonly<Record<string, DatedPrice>> = {
   // Alibaba's International prices. Its pages round the longest input to 991K,
   // which LiteLLM lists as 991,808 for the lab's other models.
   "qwen4-35b-a3b": {
@@ -663,8 +665,12 @@ export type CatalogMeta = Readonly<{
   name: string;
   releaseDate: string | null;
   pricing: ModelPricing | null;
-  openWeight: boolean;
+  /** Null when the list doesn't say. */
+  openWeight: boolean | null;
 }>;
+
+/** True if any list says the weights are out; null if none says either way. */
+const anyOpen = (...flags: unknown[]) => flags.includes(true) || (flags.includes(false) ? false : null);
 
 const OPENROUTER_ORGS: Readonly<Record<string, ProviderId>> = {
   anthropic: "anthropic",
@@ -755,7 +761,7 @@ export function readOpenRouter(raw: unknown): Map<string, CatalogMeta> {
             : modelPart,
         releaseDate,
         pricing: listPrice("openrouter", prices, row?.context_length),
-        openWeight: row?.is_open_weight === true,
+        openWeight: anyOpen(row?.is_open_weight),
       });
     }
   }
@@ -796,7 +802,7 @@ export function readModelsDev(raw: unknown): Map<string, CatalogMeta> {
           name: typeof m?.name === "string" && m.name.trim() ? m.name.trim() : tail,
           releaseDate: existing?.releaseDate ?? releaseDate,
           pricing: existing?.pricing ?? pricing,
-          openWeight: existing?.openWeight || m?.open_weights === true,
+          openWeight: anyOpen(existing?.openWeight, m?.open_weights),
         });
       }
     }
@@ -866,7 +872,7 @@ type PriceLists = Readonly<{
 
 /**
  * The lab's own price, so that it moves only when the lab moves it. A price that
- * no list confirms any more stays, with the day it was last confirmed.
+ * no list confirms any more stays, with the last recorded day it was confirmed.
  * OpenRouter's price belongs to whichever host it lists first, so it comes last
  * and never replaces a lab's.
  */
@@ -875,10 +881,18 @@ export function readPricing(
   { prices, modelsDev = new Map(), openRouter }: PriceLists,
   previous?: ReleaseDataset | null,
 ): ModelPricing | null {
-  const listed = RETIRED_PRICES[slug] ?? litellmPrice(prices, litellmKey(provider, name)) ?? LAB_PRICES[slug];
+  const listed = RETIRED_PRICES[slug] ?? litellmPrice(prices, litellmKey(provider, name));
   if (listed) return listed;
 
   const last = previous?.releases.find((r) => r.slug === slug)?.pricing;
+  const kept =
+    previous && last && last.source !== "openrouter"
+      ? { ...last, asOf: last.asOf ?? (previous.checkedAt ?? previous.updatedAt).slice(0, 10) }
+      : null;
+  // LiteLLM may have had the model, and a newer price, since its page was read.
+  const read = LAB_PRICES[slug];
+  if (read && !(kept?.source === "litellm" && kept.asOf > read.asOf)) return read;
+
   const entry = labEntry(modelsDev, provider, slug);
   const current = entry?.pricing;
   if (current) {
@@ -893,10 +907,7 @@ export function readPricing(
     const same = agrees(last) && last?.cachedInputPer1M === current.cachedInputPer1M && !last.peak;
     if (last?.source !== "litellm" || same) return current;
   }
-  if (previous && last && last.source !== "openrouter") {
-    return { ...last, asOf: last.asOf ?? (previous.checkedAt ?? previous.updatedAt).slice(0, 10) };
-  }
-  return openRouter?.get(`${provider}:${slug}`)?.pricing ?? null;
+  return kept ?? openRouter?.get(`${provider}:${slug}`)?.pricing ?? null;
 }
 
 // ------------------------------------------------------------------- Releases
@@ -1031,8 +1042,8 @@ export type RawInputs = Readonly<{
   modelsDev?: unknown;
 }>;
 
-/** `previous` is the last published data, for a model that has left every list. */
-export function buildDataset(raw: RawInputs, snapshotDate: string, previous?: ReleaseDataset | null): ReleaseDataset {
+/** `previous` is the last published data, for what the lists no longer say. */
+export function buildDataset(raw: RawInputs, snapshotDate: string, previous: ReleaseDataset | null): ReleaseDataset {
   const tb = pickTerminalBenchRuns(raw.tb);
   const epoch = readEpoch(raw.epoch);
   const cursorBench = readCursorBench(raw.epoch);
@@ -1102,12 +1113,11 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous?: Re
     if (run && group && run.name && slugify(run.name) !== slug) {
       console.warn(`! ${slug}: Terminal-Bench calls it "${run.name}", Epoch "${group.name}"`);
     }
-    // Either list may miss that the weights are out. A model that leaves both keeps its flag.
+    // Either list may miss that the weights are out. Once neither says, the flag stays.
     const openWeight =
       curated.openWeight ??
-      (orMeta || mdMeta
-        ? Boolean(orMeta?.openWeight || mdMeta?.openWeight)
-        : previous?.releases.find((r) => r.slug === slug)?.openWeight);
+      anyOpen(orMeta?.openWeight, mdMeta?.openWeight) ??
+      previous?.releases.find((r) => r.slug === slug)?.openWeight;
     drafts.push({
       slug,
       name,
@@ -1176,7 +1186,7 @@ export type ExhaustivenessReport = Readonly<{
   droppedTerminalBench: readonly string[];
   droppedEpoch: readonly string[];
   missingPricing: readonly string[];
-  /** Prices no refresh checks: read by hand, off every list, or a host's. */
+  /** Prices to read again: read by hand, off every list, or a host's. Those of retired builds are final. */
   uncheckedPrices: readonly string[];
   unbenchmarkedCatalog: readonly string[];
 }>;
@@ -1222,7 +1232,7 @@ export function checkExhaustiveness(raw: RawInputs, ds: ReleaseDataset): Exhaust
   const missingPricing = ds.releases.filter((r) => !r.pricing).map((r) => r.slug).sort();
   const uncheckedPrices = ds.releases
     .flatMap(({ slug, pricing: p }) =>
-      p && (p.asOf || p.source === "openrouter")
+      p && (p.asOf || p.source === "openrouter") && !RETIRED_PRICES[slug]
         ? [[slug, p.source, p.asOf && `as of ${p.asOf}`, p.sourceUrl].filter(Boolean).join(", ")]
         : [],
     )

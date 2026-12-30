@@ -32,7 +32,7 @@ const lite = (input: number, output: number, cached: number | null = null, more:
 });
 
 /** One models.dev section, from [id, name, release date, input, output, cached]. */
-const section = (...models: [string, string, string, number, number, number][]) => ({
+const section = (...models: [string, string, string, number, number, number?][]) => ({
   models: Object.fromEntries(
     models.map(([id, name, release_date, input, output, cache_read]) => [
       id,
@@ -83,6 +83,7 @@ describe("reading a price", () => {
     const prices = {
       "claude-opus-9-5": lite(4, 20, 0.2, { max_input_tokens: 1_000_000 }),
       "gpt-9.1-sol": lite(2, 10),
+      "gpt-9.1-luna": lite(1, 5, 0),
       "gemini/gemini-9-carbon": lite(2, 10, null, { max_input_tokens: 1_048_576 }),
       "dashscope/qwen9.8-max": lite(2, 6),
       // Other sellers of the same models.
@@ -105,6 +106,8 @@ describe("reading a price", () => {
       cachedInputPer1M: null,
       maxInputTokens: null,
     });
+    // Zero means that no price is known.
+    expect(readPricing(model("openai", "gpt-9-1-luna", "GPT-9.1 Luna"), { prices })?.cachedInputPer1M).toBeNull();
     expect(readPricing(model("google", "gemini-9-carbon", "Gemini 9 Carbon"), { prices })?.inputPer1M).toBe(2);
     expect(readPricing(model("qwen", "qwen9-8-max", "Qwen 9.8 Max"), { prices })?.outputPer1M).toBe(6);
     expect(readPricing(model("google", "gemini-9-neon", "Gemini 9 Neon"), { prices })).toBeNull();
@@ -221,32 +224,43 @@ describe("reading a price", () => {
 
   test("models.dev takes over from LiteLLM only where the price stays the same", () => {
     const gemini = model("google", "gemini-9-flash", "Gemini 9 Flash");
-    const after = (last: Partial<ModelPricing>, ...listed: [number, number, number]) => {
+    const before = { ...PRICING, maxInputTokens: 900_000 };
+    const after = (last: Partial<ModelPricing>, ...listed: [number, number, number?]) => {
       const modelsDev = readModelsDev({ google: section(["gemini-9-flash", "Gemini 9 Flash", "2026-12-14", ...listed]) });
-      return readPricing(gemini, { prices: {}, modelsDev }, published(gemini, { ...PRICING, ...last }));
+      return readPricing(gemini, { prices: {}, modelsDev }, published(gemini, { ...before, ...last }));
     };
     expect(after({}, 2, 10, 0.2)).toEqual({ ...PRICING, source: "models-dev" });
     expect(after({ asOf: "2026-12-20" }, 2, 10, 0.2)).toEqual({ ...PRICING, source: "models-dev" });
-    const others: [number, number, number][] = [[4, 10, 0.2], [2, 20, 0.2], [2, 10, 0.4]];
+    const others: [number, number, number?][] = [[4, 10, 0.2], [2, 20, 0.2], [2, 10, 0.4], [2, 10]];
     for (const listed of others) {
-      expect(after({}, ...listed)).toEqual({ ...PRICING, asOf: "2026-12-29" });
-      expect(after({ asOf: "2026-12-20" }, ...listed)).toEqual({ ...PRICING, asOf: "2026-12-20" });
+      expect(after({}, ...listed)).toEqual({ ...before, asOf: "2026-12-29" });
+      expect(after({ asOf: "2026-12-20" }, ...listed)).toEqual({ ...before, asOf: "2026-12-20" });
       // Its own earlier price and a host's follow it.
-      const [inputPer1M, outputPer1M, cachedInputPer1M] = listed;
+      const [inputPer1M, outputPer1M, cachedInputPer1M = null] = listed;
       for (const source of ["models-dev", "openrouter"] as const) {
         expect(after({ source }, ...listed)).toEqual({ ...PRICING, inputPer1M, outputPer1M, cachedInputPer1M, source: "models-dev" });
       }
     }
     const peak = { inputPer1M: 4, outputPer1M: 20, cachedInputPer1M: 0.4 };
-    expect(after({ peak }, 2, 10, 0.2)).toEqual({ ...PRICING, peak, asOf: "2026-12-29" });
+    expect(after({ peak }, 2, 10, 0.2)).toEqual({ ...before, peak, asOf: "2026-12-29" });
   });
 
   test("a current price read by hand gives way once LiteLLM has the model", () => {
     const qwen = model("qwen", "qwen4-35b-a3b", "Qwen4-35B-A3B");
     const openRouter = hosts(["qwen/qwen4-35b-a3b", 0.02, 0.1]);
-    expect(readPricing(qwen, { prices: {}, openRouter })?.sourceUrl).toBe("https://www.qwencloud.com/models/qwen4-35b-a3b");
+    const read = readPricing(qwen, { prices: {}, openRouter });
+    expect(read?.sourceUrl).toBe("https://www.qwencloud.com/models/qwen4-35b-a3b");
     const prices = { "dashscope/qwen4-35b-a3b": lite(0.05, 0.3) };
     expect(readPricing(qwen, { prices, openRouter })).toMatchObject({ inputPer1M: 0.05, source: "litellm", asOf: null });
+
+    // Once LiteLLM drops the model again, the price confirmed last stays.
+    const after = (checked: string, last: Partial<ModelPricing> = {}) =>
+      readPricing(qwen, { prices: {}, openRouter }, { ...published(qwen, { ...PRICING, ...last }), checkedAt: `${checked}T05:23:00Z` });
+    expect(after("2099-01-08")).toEqual({ ...PRICING, asOf: "2099-01-08" });
+    expect(after("2099-01-09", { asOf: "2099-01-08" })).toEqual({ ...PRICING, asOf: "2099-01-08" });
+    expect(after("2026-12-29")).toEqual(read);
+    // models.dev's never outranks the lab's page.
+    expect(after("2099-01-08", { source: "models-dev" })).toEqual(read);
   });
 
   test("a price read by hand is published as it was read", () => {
@@ -317,8 +331,8 @@ describe("a model that leaves every list", () => {
   });
   const glm = (ds: ReleaseDataset) => ds.releases.find((r) => r.slug === "glm-9")!.pricing;
 
-  test("keeps its price, with the last day it was confirmed", () => {
-    const listed = { ...buildDataset(raw({ "zai/glm-9": lite(1.4, 4.4, 0.26) }), "2026-12-28"), checkedAt: "2026-12-28T05:23:00Z" };
+  test("keeps its price, with the last recorded day it was confirmed", () => {
+    const listed = { ...buildDataset(raw({ "zai/glm-9": lite(1.4, 4.4, 0.26) }), "2026-12-28", null), checkedAt: "2026-12-28T05:23:00Z" };
     expect(glm(listed)).toMatchObject({ inputPer1M: 1.4, source: "litellm", asOf: null });
 
     const gone = buildDataset(raw({}), "2026-12-29", listed);
@@ -332,10 +346,22 @@ describe("a model that leaves every list", () => {
   });
 
   test("falls back to a host's price only when no lab price was ever known", () => {
-    const first = buildDataset(raw({}), "2026-12-28");
+    const first = buildDataset(raw({}), "2026-12-28", null);
     expect(glm(first)).toMatchObject({ inputPer1M: 0.1, source: "openrouter", asOf: null });
     expect(glm(buildDataset(raw({}), "2026-12-29", first))).toEqual(glm(first));
     expect(checkExhaustiveness(raw({}), first).uncheckedPrices).toEqual(["glm-9, openrouter"]);
+  });
+
+  test("is named by the audit, unless its price is final", () => {
+    const byHand = (...of: Parameters<typeof model>) =>
+      release(of[1], of[2], of[0], "2026-10-17", null, null, { pricing: readPricing(model(...of), { prices: {} }) });
+    const releases = [
+      byHand("qwen", "qwen4-35b-a3b", "Qwen4-35B-A3B"),
+      byHand("deepseek", "deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017"),
+    ];
+    expect(releases.map((r) => r.pricing?.source)).toEqual(["lab", "lab"]);
+    const { uncheckedPrices } = checkExhaustiveness(raw({}), { ...dataset, releases });
+    expect(uncheckedPrices.map((line) => line.split(", ").slice(0, 2))).toEqual([["qwen4-35b-a3b", "lab"]]);
   });
 
   test("counts as a partial source when three prices go at once", () => {
@@ -357,21 +383,25 @@ describe("a model that leaves every list", () => {
   test("keeps its open weights, which a list that still has it can correct", () => {
     const prices = { "zai/glm-9": lite(1.4, 4.4) };
     const zai = (open_weights: boolean) => ({ zai: { models: { "glm-9": { name: "GLM-9", open_weights } } } });
+    const says = (is_open_weight: boolean) => host({ is_open_weight });
     const flag = (previous: ReleaseDataset | null, openRouter: unknown, modelsDev?: unknown) =>
       buildDataset(raw(prices, openRouter, modelsDev), "2026-12-30", previous).releases.find((r) => r.slug === "glm-9")!.openWeight;
-    const open = buildDataset(raw(prices, host({ is_open_weight: true })), "2026-12-29");
-    const closed = buildDataset(raw(prices), "2026-12-29");
-    const nobody = { data: [] };
-    expect([flag(open, nobody), flag(closed, nobody), flag(null, nobody)]).toEqual([true, false, false]);
-    expect([flag(open, host()), flag(open, nobody, zai(false))]).toEqual([false, false]);
+    const open = buildDataset(raw(prices, says(true)), "2026-12-29", null);
+    const closed = buildDataset(raw(prices, says(false)), "2026-12-29", null);
+    // A list says nothing once it drops the model or the field.
+    for (const silent of [{ data: [] }, host()]) {
+      expect([flag(open, silent), flag(closed, silent), flag(null, silent)]).toEqual([true, false, false]);
+      expect([flag(open, silent, zai(false)), flag(closed, silent, zai(true))]).toEqual([false, true]);
+    }
+    expect([flag(open, says(false)), flag(open, says(false), { zai: { models: { "glm-9": {} } } })]).toEqual([false, false]);
     // One list is enough to mark it.
-    expect([flag(closed, host({ is_open_weight: true }), zai(false)), flag(closed, host(), zai(true))]).toEqual([true, true]);
+    expect([flag(closed, says(true), zai(false)), flag(closed, says(false), zai(true))]).toEqual([true, true]);
   });
 
   test("Gemma 4 31B IT QAT has open weights although no list says so", () => {
     const gemma = { id: "google/gemma-4-31b-it-qat", name: "Gemma 4 31B IT QAT", is_open_weight: false };
     for (const openRouter of [host(), { data: [gemma] }]) {
-      const built = buildDataset(raw({}, openRouter), "2026-12-30");
+      const built = buildDataset(raw({}, openRouter), "2026-12-30", null);
       expect(built.releases.map((r) => [r.slug, r.openWeight])).toEqual([["glm-9", false], ["gemma-4-31b-it-qat", true]]);
     }
     expect(catalog.find("gemma-4-31b-it-qat")?.openWeight).toBe(true);

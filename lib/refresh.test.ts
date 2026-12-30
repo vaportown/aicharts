@@ -512,6 +512,7 @@ describe("building releases", () => {
         prices: { "gpt-9.1-sol": { input_cost_per_token: 2e-6, output_cost_per_token: 1e-5, max_input_tokens: 922_000 } },
       },
       "2027-03-05",
+      null,
     );
     const mine = ds.releases.filter((r) => r.slug.startsWith("gpt-9"));
     expect(mine.map((r) => [r.slug, r.name, r.releaseDate, r.supersededOn, r.deprecated])).toEqual([
@@ -789,7 +790,7 @@ describe("refresh invariants", () => {
         },
       },
     };
-    const built = buildDataset(raw, "2026-12-23");
+    const built = buildDataset(raw, "2026-12-23", null);
     const report = checkExhaustiveness(raw, built);
     expect(report.droppedTerminalBench).toEqual([]);
     expect(report.droppedEpoch).toEqual([]);

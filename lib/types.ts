@@ -130,7 +130,7 @@ export type ModelPricing = TokenPrices &
     source: PriceSource;
     /** The page a "lab" price was read from. The dataset's sources link the lists. */
     sourceUrl: string | null;
-    /** The last day the price was confirmed; null while every refresh confirms it. */
+    /** The last recorded day the price was confirmed; null while every refresh confirms it. */
     asOf: string | null;
   }>;
 
