@@ -20,8 +20,12 @@ type Workflow = Readonly<{
 
 const workflow = (file: string) =>
   YAML.parse(readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8")) as Workflow;
-const commands = (steps: readonly Step[]) =>
-  steps.flatMap((step) => step.run?.split("\n").map((line) => line.trim()).filter(Boolean) ?? []);
+/** What the steps do, in order: each command, and each action with its inputs. Checkouts show none, because only CI needs the history. */
+const work = (list: readonly Step[]) =>
+  list.flatMap(({ uses, with: inputs = {}, run = "" }) => {
+    if (!uses) return run.split("\n").map((line) => line.trim()).filter(Boolean);
+    return uses.startsWith("actions/checkout@") ? uses : `${uses} ${JSON.stringify(Object.entries(inputs).sort())}`;
+  });
 
 const ci = workflow("ci.yml");
 const checksJob = ci.jobs.checks!;
@@ -52,22 +56,17 @@ test("a scheduled refresh runs CI's checks on what it delivers", () => {
   // refresh commit carries, and the merge that CI switches to comes later.
   const ciSteps = checksJob.steps!.filter((step) => step.if !== onPullRequest && step.if !== onMerge);
   expect(ciSteps.filter((step) => step.run && step.if)).toEqual([]);
-  const installs = commands(ciSteps).filter((command) => command.includes("install"));
-  const checks = commands(ciSteps).filter((command) => !command.includes("install"));
+  const all = work(ciSteps);
+  const setup = all.filter((item, index) => index < all.indexOf("bun run check") || item.includes(" install "));
+  const checks = all.filter((item) => !setup.includes(item));
   expect(checks).toContain("bun run check");
   expect(checks).toContain("node_modules/.bin/ra walk compare-reasoning-cost");
 
   // The preview is the last delivered file it writes, so every check comes after it.
-  const undelivered = steps.slice(0, delivery);
-  const before = commands(undelivered);
+  const before = work(steps.slice(0, delivery));
   const preview = before.indexOf("bun run showcase");
   expect(before.slice(preview + 1)).toEqual(checks);
-  expect(before.slice(0, preview)).toEqual(expect.arrayContaining(installs));
-
-  // Both use the same actions with the same inputs. Only CI's checkout needs the history.
-  const actions = (list: readonly Step[]) =>
-    list.flatMap(({ uses, with: inputs }) => (uses && !uses.startsWith("actions/checkout@") ? [{ uses, inputs }] : []));
-  expect(actions(undelivered)).toEqual(expect.arrayContaining(actions(ciSteps)));
+  expect(before.slice(0, preview).filter((item) => setup.includes(item))).toEqual(setup);
 
   // A failed check stops the run, and only an unchanged dataset skips one.
   const evidence = ciSteps.find((step) => step.uses?.startsWith("actions/upload-artifact@"))!;
@@ -146,8 +145,8 @@ test("CI that a refresh starts tests the merge, even when main has moved on", ()
   expect(checkout.with).toEqual({ "fetch-depth": 0 });
   expect(change.if).toBe(onMerge);
   expect(change.env).toEqual({ MERGED: "${{ github.event.client_payload.commit }}" });
-  const onTheMerge = later.filter((step) => step.if !== onPullRequest);
-  expect(JSON.stringify(onTheMerge)).not.toMatch(/\bgit\b|github\.sha|GITHUB_SHA|actions\/checkout/);
+  const onTheMerge = work(later.filter((step) => step.if !== onPullRequest));
+  expect(onTheMerge.join("\n")).not.toMatch(/\bgit\b|github\.sha|GITHUB_SHA|actions\/checkout/);
 
   inTemporaryDirectory((cwd) => {
     const env = {
