@@ -5,8 +5,9 @@ import ModelPage, { generateMetadata as modelMetadata } from "@/app/(catalog)/mo
 import sitemap from "@/app/sitemap";
 import { changeDates } from "../scripts/refresh-data";
 import { catalog, isComparable } from "./catalog";
+import { showsEditorTurn } from "./editor-turn";
 import { leadGameBench } from "./measures";
-import { modelPageDate, pairPageDate } from "./page-dates";
+import { comparisonEdit, modelPageDate, pairPageDate, turnEdit } from "./page-dates";
 import type { ModelRelease } from "./types";
 
 const { releases } = catalog;
@@ -53,14 +54,15 @@ test("new curve results date only the pages they change", async () => {
     }
   }
 
-  // Every row but the best GameBench 2 result, and the digits that its page rounds off.
+  // Every row but the best GameBench 2 result, which keeps its lead and changes only
+  // in the digits that its page rounds off.
   const unseen = await changedPages(({ gameBench, cursorBench }) => {
     const best = Math.max(...(gameBench ?? []).map((row) => row.score));
     return {
       ...(gameBench && {
         gameBench: gameBench.map((row) => ({
           ...row,
-          score: row.score === best ? Number(best.toFixed(1)) : row.score / 2,
+          score: row.score === best ? Number(best.toFixed(1)) + 0.04 : row.score / 2,
         })),
       }),
       ...(cursorBench && {
@@ -90,6 +92,18 @@ test("a page takes the latest date of what it shows", () => {
   for (const r of releases) {
     expect(modelPageDate(record(r))).toBe(modelPageDate(r));
     expect(modelPageDate(shown(r))).toBe(later);
+  }
+});
+
+test("no page is dated before an edit to its text or method", () => {
+  const edits = (showsTurn: boolean) => (showsTurn ? [comparisonEdit, turnEdit] : [comparisonEdit]);
+  for (const pair of pairs) {
+    const date = pairPageDate(pair);
+    expect(edits(showsEditorTurn(pair.first.slug, pair.second.slug)).filter((edit) => edit > date)).toEqual([]);
+  }
+  for (const r of releases) {
+    const date = modelPageDate(r);
+    expect(edits(showsEditorTurn(r.slug)).filter((edit) => edit > date)).toEqual([]);
   }
 });
 

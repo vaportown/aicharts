@@ -10,21 +10,20 @@ import type { ModelRelease } from "./types";
  */
 
 // Change these when publishing edits to the page text or the comparison method.
+// The first covers every page. The second covers those that price an editor turn.
 export const comparisonEdit = "2026-12-20";
 export const turnEdit = "2026-12-26";
 
 export const latest = (...dates: string[]) => dates.sort().at(-1)!;
 
+const editDate = (...slugs: Parameters<typeof showsEditorTurn>) =>
+  showsEditorTurn(...slugs) ? latest(comparisonEdit, turnEdit) : comparisonEdit;
 const shownDate = (r: ModelRelease) => r.pageModifiedOn ?? r.modifiedOn ?? r.releaseDate;
 
 export function modelPageDate(r: ModelRelease): string {
-  return latest(showsEditorTurn(r.slug) ? turnEdit : comparisonEdit, shownDate(r));
+  return latest(editDate(r.slug), shownDate(r));
 }
 
 export function pairPageDate({ first, second }: Pick<ReleasePair, "first" | "second">): string {
-  return latest(
-    showsEditorTurn(first.slug, second.slug) ? turnEdit : comparisonEdit,
-    shownDate(first),
-    shownDate(second),
-  );
+  return latest(editDate(first.slug, second.slug), shownDate(first), shownDate(second));
 }
