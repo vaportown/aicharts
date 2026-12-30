@@ -27,6 +27,8 @@ concurrency:
 jobs:
   refresh:
     name: Refresh releases & benchmarks
+    # It delivers the branch it starts from along with the new data.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -129,13 +131,24 @@ jobs:
             pr_num="${pr_url##*/}"
           fi
 
-          # Merge the checked commit before this run ends, when refresh-ci.yml looks for
-          # it. Auto-merge could land later, and main would go unchecked.
+          # Merge the checked commit before this run ends. Auto-merge could land later,
+          # with nothing left to start CI on the result.
           for _ in {1..24}; do
             gh pr merge "$pr_num" --squash --delete-branch --match-head-commit "$head_sha" || true
-            state="$(gh pr view "$pr_num" --json state --jq .state || true)"
-            [[ "$state" == "MERGED" ]] && exit 0
+            merged="$(gh pr view "$pr_num" --json mergeCommit --jq '.mergeCommit.oid // empty' || true)"
+            [[ -n "$merged" ]] && break
             sleep 5
           done
-          echo "::error::Pull request #${pr_num} passed its checks but did not merge."
+          if [[ -z "$merged" ]]; then
+            echo "::error::Pull request #${pr_num} passed its checks but did not merge."
+            exit 1
+          fi
+
+          # Start ci.yml on main, as a push would.
+          for _ in {1..6}; do
+            gh api "repos/${GITHUB_REPOSITORY}/dispatches" \
+              -f event_type=refresh-merged -f "client_payload[commit]=${merged}" && exit 0
+            sleep 5
+          done
+          echo "::error::Merged ${merged} but could not start CI on it. Run the CI workflow on main."
           exit 1
