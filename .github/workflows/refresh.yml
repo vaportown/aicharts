@@ -78,8 +78,8 @@ jobs:
           bunx --no-install playwright-core install --with-deps chromium
           bun run showcase
 
-      # This run reports the Required check for its own pull request, so it runs
-      # every check in ci.yml. lib/workflows.test.ts compares the two.
+      # This run reports the Required check for its own pull request, so it runs every
+      # check that ci.yml runs on a push. lib/workflows.test.ts compares the two.
       - name: Validate data, types, tests, and production build
         if: steps.refresh.outputs.changed == 'true'
         run: bun run check
@@ -134,7 +134,7 @@ jobs:
           if [[ -z "$pr_num" ]]; then
             pr_url="$(gh pr create \
               --title "chore(data): refresh releases and benchmarks (${snapshot})" \
-              --body "Automated model release and benchmark score refresh. [The refresh run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) passed every check in \`ci.yml\` before opening this." \
+              --body "Automated model release and benchmark score refresh. Before opening this, [the refresh run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) passed the checks that \`ci.yml\` runs on a push." \
               --base main \
               --head "$branch")"
             pr_num="${pr_url##*/}"
@@ -154,7 +154,7 @@ jobs:
             exit 1
           fi
 
-          # Start ci.yml on main, as a push would.
+          # Ask ci.yml to test the merge, as it would after a push.
           for _ in {1..6}; do
             gh api "repos/${GITHUB_REPOSITORY}/dispatches" \
               -f event_type=refresh-merged -f "client_payload[commit]=${merged}" && exit 0
