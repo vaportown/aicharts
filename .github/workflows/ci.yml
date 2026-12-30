@@ -7,6 +7,8 @@ on:
     branches:
       - main
   workflow_dispatch:
+  # refresh-ci.yml calls this for the commit a scheduled refresh leaves on main.
+  workflow_call:
 
 permissions:
   contents: read

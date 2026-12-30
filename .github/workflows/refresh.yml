@@ -69,9 +69,30 @@ jobs:
           bunx --no-install playwright-core install --with-deps chromium
           bun run showcase
 
-      - name: Validate data, types, tests and the rendered preview
+      # This run reports the Required check for its own pull request, so it runs
+      # every check in ci.yml. lib/workflows.test.ts compares the two.
+      - name: Validate data, types, tests, and production build
         if: steps.refresh.outputs.changed == 'true'
-        run: bun run data:check && bun run typecheck && bun run test && bun run check:journal:browser
+        run: bun run check
+
+      - name: Replay the reasoning-cost comparison
+        id: journeys
+        if: steps.refresh.outputs.changed == 'true'
+        run: node_modules/.bin/ra walk compare-reasoning-cost
+
+      - name: Keep journey evidence
+        if: ${{ !cancelled() && steps.journeys.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: journey-walks
+          path: .ra/walks/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Check the guide and changelog in Chromium
+        if: steps.refresh.outputs.changed == 'true'
+        run: bun run check:journal:browser
 
       - name: Deliver updated dataset via PR
         if: steps.refresh.outputs.changed == 'true'
@@ -96,16 +117,25 @@ jobs:
             -f conclusion="success" \
             -f details_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}" \
             -f output[title]="Required checks passed" \
-            -f output[summary]="Validated data/releases.json, TypeScript types, unit tests, and Next.js production build."
+            -f output[summary]="Passed the checks in ci.yml: data, types, unit tests, production build, the comparison walkthrough, and the guide and changelog in Chromium."
 
           pr_num="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')"
           if [[ -z "$pr_num" ]]; then
             pr_url="$(gh pr create \
               --title "chore(data): refresh releases and benchmarks (${snapshot})" \
-              --body "Automated model release and benchmark score refresh validated by \`bun run check\`." \
+              --body "Automated model release and benchmark score refresh. [The refresh run](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}) passed every check in \`ci.yml\` before opening this." \
               --base main \
               --head "$branch")"
             pr_num="${pr_url##*/}"
           fi
 
           gh pr merge "$pr_num" --squash --delete-branch || gh pr merge "$pr_num" --auto --squash --delete-branch
+
+          # Auto-merge can land after its command returns. refresh-ci.yml checks main
+          # when this run ends, so end only once the merge is there.
+          for _ in {1..24}; do
+            [[ "$(gh pr view "$pr_num" --json state --jq .state)" == "MERGED" ]] && exit 0
+            sleep 5
+          done
+          echo "::error::Pull request #${pr_num} passed its checks but did not merge within two minutes."
+          exit 1
