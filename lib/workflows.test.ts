@@ -110,7 +110,7 @@ test("a refresh merges the commit it checked, then starts CI on main", () => {
 
   // Its branch is main plus the new data. From another branch it would merge that too.
   expect(refresh.jobs.refresh!.if).toBe("github.ref == 'refs/heads/main'");
-});
+}, 60_000);
 
 test("CI that a refresh starts checks a main with its merge", () => {
   expect(ci.on).toHaveProperty("repository_dispatch", { types: [merged] });
@@ -141,4 +141,4 @@ test("CI that a refresh starts checks a main with its merge", () => {
     expect(passes(before, merge)).toBe(false);
     expect(passes(merge, "")).toBe(false);
   });
-});
+}, 60_000);

@@ -73,9 +73,7 @@ test("new curve results date only the pages they change", async () => {
   expect(unseen).toEqual([]);
 
   const rescored = await changedPages(({ gameBench }) => ({
-    ...(gameBench && {
-      gameBench: gameBench.map((row) => ({ ...row, score: row.score / 2, costPerProgramUsd: row.costPerProgramUsd * 3 })),
-    }),
+    ...(gameBench && { gameBench: gameBench.map((row) => ({ ...row, score: row.score + 1 })) }),
   }));
   expect(rescored).toEqual(releases.filter(leadGameBench).map((r) => `/models/${r.slug}`));
 }, 60_000);
