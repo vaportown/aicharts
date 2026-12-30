@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { YAML } from "bun";
@@ -14,6 +14,7 @@ type Step = Readonly<{
 }>;
 type Workflow = Readonly<{
   on: Readonly<Record<string, unknown>>;
+  concurrency: Readonly<{ group: string }>;
   jobs: Readonly<Record<string, Readonly<{ if?: string; needs?: readonly string[]; steps?: readonly Step[] }>>>;
 }>;
 
@@ -21,8 +22,6 @@ const workflow = (file: string) =>
   YAML.parse(readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8")) as Workflow;
 const commands = (steps: readonly Step[]) =>
   steps.flatMap((step) => step.run?.split("\n").map((line) => line.trim()).filter(Boolean) ?? []);
-const actions = (steps: readonly Step[]) => steps.flatMap((step) => step.uses?.split("@")[0] ?? []);
-const using = (steps: readonly Step[], action: string) => steps.filter((step) => step.uses?.startsWith(`${action}@`));
 
 const ci = workflow("ci.yml");
 const checksJob = ci.jobs.checks!;
@@ -30,6 +29,8 @@ const refresh = workflow("refresh.yml");
 const steps = refresh.jobs.refresh!.steps!;
 const delivery = steps.findIndex((step) => step.run?.includes("gh pr merge"));
 const merged = "refresh-merged";
+const onPullRequest = "github.event_name == 'pull_request'";
+const onMerge = "github.event_name == 'repository_dispatch'";
 
 function inTemporaryDirectory<T>(run: (dir: string) => T): T {
   const dir = mkdtempSync(path.join(tmpdir(), "aicharts-workflows-"));
@@ -48,9 +49,8 @@ test("a scheduled refresh runs CI's checks on what it delivers", () => {
   // The refresh reports Required itself, so it covers every job that Required needs.
   expect(ci.jobs.required!.needs).toEqual(["checks"]);
   // Two steps do not apply: only pull requests check the changelog reason, which the
-  // refresh commit carries, and the merge that CI confirms comes later.
-  const elsewhere = ["pull_request", "repository_dispatch"].map((event) => `github.event_name == '${event}'`);
-  const ciSteps = checksJob.steps!.filter((step) => !elsewhere.includes(step.if ?? ""));
+  // refresh commit carries, and the merge that CI switches to comes later.
+  const ciSteps = checksJob.steps!.filter((step) => step.if !== onPullRequest && step.if !== onMerge);
   expect(ciSteps.filter((step) => step.run && step.if)).toEqual([]);
   const installs = commands(ciSteps).filter((command) => command.includes("install"));
   const checks = commands(ciSteps).filter((command) => !command.includes("install"));
@@ -58,21 +58,24 @@ test("a scheduled refresh runs CI's checks on what it delivers", () => {
   expect(checks).toContain("node_modules/.bin/ra walk compare-reasoning-cost");
 
   // The preview is the last delivered file it writes, so every check comes after it.
-  const before = commands(steps.slice(0, delivery));
+  const undelivered = steps.slice(0, delivery);
+  const before = commands(undelivered);
   const preview = before.indexOf("bun run showcase");
   expect(before.slice(preview + 1)).toEqual(checks);
   expect(before.slice(0, preview)).toEqual(expect.arrayContaining(installs));
 
-  expect(actions(steps)).toEqual(expect.arrayContaining(actions(ciSteps)));
-  const evidence = "actions/upload-artifact";
-  expect(using(ciSteps, evidence)).toHaveLength(1);
-  expect(using(steps, evidence)).toEqual(using(ciSteps, evidence));
+  // Both use the same actions with the same inputs. Only CI's checkout needs the history.
+  const actions = (list: readonly Step[]) =>
+    list.flatMap(({ uses, with: inputs }) => (uses && !uses.startsWith("actions/checkout@") ? [{ uses, inputs }] : []));
+  expect(actions(undelivered)).toEqual(expect.arrayContaining(actions(ciSteps)));
 
   // A failed check stops the run, and only an unchanged dataset skips one.
-  const afterRefresh = steps.slice(steps.findIndex((step) => step.id === "refresh") + 1);
-  expect(new Set(afterRefresh.filter((step) => step.run).map((step) => step.if))).toEqual(
-    new Set(["steps.refresh.outputs.changed == 'true'"]),
-  );
+  const evidence = ciSteps.find((step) => step.uses?.startsWith("actions/upload-artifact@"))!;
+  const refreshed = steps.findIndex((step) => step.id === "refresh");
+  for (const [index, step] of steps.entries()) {
+    const condition = step.uses === evidence.uses ? evidence.if : "steps.refresh.outputs.changed == 'true'";
+    expect(step.if).toBe(index > refreshed ? condition : undefined);
+  }
   expect(JSON.stringify([ci, refresh])).not.toContain("continue-on-error");
 });
 
@@ -109,7 +112,7 @@ function deliver({ merge = 1, start = 1 }) {
   });
 }
 
-test("a refresh merges the commit it checked, then starts CI on main", () => {
+test("a refresh merges the commit it checked, then starts CI on the merge", () => {
   // Its own pull request, not one from a fork's branch of the same name.
   const list = "pr list --head automation/data-refresh --base main --state open --json number,isCrossRepository --jq map(select(.isCrossRepository | not))[0].number // empty";
   const merge = "pr merge 7 --squash --delete-branch --match-head-commit checked-commit";
@@ -131,12 +134,20 @@ test("a refresh merges the commit it checked, then starts CI on main", () => {
   expect(new Set(unstarted.calls)).toEqual(new Set([list, merge, view, start]));
 }, 60_000);
 
-test("CI that a refresh starts checks a main with its merge", () => {
+test("CI that a refresh starts tests the merge, even when main has moved on", () => {
   expect(ci.on).toHaveProperty("repository_dispatch", { types: [merged] });
   expect(checksJob.if).toBe("github.event_name != 'pull_request' || !github.event.pull_request.draft");
-  expect(using(checksJob.steps!, "actions/checkout").map((step) => step.with?.ref)).toEqual([undefined]);
-  const confirm = checksJob.steps!.find((step) => step.if === "github.event_name == 'repository_dispatch'")!;
-  expect(confirm.env).toEqual({ MERGED: "${{ github.event.client_payload.commit }}" });
+  // Each commit has its own group, so the run for a newer commit cannot replace this one.
+  expect(ci.concurrency.group).toEndWith("|| github.event.client_payload.commit || github.sha }}");
+
+  // Every event checks out its own commit. Only this one then moves, before anything uses the files.
+  const [checkout, change, ...later] = checksJob.steps! as readonly [Step, Step, ...Step[]];
+  expect(checkout.uses).toStartWith("actions/checkout@");
+  expect(checkout.with).toEqual({ "fetch-depth": 0 });
+  expect(change.if).toBe(onMerge);
+  expect(change.env).toEqual({ MERGED: "${{ github.event.client_payload.commit }}" });
+  const onTheMerge = later.filter((step) => step.if !== onPullRequest);
+  expect(JSON.stringify(onTheMerge)).not.toMatch(/\bgit\b|github\.sha|GITHUB_SHA|actions\/checkout/);
 
   inTemporaryDirectory((cwd) => {
     const env = {
@@ -148,18 +159,24 @@ test("CI that a refresh starts checks a main with its merge", () => {
       ...Object.fromEntries(["AUTHOR", "COMMITTER"].flatMap((who) => [[`GIT_${who}_NAME`, "test"], [`GIT_${who}_EMAIL`, "test@example.com"]])),
     };
     const git = (...args: string[]) => Bun.spawnSync(["git", ...args], { cwd, env }).stdout.toString().trim();
+    const file = path.join(cwd, "data");
     git("init");
-    const [before, merge, after] = ["Before", "Merge", "After"].map((message) => {
-      git("commit", "--allow-empty", "-m", message);
+    const [before, merge, after] = ["before", "merge", "after"].map((content) => {
+      writeFileSync(file, content);
+      git("add", "data");
+      git("commit", "-m", content);
       return git("rev-parse", "HEAD");
     }) as [string, string, string];
-    const passes = (head: string, MERGED: string) => {
-      git("checkout", "--detach", head);
-      return succeeds(confirm, cwd, { ...env, MERGED });
+    /** What the later steps read when main's latest commit is `main`, or null when the run stops. */
+    const tested = (main: string, MERGED: string) => {
+      git("checkout", "--detach", main);
+      return succeeds(change, cwd, { ...env, MERGED }) ? readFileSync(file, "utf8") : null;
     };
-    expect(passes(merge, merge)).toBe(true);
-    expect(passes(after, merge)).toBe(true);
-    expect(passes(before, merge)).toBe(false);
-    expect(passes(merge, "")).toBe(false);
+    expect(tested(merge, merge)).toBe("merge");
+    // Another commit reached main between the merge and this event.
+    expect(tested(after, merge)).toBe("merge");
+    // A commit that main does not have, no commit, and names that could move.
+    expect(tested(before, merge)).toBeNull();
+    expect(["", "HEAD", merge.slice(0, 7)].map((commit) => tested(after, commit))).toEqual([null, null, null]);
   });
 }, 60_000);

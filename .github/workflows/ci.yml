@@ -1,4 +1,6 @@
 name: CI
+# GitHub lists a refresh's run under the latest commit of main, so the title names the merge it tests.
+run-name: ${{ github.event.client_payload.commit && format('CI on refresh merge {0}', github.event.client_payload.commit) }}
 
 on:
   pull_request:
@@ -16,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.event.client_payload.commit || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -29,12 +31,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      # GitHub runs this event on the latest commit of main, normally the merge itself.
-      - name: Confirm that main has the merged refresh
+      # This event starts on the latest commit of main, which can be newer than the merge.
+      # Every later step runs on the merge itself. Main must already contain it, so no
+      # other code runs here.
+      - name: Switch to the merged refresh
         if: github.event_name == 'repository_dispatch'
         env:
           MERGED: ${{ github.event.client_payload.commit }}
-        run: git merge-base --is-ancestor "$MERGED" HEAD
+        run: |
+          git merge-base --is-ancestor "$MERGED" HEAD
+          git checkout --detach "$MERGED"
+          [[ "$(git rev-parse HEAD)" == "$MERGED" ]]
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.3.14
