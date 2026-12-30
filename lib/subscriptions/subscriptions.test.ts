@@ -138,6 +138,27 @@ describe("harness windows anonymization and dataset invariants", () => {
     ]);
   });
 
+  test("windows with the same reset hour use the latest reading, regardless of input order", () => {
+    const first = {
+      ...harnessWindowsDataset.windows[0]!, meter: "weekly", superseded: false, open: false,
+      start: "2026-12-30", end: "2026-12-30", resetsAt: "2027-01-06T02:00Z",
+      firstAt: "2026-12-30T01:46Z", lastAt: "2026-12-30T01:46Z", movementPp: 0, calls: 5, floorUsd: 0.16,
+    };
+    const last = {
+      ...first, firstAt: "2026-12-30T01:50Z", lastAt: "2026-12-30T23:41Z",
+      open: true, movementPp: 26, calls: 10294, floorUsd: 659.82,
+    };
+    for (const windows of [[first, last], [last, first]]) {
+      const dataset = { ...EMPTY_HARNESS_WINDOWS, windows };
+      expect(latestWeekly(dataset)).toEqual([last]);
+      expect(latestMeasuredWeekly(dataset)).toEqual({ rows: [last], fellBackCount: 0 });
+    }
+    const empty = { ...first, resetsAt: "2027-01-07T02:00Z" };
+    const earlier = { ...first, movementPp: 1 };
+    expect(latestMeasuredWeekly({ ...EMPTY_HARNESS_WINDOWS, windows: [earlier, last, empty] }))
+      .toEqual({ rows: [last], fellBackCount: 1 });
+  });
+
   test("the primary model's percentage includes unpriced calls in the window total", () => {
     const window = {
       ...harnessWindowsDataset.windows[0]!,

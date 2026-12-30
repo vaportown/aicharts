@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T08:52:21Z",
-  "checkedAt": "2026-12-30T08:52:21Z",
+  "updatedAt": "2026-12-30T23:48:29Z",
+  "checkedAt": "2026-12-30T23:48:29Z",
   "snapshotDate": "2026-12-30",
   "sources": [
     {
@@ -70,7 +70,7 @@
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
-      "announcementUrl": null,
+      "announcementUrl": "https://www.kimi.com/en/blog/kimi-k3-2-flash",
       "pricing": {
         "inputPer1M": 0.3,
         "outputPer1M": 1.2,
@@ -1696,7 +1696,7 @@
       "deprecated": true,
       "supersededOn": "2026-12-14",
       "openWeight": true,
-      "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
+      "announcementUrl": "https://api-docs.deepseek.com/news/news261017/",
       "pricing": {
         "inputPer1M": 0.15,
         "outputPer1M": 0.6,
@@ -3338,7 +3338,7 @@
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
-      "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4-pro-0813",
+      "announcementUrl": "https://api-docs.deepseek.com/news/news260813/",
       "pricing": {
         "inputPer1M": 0.66,
         "outputPer1M": 1.98,

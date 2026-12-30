@@ -1,5 +1,29 @@
 [
   {
+    "slug": "subscription-windows-2026-12-30",
+    "date": "2026-12-30",
+    "title": "Five more Claude and Codex quota windows",
+    "summary": "Explore 51 anonymous windows and 634,583 weekly-meter calls through December 30. One ChatGPT Pro 200 cycle reached 84% in under 22 hours, with a $3,203 API-equivalent floor across 49,335 calls. When two windows share a reset hour, the latest reading appears first.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "Compare the recorded Codex cycles",
+      "href": "/subscriptions/codex#provider-raw"
+    }
+  },
+  {
+    "slug": "kimi-deepseek-release-sources",
+    "date": "2026-12-30",
+    "title": "Release notes from Kimi and DeepSeek",
+    "summary": "Follow links from Kimi K3.2 Flash, DeepSeek V4.1 Flash 1017 and DeepSeek V4 Pro 0813 to each lab’s announcement. The release API includes the same links.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See Kimi K3.2 Flash",
+      "href": "/models/kimi-k3-2-flash"
+    }
+  },
+  {
     "slug": "lab-list-prices",
     "date": "2026-12-30",
     "title": "API prices straight from each lab",
