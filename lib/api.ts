@@ -52,9 +52,9 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("releaseDate", "string", "Launch day, YYYY-MM-DD."),
       field("modifiedOn", "string", "Last material change to this catalog record, YYYY-MM-DD."),
       field(
-        "comparisonModifiedOn",
+        "pageModifiedOn",
         "string",
-        "Last change to its release details, price, Terminal-Bench run or Epoch AI scores, YYYY-MM-DD. New GameBench 2 or CursorBench results move only modifiedOn.",
+        "Last change to what its model and comparison pages show, YYYY-MM-DD. GameBench 2 and CursorBench results those pages leave out move only modifiedOn.",
       ),
       field("deprecated", "boolean", "true once a newer release in the same line has come out."),
       field("supersededOn", "string or null", "The day that newer release came out; null while the model is current."),

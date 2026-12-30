@@ -48,7 +48,7 @@ export {
   epochBenchmarksOf,
   epochScores,
   hasResults,
-  leadsWithGameBench,
+  leadGameBench,
   sharedMeasures,
 } from "./measures";
 

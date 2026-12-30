@@ -17,7 +17,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { createHash, randomUUID } from "node:crypto";
 import { board, reviewedRun, validateBoard } from "../lib/board";
 import { TRIALS } from "../lib/attempts";
+import { leadGameBench } from "../lib/measures";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { inflateRawSync } from "node:zlib";
 import {
   GAME_BENCH,
@@ -1195,24 +1197,25 @@ export function validateDataset(ds: ReleaseDataset): void {
   });
 }
 
-const CHECK_DATES: readonly string[] = ["modifiedOn", "comparisonModifiedOn", "reviewedOn"];
-/** The explorer's curve results, which comparison pages leave out. */
-const CURVE_ROWS: readonly string[] = ["gameBench", "cursorBench"];
+const CHECK_DATES: readonly string[] = ["modifiedOn", "pageModifiedOn", "reviewedOn"];
+
+/** What a record's model and comparison pages show of it. */
+function shownFacts({ gameBench, cursorBench, ...rest }: ModelRelease) {
+  return { ...rest, gameBench: leadGameBench({ ...rest, gameBench }) };
+}
 
 /**
- * The day a record last changed, and the day anything but its curve rows did.
- * A check that finds the same facts keeps the earlier dates.
+ * The day a record last changed, and the day its pages last did. A check that
+ * finds the same facts keeps the earlier dates.
  */
 export function changeDates(next: ModelRelease, prior: ModelRelease | undefined, today: string) {
-  const unchanged = (ignored: readonly string[]) => {
-    const facts = (row: ModelRelease) =>
-      JSON.stringify(row, (key, value) => (ignored.includes(key) ? undefined : value));
-    return prior !== undefined && facts(next) === facts(prior);
-  };
+  const plain = (facts: object) =>
+    JSON.parse(JSON.stringify(facts, (key, value) => (CHECK_DATES.includes(key) ? undefined : value)));
+  const unchanged = (read: (r: ModelRelease) => object) =>
+    prior !== undefined && isDeepStrictEqual(plain(read(next)), plain(read(prior)));
   return {
-    modifiedOn: (unchanged(CHECK_DATES) && prior?.modifiedOn) || today,
-    comparisonModifiedOn:
-      (unchanged([...CHECK_DATES, ...CURVE_ROWS]) && (prior?.comparisonModifiedOn ?? prior?.modifiedOn)) || today,
+    modifiedOn: (unchanged((r) => r) && prior?.modifiedOn) || today,
+    pageModifiedOn: (unchanged(shownFacts) && (prior?.pageModifiedOn ?? prior?.modifiedOn)) || today,
   };
 }
 
@@ -1232,8 +1235,9 @@ export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], prev
     releases: ds.releases.map((r) => {
       const prior = previous?.releases.find((p) => p.slug === r.slug);
       const reviewed = { ...r, terminalBench: reviewedRun(r) };
-      const { slug, name, provider, releaseDate, ...rest } = reviewed;
-      return { slug, name, provider, releaseDate, ...changeDates(reviewed, prior, snapshotDate), ...rest };
+      const dates = changeDates(reviewed, prior, snapshotDate);
+      const { slug, name, provider, releaseDate, ...rest } = { ...reviewed, ...dates };
+      return { slug, name, provider, releaseDate, ...dates, ...rest };
     }),
   };
 }
@@ -1250,7 +1254,7 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
   }
   for (const r of ds.releases) {
     if (!r.modifiedOn || !isDate(r.modifiedOn) || r.modifiedOn > ds.snapshotDate ||
-        !r.comparisonModifiedOn || !isDate(r.comparisonModifiedOn) || r.comparisonModifiedOn > r.modifiedOn) {
+        !r.pageModifiedOn || !isDate(r.pageModifiedOn) || r.pageModifiedOn > r.modifiedOn) {
       throw new Error(`Bad change date on ${r.slug}`);
     }
     if (JSON.stringify(r.terminalBench) !== JSON.stringify(reviewedRun(r))) {

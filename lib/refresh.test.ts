@@ -400,38 +400,78 @@ describe("refresh invariants", () => {
     expect(hasDatasetChanges(dataset, relicensed)).toBe(true);
   });
 
-  test("new curve results move a record's change date but not its comparison date", () => {
+  describe("change dates", () => {
     const today = "2026-12-29";
-    const source = dataset.releases.find(
+    const kept = { modifiedOn: "2026-12-20", pageModifiedOn: "2026-12-18" };
+    const recordOnly = { ...kept, modifiedOn: today };
+    const both = { modifiedOn: today, pageModifiedOn: today };
+    // The refresh builds each record afresh, without either date.
+    const { modifiedOn: _, pageModifiedOn: __, ...built } = dataset.releases.find(
       (r) => r.terminalBench && r.pricing && r.epoch.length > 0 && r.gameBench?.length && r.cursorBench?.length,
     )!;
-    const prior = { ...source, modifiedOn: "2026-12-20", comparisonModifiedOn: "2026-12-18" };
-    const kept = { modifiedOn: prior.modifiedOn, comparisonModifiedOn: prior.comparisonModifiedOn };
+    const cursorBench = built.cursorBench!.map((row) => ({ ...row, score: row.score + 1 }));
 
-    // The refresh builds each record afresh, without either date.
-    const { modifiedOn: _, comparisonModifiedOn: __, ...built } = prior;
-    expect(changeDates(built, prior, today)).toEqual(kept);
-    const rechecked = { ...built, terminalBench: { ...prior.terminalBench!, reviewedOn: today } };
-    expect(changeDates(rechecked, prior, today)).toEqual(kept);
+    test("a check that finds the same facts keeps both", () => {
+      const prior = { ...built, ...kept };
+      expect(changeDates(built, prior, today)).toEqual(kept);
+      const rechecked = { ...built, terminalBench: { ...built.terminalBench!, reviewedOn: today } };
+      expect(changeDates(rechecked, prior, today)).toEqual(kept);
+      const reversed = <T extends object>(value: T) => Object.fromEntries(Object.entries(value).reverse()) as T;
+      const reordered = reversed({ ...built, pricing: reversed(built.pricing!) });
+      expect(changeDates(reordered, prior, today)).toEqual(kept);
 
-    for (const next of [
-      { ...built, gameBench: prior.gameBench!.slice(1) },
-      { ...built, cursorBench: prior.cursorBench!.map((row) => ({ ...row, score: row.score + 1 })) },
-    ]) {
-      expect(changeDates(next, prior, today)).toEqual({ ...kept, modifiedOn: today });
-    }
-    for (const next of [
-      { ...built, pricing: { ...prior.pricing!, inputPer1M: 99 } },
-      { ...built, epoch: prior.epoch.slice(1) },
-      { ...built, terminalBench: null },
-      { ...built, deprecated: !prior.deprecated },
-    ]) {
-      expect(changeDates(next, prior, today)).toEqual({ modifiedOn: today, comparisonModifiedOn: today });
-    }
+      expect(changeDates(built, { ...built, modifiedOn: kept.modifiedOn }, today)).toEqual({
+        modifiedOn: kept.modifiedOn,
+        pageModifiedOn: kept.modifiedOn,
+      });
+      expect(changeDates(built, undefined, today)).toEqual(both);
+    });
 
-    const { comparisonModifiedOn: ___, ...older } = prior;
-    expect(changeDates(built, older, today)).toEqual({ ...kept, comparisonModifiedOn: prior.modifiedOn });
-    expect(changeDates(built, undefined, today)).toEqual({ modifiedOn: today, comparisonModifiedOn: today });
+    test("curve results a page leaves out move only the record", () => {
+      const prior = { ...built, ...kept };
+      for (const next of [
+        { ...built, gameBench: built.gameBench!.slice(1) },
+        { ...built, gameBench: undefined },
+        { ...built, cursorBench },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(recordOnly);
+      }
+      for (const next of [
+        { ...built, pricing: { ...built.pricing!, inputPer1M: 99 } },
+        { ...built, epoch: built.epoch.slice(1) },
+        { ...built, terminalBench: null },
+        { ...built, deprecated: !built.deprecated },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(both);
+      }
+    });
+
+    test("a GameBench 2 result that leads a page moves its date when the wording changes", () => {
+      const row = built.gameBench![0]!;
+      const low = { ...row, effort: "low" as const, score: 41.52, costPerProgramUsd: 0.1234 };
+      const high = { ...row, effort: "high" as const, score: 68.5091, costPerProgramUsd: 0.6037 };
+      const led = { ...built, terminalBench: null, epoch: [], gameBench: [low, high] };
+      const prior = { ...led, ...kept };
+      expect(changeDates(led, prior, today)).toEqual(kept);
+      for (const next of [
+        { ...led, cursorBench },
+        { ...led, gameBench: [{ ...low, score: 60, costPerProgramUsd: 9 }, high] },
+        { ...led, gameBench: [low, { ...high, score: 68.5077, costPerProgramUsd: 0.6041 }] },
+        { ...led, gameBench: [high] },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(recordOnly);
+      }
+      for (const next of [
+        { ...led, gameBench: [low, { ...high, score: 68.56 }] },
+        { ...led, gameBench: [low, { ...high, costPerProgramUsd: 0.61 }] },
+        { ...led, gameBench: [low, { ...high, effort: "max" as const }] },
+        { ...led, gameBench: [{ ...low, score: 70 }, high] },
+        { ...led, gameBench: undefined },
+        { ...led, epoch: built.epoch },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(both);
+      }
+    });
   });
 
   test("publication requires both change dates in order", () => {
@@ -441,9 +481,9 @@ describe("refresh invariants", () => {
     });
     expect(() => validatePublication(dataset)).not.toThrow();
     for (const dates of [
-      { comparisonModifiedOn: undefined },
-      { comparisonModifiedOn: "December 29" },
-      { modifiedOn: "2026-12-20", comparisonModifiedOn: "2026-12-21" },
+      { pageModifiedOn: undefined },
+      { pageModifiedOn: "December 29" },
+      { modifiedOn: "2026-12-20", pageModifiedOn: "2026-12-21" },
       { modifiedOn: "2099-01-01" },
     ]) {
       expect(() => validatePublication(withDates(dates))).toThrow("Bad change date");

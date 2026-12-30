@@ -3,8 +3,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import ComparePage, { generateMetadata as compareMetadata } from "@/app/(catalog)/compare/[pair]/page";
 import ModelPage, { generateMetadata as modelMetadata } from "@/app/(catalog)/models/[slug]/page";
 import sitemap from "@/app/sitemap";
+import { changeDates } from "../scripts/refresh-data";
 import { catalog, isComparable } from "./catalog";
-import { leadsWithGameBench } from "./measures";
+import { leadGameBench } from "./measures";
 import { modelPageDate, pairPageDate } from "./page-dates";
 import type { ModelRelease } from "./types";
 
@@ -26,39 +27,69 @@ async function renderPages(): Promise<Map<string, string>> {
   return pages;
 }
 
-test("new curve results change only the pages dated by them", async () => {
+const later = "2099-01-01";
+
+test("new curve results date only the pages they change", async () => {
   const before = await renderPages();
-  const rows = releases.map((r) => ({ gameBench: r.gameBench, cursorBench: r.cursorBench }));
-  let after: Map<string, string>;
-  try {
-    for (const r of releases as ModelRelease[]) {
-      Object.assign(r, {
-        gameBench: r.gameBench?.map((x) => ({ ...x, score: x.score / 2, costPerProgramUsd: x.costPerProgramUsd * 3 })),
-        cursorBench: r.cursorBench?.map((x) => ({ ...x, score: x.score / 2, costPerTaskUsd: x.costPerTaskUsd * 3 })),
-      });
+  const originals = releases.map((r) => ({ ...r }));
+
+  /** Edits every release, and compares the pages that change with the pages a refresh would date. */
+  async function changedPages(edit: (r: ModelRelease) => Partial<ModelRelease>): Promise<string[]> {
+    try {
+      for (const r of releases) Object.assign(r, edit(r));
+      const after = await renderPages();
+      const changed = [...before.keys()].filter((path) => before.get(path) !== after.get(path));
+      const moved = new Set(
+        releases.filter((r, i) => changeDates(r, originals[i], later).pageModifiedOn === later).map((r) => r.slug),
+      );
+      const dated = [
+        ...pairs.filter((p) => moved.has(p.first.slug) || moved.has(p.second.slug)).map((p) => `/compare/${p.slug}`),
+        ...releases.filter((r) => moved.has(r.slug)).map((r) => `/models/${r.slug}`),
+      ];
+      expect(changed).toEqual(dated);
+      return changed;
+    } finally {
+      releases.forEach((r, i) => Object.assign(r, originals[i]));
     }
-    after = await renderPages();
-  } finally {
-    releases.forEach((r, i) => Object.assign(r, rows[i]));
   }
-  const changed = [...before.keys()].filter((path) => before.get(path) !== after.get(path));
-  // A comparison page listed here started showing curve results. Give it modifiedOn in page-dates.ts.
-  expect(changed).toEqual(releases.filter(leadsWithGameBench).map((r) => `/models/${r.slug}`));
+
+  // Every row but the best GameBench 2 result, and the digits that its page rounds off.
+  const unseen = await changedPages(({ gameBench, cursorBench }) => {
+    const best = Math.max(...(gameBench ?? []).map((row) => row.score));
+    return {
+      ...(gameBench && {
+        gameBench: gameBench.map((row) => ({
+          ...row,
+          score: row.score === best ? Number(best.toFixed(1)) : row.score / 2,
+        })),
+      }),
+      ...(cursorBench && {
+        cursorBench: cursorBench.map((row) => ({ ...row, score: row.score / 2, costPerTaskUsd: row.costPerTaskUsd * 3 })),
+      }),
+    };
+  });
+  expect(unseen).toEqual([]);
+
+  const rescored = await changedPages(({ gameBench }) => ({
+    ...(gameBench && {
+      gameBench: gameBench.map((row) => ({ ...row, score: row.score / 2, costPerProgramUsd: row.costPerProgramUsd * 3 })),
+    }),
+  }));
+  expect(rescored).toEqual(releases.filter(leadGameBench).map((r) => `/models/${r.slug}`));
 }, 60_000);
 
-test("a page takes the date of the results it shows", () => {
-  const later = "2099-01-01";
-  const curves = (r: ModelRelease): ModelRelease => ({ ...r, modifiedOn: later });
-  const facts = (r: ModelRelease): ModelRelease => ({ ...curves(r), comparisonModifiedOn: later });
+test("a page takes the latest date of what it shows", () => {
+  const record = (r: ModelRelease): ModelRelease => ({ ...r, modifiedOn: later });
+  const shown = (r: ModelRelease): ModelRelease => ({ ...record(r), pageModifiedOn: later });
   for (const pair of pairs) {
     const { first, second } = pair;
-    expect(pairPageDate({ first: curves(first), second: curves(second) })).toBe(pairPageDate(pair));
-    expect(pairPageDate({ first: facts(first), second })).toBe(later);
-    expect(pairPageDate({ first, second: facts(second) })).toBe(later);
+    expect(pairPageDate({ first: record(first), second: record(second) })).toBe(pairPageDate(pair));
+    expect(pairPageDate({ first: shown(first), second })).toBe(later);
+    expect(pairPageDate({ first, second: shown(second) })).toBe(later);
   }
   for (const r of releases) {
-    expect(modelPageDate(curves(r))).toBe(leadsWithGameBench(r) ? later : modelPageDate(r));
-    expect(modelPageDate(facts(r))).toBe(later);
+    expect(modelPageDate(record(r))).toBe(modelPageDate(r));
+    expect(modelPageDate(shown(r))).toBe(later);
   }
 });
 

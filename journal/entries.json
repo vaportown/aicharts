@@ -12,10 +12,10 @@
     }
   },
   {
-    "slug": "comparison-change-dates",
+    "slug": "page-change-dates",
     "date": "2026-12-29",
-    "title": "Change dates that match each comparison",
-    "summary": "The sitemap now dates a comparison page by the last change to the facts it shows. The release API adds comparisonModifiedOn, the last change to a model’s release details, price, Terminal-Bench run or Epoch AI scores. New GameBench 2 or CursorBench results move only modifiedOn.",
+    "title": "Change dates that match the page",
+    "summary": "New GameBench 2 or CursorBench results no longer move the sitemap dates of model and comparison pages that leave them out. The release API adds pageModifiedOn, the last change to what a model’s pages show. modifiedOn still records every change to the model’s data.",
     "category": "Fixed",
     "surfaces": ["Website", "API"],
     "link": {

@@ -1,4 +1,5 @@
 import { compatible } from "./evidence";
+import { formatUsd } from "./format";
 import {
   EPOCH_BENCHMARKS,
   type CurveEffort,
@@ -67,9 +68,15 @@ export function hasResults(release: ModelRelease): boolean {
   return release.terminalBench !== null || release.epoch.length > 0;
 }
 
-/** True when a model page has only GameBench 2 to lead with. Other model and comparison pages leave GameBench 2 and CursorBench out. */
-export function leadsWithGameBench(release: ModelRelease): boolean {
-  return !hasResults(release) && Boolean(release.gameBench?.length);
+/**
+ * The GameBench 2 result a model page leads with when it has no others, as the
+ * page words it. Model and comparison pages show no other GameBench 2 or
+ * CursorBench results.
+ */
+export function leadGameBench(release: ModelRelease) {
+  if (hasResults(release) || !release.gameBench?.length) return null;
+  const top = [...release.gameBench].sort((a, b) => b.score - a.score || a.costPerProgramUsd - b.costPerProgramUsd)[0]!;
+  return { score: top.score.toFixed(1), cost: formatUsd(top.costPerProgramUsd), effort: effortName(top.effort) };
 }
 
 /**
