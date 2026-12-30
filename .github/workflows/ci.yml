@@ -7,8 +7,12 @@ on:
     branches:
       - main
   workflow_dispatch:
-  # refresh-ci.yml calls this for the commit a scheduled refresh leaves on main.
+  # refresh-ci.yml calls this with the commit a scheduled refresh merged.
   workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.ref }} # Empty unless called, which checks out the event's commit.
           fetch-depth: 0
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:

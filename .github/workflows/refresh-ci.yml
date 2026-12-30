@@ -12,8 +12,27 @@ permissions:
   contents: read
 
 jobs:
+  merged:
+    name: Find the refresh commit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      sha: ${{ steps.find.outputs.sha }}
+    steps:
+      # The refresh started from START. Its merge may not be the latest commit since.
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          START: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          sha="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${START}...main" \
+            --jq '[.commits[] | select(.author.login == "github-actions[bot]")] | last | .sha // empty')"
+          echo "sha=${sha}" >> "$GITHUB_OUTPUT"
+
   main:
     name: Main
-    # The refresh started from head_sha. If main is still there, nothing merged.
-    if: github.event.workflow_run.head_sha != github.sha
+    needs: merged
+    if: needs.merged.outputs.sha != ''
     uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.merged.outputs.sha }}

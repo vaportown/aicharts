@@ -129,13 +129,13 @@ jobs:
             pr_num="${pr_url##*/}"
           fi
 
-          gh pr merge "$pr_num" --squash --delete-branch || gh pr merge "$pr_num" --auto --squash --delete-branch
-
-          # Auto-merge can land after its command returns. refresh-ci.yml checks main
-          # when this run ends, so end only once the merge is there.
+          # Merge the checked commit before this run ends, when refresh-ci.yml looks for
+          # it. Auto-merge could land later, and main would go unchecked.
           for _ in {1..24}; do
-            [[ "$(gh pr view "$pr_num" --json state --jq .state)" == "MERGED" ]] && exit 0
+            gh pr merge "$pr_num" --squash --delete-branch --match-head-commit "$head_sha" || true
+            state="$(gh pr view "$pr_num" --json state --jq .state || true)"
+            [[ "$state" == "MERGED" ]] && exit 0
             sleep 5
           done
-          echo "::error::Pull request #${pr_num} passed its checks but did not merge within two minutes."
+          echo "::error::Pull request #${pr_num} passed its checks but did not merge."
           exit 1
