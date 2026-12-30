@@ -27,11 +27,18 @@ concurrency:
 jobs:
   refresh:
     name: Refresh releases & benchmarks
-    # It delivers the branch it starts from along with the new data.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      # The run delivers the branch it starts from along with the new data. Expressions
+      # ignore case, so an if: on the job would also accept a branch named Main.
+      - name: Require the main branch
+        run: |
+          if [[ "$GITHUB_REF" != refs/heads/main ]]; then
+            echo "::error::Run this workflow from main."
+            exit 1
+          fi
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
@@ -121,7 +128,9 @@ jobs:
             -f output[title]="Required checks passed" \
             -f output[summary]="Passed the checks in ci.yml: data, types, unit tests, production build, the comparison walkthrough, and the guide and changelog in Chromium."
 
-          pr_num="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')"
+          # A fork can have an open pull request from a branch of the same name.
+          pr_num="$(gh pr list --head "$branch" --base main --state open --json number,isCrossRepository \
+            --jq 'map(select(.isCrossRepository | not))[0].number // empty')"
           if [[ -z "$pr_num" ]]; then
             pr_url="$(gh pr create \
               --title "chore(data): refresh releases and benchmarks (${snapshot})" \
@@ -132,10 +141,11 @@ jobs:
           fi
 
           # Merge the checked commit before this run ends. Auto-merge could land later,
-          # with nothing left to start CI on the result.
+          # with nothing left to start CI on the result. No other commit's merge counts.
           for _ in {1..24}; do
             gh pr merge "$pr_num" --squash --delete-branch --match-head-commit "$head_sha" || true
-            merged="$(gh pr view "$pr_num" --json mergeCommit --jq '.mergeCommit.oid // empty' || true)"
+            merged="$(gh pr view "$pr_num" --json headRefOid,mergeCommit \
+              --jq "select(.headRefOid == \"${head_sha}\") | .mergeCommit.oid // empty" || true)"
             [[ -n "$merged" ]] && break
             sleep 5
           done

@@ -437,7 +437,7 @@ describe("refresh invariants", () => {
         expect(changeDates(next, prior, today)).toEqual(recordOnly);
       }
       for (const next of [
-        { ...built, pricing: { ...built.pricing!, inputPer1M: 99 } },
+        { ...built, pricing: { ...built.pricing!, inputPer1M: built.pricing!.inputPer1M + 1 } },
         { ...built, epoch: built.epoch.slice(1) },
         { ...built, terminalBench: null },
         { ...built, deprecated: !built.deprecated },
