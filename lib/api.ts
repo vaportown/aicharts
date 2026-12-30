@@ -51,6 +51,11 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("provider", "string", "anthropic, openai, google, deepseek, moonshot, zai or qwen."),
       field("releaseDate", "string", "Launch day, YYYY-MM-DD."),
       field("modifiedOn", "string", "Last material change to this catalog record, YYYY-MM-DD."),
+      field(
+        "comparisonModifiedOn",
+        "string",
+        "Last change to its release details, price, Terminal-Bench run or Epoch AI scores, YYYY-MM-DD. New GameBench 2 or CursorBench results move only modifiedOn.",
+      ),
       field("deprecated", "boolean", "true once a newer release in the same line has come out."),
       field("supersededOn", "string or null", "The day that newer release came out; null while the model is current."),
       field("openWeight", "boolean", "true when the lab publishes downloadable weights (from OpenRouter or models.dev)."),

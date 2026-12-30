@@ -3,6 +3,7 @@ import { deflateRawSync } from "node:zlib";
 import rawDataset from "../data/releases.json";
 import {
   buildDataset,
+  changeDates,
   checkExhaustiveness,
   epochEffort,
   familyKey,
@@ -18,8 +19,9 @@ import {
   slugify,
   supersessionDates,
   validateDataset,
+  validatePublication,
 } from "../scripts/refresh-data";
-import type { ReleaseDataset } from "./types";
+import type { ModelRelease, ReleaseDataset } from "./types";
 
 const dataset = rawDataset as unknown as ReleaseDataset;
 
@@ -396,6 +398,56 @@ describe("refresh invariants", () => {
       sources: dataset.sources.map((s, i) => (i === 0 ? { ...s, license: "Other" } : s)),
     };
     expect(hasDatasetChanges(dataset, relicensed)).toBe(true);
+  });
+
+  test("new curve results move a record's change date but not its comparison date", () => {
+    const today = "2026-12-29";
+    const source = dataset.releases.find(
+      (r) => r.terminalBench && r.pricing && r.epoch.length > 0 && r.gameBench?.length && r.cursorBench?.length,
+    )!;
+    const prior = { ...source, modifiedOn: "2026-12-20", comparisonModifiedOn: "2026-12-18" };
+    const kept = { modifiedOn: prior.modifiedOn, comparisonModifiedOn: prior.comparisonModifiedOn };
+
+    // The refresh builds each record afresh, without either date.
+    const { modifiedOn: _, comparisonModifiedOn: __, ...built } = prior;
+    expect(changeDates(built, prior, today)).toEqual(kept);
+    const rechecked = { ...built, terminalBench: { ...prior.terminalBench!, reviewedOn: today } };
+    expect(changeDates(rechecked, prior, today)).toEqual(kept);
+
+    for (const next of [
+      { ...built, gameBench: prior.gameBench!.slice(1) },
+      { ...built, cursorBench: prior.cursorBench!.map((row) => ({ ...row, score: row.score + 1 })) },
+    ]) {
+      expect(changeDates(next, prior, today)).toEqual({ ...kept, modifiedOn: today });
+    }
+    for (const next of [
+      { ...built, pricing: { ...prior.pricing!, inputPer1M: 99 } },
+      { ...built, epoch: prior.epoch.slice(1) },
+      { ...built, terminalBench: null },
+      { ...built, deprecated: !prior.deprecated },
+    ]) {
+      expect(changeDates(next, prior, today)).toEqual({ modifiedOn: today, comparisonModifiedOn: today });
+    }
+
+    const { comparisonModifiedOn: ___, ...older } = prior;
+    expect(changeDates(built, older, today)).toEqual({ ...kept, comparisonModifiedOn: prior.modifiedOn });
+    expect(changeDates(built, undefined, today)).toEqual({ modifiedOn: today, comparisonModifiedOn: today });
+  });
+
+  test("publication requires both change dates in order", () => {
+    const withDates = (dates: Partial<ModelRelease>): ReleaseDataset => ({
+      ...dataset,
+      releases: dataset.releases.map((r, i) => (i === 0 ? { ...r, ...dates } : r)),
+    });
+    expect(() => validatePublication(dataset)).not.toThrow();
+    for (const dates of [
+      { comparisonModifiedOn: undefined },
+      { comparisonModifiedOn: "December 29" },
+      { modifiedOn: "2026-12-20", comparisonModifiedOn: "2026-12-21" },
+      { modifiedOn: "2099-01-01" },
+    ]) {
+      expect(() => validatePublication(withDates(dates))).toThrow("Bad change date");
+    }
   });
 
   test("ingests open-weight labs, OpenRouter/models.dev pricing, and catches dropped models in exhaustiveness checks", () => {

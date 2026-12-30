@@ -1195,6 +1195,27 @@ export function validateDataset(ds: ReleaseDataset): void {
   });
 }
 
+const CHECK_DATES: readonly string[] = ["modifiedOn", "comparisonModifiedOn", "reviewedOn"];
+/** The explorer's curve results, which comparison pages leave out. */
+const CURVE_ROWS: readonly string[] = ["gameBench", "cursorBench"];
+
+/**
+ * The day a record last changed, and the day anything but its curve rows did.
+ * A check that finds the same facts keeps the earlier dates.
+ */
+export function changeDates(next: ModelRelease, prior: ModelRelease | undefined, today: string) {
+  const unchanged = (ignored: readonly string[]) => {
+    const facts = (row: ModelRelease) =>
+      JSON.stringify(row, (key, value) => (ignored.includes(key) ? undefined : value));
+    return prior !== undefined && facts(next) === facts(prior);
+  };
+  return {
+    modifiedOn: (unchanged(CHECK_DATES) && prior?.modifiedOn) || today,
+    comparisonModifiedOn:
+      (unchanged([...CHECK_DATES, ...CURVE_ROWS]) && (prior?.comparisonModifiedOn ?? prior?.modifiedOn)) || today,
+  };
+}
+
 export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], previous?: ReleaseDataset | null): ReleaseDataset {
   validateBoard(board);
   const raw = new Map(files.map((file) => [file.name, file.text]));
@@ -1210,12 +1231,9 @@ export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], prev
     schemaVersion, updatedAt, checkedAt: updatedAt, snapshotDate, sources,
     releases: ds.releases.map((r) => {
       const prior = previous?.releases.find((p) => p.slug === r.slug);
-      const { slug, name, provider, releaseDate, ...rest } = r;
-      const result = { slug, name, provider, releaseDate, modifiedOn: snapshotDate, ...rest, terminalBench: reviewedRun(r) };
-      const material = (row: ModelRelease) => JSON.stringify(row, (key, value) =>
-        key === "modifiedOn" || key === "reviewedOn" ? undefined : value);
-      if (prior?.modifiedOn && material(result) === material(prior)) result.modifiedOn = prior.modifiedOn;
-      return result;
+      const reviewed = { ...r, terminalBench: reviewedRun(r) };
+      const { slug, name, provider, releaseDate, ...rest } = reviewed;
+      return { slug, name, provider, releaseDate, ...changeDates(reviewed, prior, snapshotDate), ...rest };
     }),
   };
 }
@@ -1231,7 +1249,10 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
     if (!live.get(slug)?.terminalBench) throw new Error(`Missing reviewed run for ${slug}`);
   }
   for (const r of ds.releases) {
-    if (!r.modifiedOn || !isDate(r.modifiedOn) || r.modifiedOn > ds.snapshotDate) throw new Error(`Bad change date on ${r.slug}`);
+    if (!r.modifiedOn || !isDate(r.modifiedOn) || r.modifiedOn > ds.snapshotDate ||
+        !r.comparisonModifiedOn || !isDate(r.comparisonModifiedOn) || r.comparisonModifiedOn > r.modifiedOn) {
+      throw new Error(`Bad change date on ${r.slug}`);
+    }
     if (JSON.stringify(r.terminalBench) !== JSON.stringify(reviewedRun(r))) {
       throw new Error(`Catalog and reviewed grade disagree on ${r.slug}`);
     }

@@ -121,6 +121,8 @@ export type ModelRelease = Readonly<{
   provider: ProviderId;
   releaseDate: string;
   modifiedOn?: string;
+  /** Last change to anything but `gameBench` and `cursorBench`, which comparison pages leave out. */
+  comparisonModifiedOn?: string;
   deprecated: boolean;
   supersededOn: string | null;
   /** True when the lab publishes downloadable weights (from OpenRouter metadata). */

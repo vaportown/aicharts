@@ -67,6 +67,11 @@ export function hasResults(release: ModelRelease): boolean {
   return release.terminalBench !== null || release.epoch.length > 0;
 }
 
+/** True when a model page has only GameBench 2 to lead with. Other model and comparison pages leave GameBench 2 and CursorBench out. */
+export function leadsWithGameBench(release: ModelRelease): boolean {
+  return !hasResults(release) && Boolean(release.gameBench?.length);
+}
+
 /**
  * What two releases can be compared on: Terminal-Bench when both have a run,
  * and each Epoch benchmark both have a score on.

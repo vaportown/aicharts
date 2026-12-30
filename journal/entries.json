@@ -12,6 +12,18 @@
     }
   },
   {
+    "slug": "comparison-change-dates",
+    "date": "2026-12-29",
+    "title": "Change dates that match each comparison",
+    "summary": "The sitemap now dates a comparison page by the last change to the facts it shows. The release API adds comparisonModifiedOn, the last change to a model’s release details, price, Terminal-Bench run or Epoch AI scores. New GameBench 2 or CursorBench results move only modifiedOn.",
+    "category": "Fixed",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See the release fields",
+      "href": "/api#fields-release"
+    }
+  },
+  {
     "slug": "subscription-half-million-calls-2026-12-28",
     "date": "2026-12-28",
     "title": "Half a million weekly subscription calls through December 28",
