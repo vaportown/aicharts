@@ -211,6 +211,7 @@ describe("reading the sources", () => {
 
 describe("fetching the sources", () => {
   const SUBMISSION = "https://raw.githubusercontent.com/run.json";
+  const MODELS_DEV = "https://models.dev/api.json";
   const HOUR = Date.parse("2026-12-30T12:00:00Z");
   const busy = (status: number, retryAfter?: string) => () =>
     new Response("busy", { status, headers: retryAfter ? { "Retry-After": retryAfter } : {} });
@@ -228,10 +229,11 @@ describe("fetching the sources", () => {
     const waits: number[] = [];
     const asked: string[] = [];
     const healthy = (url: string) => {
-      if (url.includes("api.github.com")) return Response.json([{ name: "run.json", download_url: SUBMISSION }]);
+      const { hostname } = new URL(url);
+      if (hostname === "api.github.com") return Response.json([{ name: "run.json", download_url: SUBMISSION }]);
       if (url === SUBMISSION) return new Response("a run");
-      if (url.includes("epoch.ai")) return new Response(zipOf({ "model_metadata.csv": "a,b\n1,2" }) as BodyInit);
-      return Response.json({ from: new URL(url).hostname });
+      if (hostname === "epoch.ai") return new Response(zipOf({ "model_metadata.csv": "a,b\n1,2" }) as BodyInit);
+      return Response.json({ from: hostname });
     };
     const net: Net = {
       now: () => now,
@@ -298,7 +300,7 @@ describe("fetching the sources", () => {
       for (const [answer, problem] of [[busy(503), "HTTP 503"], [dropped, "The socket connection was closed unexpectedly."]] as const) {
         const { net, tries, elapsed } = sources({ "models.dev": [answer] }, "models.dev");
         await logged(async () => {
-          await expect(refresh([], file, net)).rejects.toThrow(`https://models.dev/api.json: ${problem} (5 tries)`);
+          await expect(refresh([], file, net)).rejects.toThrow(`${MODELS_DEV}: ${problem} (5 tries)`);
         });
         expect(tries("models.dev")).toBe(5);
         expect(elapsed()).toBe(60_000);
@@ -330,13 +332,13 @@ describe("fetching the sources", () => {
       ...net,
       now: () => now,
       fetch: (url, init) => {
-        if (!url.includes("models.dev")) return net.fetch(url, init);
+        if (url !== MODELS_DEV) return net.fetch(url, init);
         return new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason)));
       },
     };
     // The first request leaves 50 ms of the two minutes.
     const late: Net = { ...silent, fetch: (url, init) => ((now = HOUR + 119_950), silent.fetch(url, init)) };
-    await expect(fetchInputs(late)).rejects.toThrow("https://models.dev/api.json: The operation timed out. (1 try)");
+    await expect(fetchInputs(late)).rejects.toThrow(`${MODELS_DEV}: The operation timed out. (1 try)`);
   }, 5000);
 
   test("an answer that waiting won't change is final", async () => {
@@ -364,7 +366,7 @@ describe("fetching the sources", () => {
       const { net, waits } = sources();
       const real: Net = {
         ...net,
-        fetch: (url, init) => (url.includes("models.dev") ? fetch(`http://127.0.0.1:${port}/`, init) : net.fetch(url, init)),
+        fetch: (url, init) => (url === MODELS_DEV ? fetch(`http://127.0.0.1:${port}/`, init) : net.fetch(url, init)),
       };
       await logged(async () => expect((await fetchInputs(real)).modelsDev).toEqual({ from: "a real connection" }));
       expect(requests).toBe(2);

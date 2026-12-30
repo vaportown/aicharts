@@ -387,7 +387,11 @@ describe("showing a price", () => {
 describe("pages cite the source of each price", () => {
   const page = async (r: ModelRelease) =>
     renderToStaticMarkup(await ModelPage({ params: Promise.resolve({ slug: r.slug }) })).replaceAll("&#x27;", "'");
-  const text = (html: string) => html.replace(/<[^>]+>/g, "");
+  const text = (html: string) => {
+    let words = "";
+    new HTMLRewriter().onDocument({ text: (chunk) => void (words += chunk.text) }).transform(html);
+    return words;
+  };
 
   /** Renders with these prices in place of the last refresh's. */
   async function at(prices: readonly (readonly [ModelRelease, ModelPricing])[], render: () => Promise<string>) {
