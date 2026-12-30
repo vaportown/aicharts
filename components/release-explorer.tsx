@@ -54,6 +54,7 @@ import {
   type ExplorerState, type FeedView, type LabFilter,
 } from "@/lib/explorer-state";
 import { gradeNote, gradeSource, priceNote } from "@/lib/evidence";
+import { priceTerms } from "@/lib/pricing";
 import { studyPath } from "@/lib/scenario";
 import { effortUrl } from "@/lib/effort";
 
@@ -751,12 +752,13 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
  */
 function MeasureTable({ release }: Readonly<{ release: ModelRelease }>) {
   const run = release.terminalBench;
+  const terms = release.pricing && priceTerms(release.pricing);
   const facts = [
     run && run.costPerTaskUsd !== null ? `${formatUsd(run.costPerTaskUsd)} per attempt` : null,
     run ? `${formatTokens(run.tokensPerTask.output)} output tokens` : null,
     run?.minutesPerTask != null ? `${Math.round(run.minutesPerTask)} min per attempt` : null,
     release.pricing
-      ? `API ${formatPrice(release.pricing.inputPer1M)}/${formatPrice(release.pricing.outputPer1M)} per 1M tokens`
+      ? `API ${formatPrice(release.pricing.inputPer1M)}/${formatPrice(release.pricing.outputPer1M)} per 1M tokens${terms && ` (${terms})`}`
       : null,
   ].filter((fact): fact is string => fact !== null);
   return (

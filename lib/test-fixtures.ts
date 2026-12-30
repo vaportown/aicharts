@@ -47,6 +47,10 @@ export const PRICING: ModelPricing = {
   outputPer1M: 10,
   cachedInputPer1M: 0.2,
   maxInputTokens: 1_000_000,
+  peak: null,
+  source: "litellm",
+  sourceUrl: null,
+  asOf: null,
 };
 
 export function release(

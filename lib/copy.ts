@@ -1,5 +1,5 @@
 // Page text, computed from the dataset. Every number in a sentence comes from
-// a Terminal-Bench run, an Epoch AI score or a LiteLLM price.
+// a Terminal-Bench run, an Epoch AI score or a list API price.
 import { compatible, completeCost, priceNote } from "./evidence";
 import {
   bestEpoch,
@@ -21,6 +21,7 @@ import {
   formatUsd,
 } from "./format";
 import { buildPlottedPoints, comparePointToFrontier, computeParetoFrontier } from "./pareto";
+import { priceTerms } from "./pricing";
 import {
   EPOCH_BENCHMARKS,
   PROVIDERS,
@@ -30,6 +31,7 @@ import {
   type EpochScore,
   type ModelRelease,
   type TerminalBenchRun,
+  type TokenPrices,
 } from "./types";
 
 export type QA = Readonly<{ q: string; a: string }>;
@@ -52,15 +54,25 @@ export function effortPhrase(effort: EffortSlug | null): string {
   return effort ? `at ${effortName(effort)} effort` : "at its default setting";
 }
 
-function priceText(r: ModelRelease): string | null {
-  return r.pricing ? `${formatPrice(r.pricing.inputPer1M)}/${formatPrice(r.pricing.outputPer1M)}` : null;
+/** "$0.15/$0.60 per million tokens (off-peak)": the price, its unit, and terms if it has any. */
+function priceText(r: ModelRelease, unit = ""): string | null {
+  if (!r.pricing) return null;
+  const terms = priceTerms(r.pricing);
+  return `${formatPrice(r.pricing.inputPer1M)}/${formatPrice(r.pricing.outputPer1M)}${unit && ` ${unit}`}${terms && ` (${terms})`}`;
 }
 
 function apiPriceSentence(r: ModelRelease): string {
   const p = r.pricing;
   if (!p) return "";
+  const seller = p.source === "openrouter" ? "OpenRouter" : p.asOf ? "the API" : "The API";
+  const since = p.asOf ? `As of ${formatFullDate(p.asOf)}, ` : "";
+  const charges = p.asOf ? "charged" : "charges";
   const cached = p.cachedInputPer1M !== null ? `, and ${formatPrice(p.cachedInputPer1M)} for cached input` : "";
-  return `The API charges ${formatPrice(p.inputPer1M)} per million input tokens and ${formatPrice(p.outputPer1M)} per million output tokens${cached}.`;
+  const peak = (at: TokenPrices) =>
+    `, off-peak. At peak hours it ${charges} ${listNames(
+      [at.inputPer1M, at.outputPer1M, at.cachedInputPer1M].flatMap((usd) => (usd === null ? [] : [formatPrice(usd)])),
+    )}`;
+  return `${since}${seller} ${charges} ${formatPrice(p.inputPer1M)} per million input tokens and ${formatPrice(p.outputPer1M)} per million output tokens${cached}${p.peak ? peak(p.peak) : ""}.`;
 }
 
 function costPhrase(run: TerminalBenchRun): string {
@@ -190,13 +202,13 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
     const top = bestScores(release)[0]!;
     description = `${name}: ${pct(top.score)} on ${EPOCH_LABEL[top.benchmark]} from Epoch AI. Compare ${release.pricing ? "API prices and scores" : "benchmark scores"} with other models.`;
   } else if (gameBench) {
-    const price = priceText(release);
-    lead = `${intro} On DuelLab GameBench 2 it reaches ${gameBench.score}/100 at ${gameBench.cost} per program (${gameBench.effort}).${price ? ` API list price is ${price} per million tokens.` : ""}`;
+    const price = priceText(release, "per million tokens");
+    lead = `${intro} On DuelLab GameBench 2 it reaches ${gameBench.score}/100 at ${gameBench.cost} per program (${gameBench.effort}).${price ? ` API list price is ${price}.` : ""}`;
     description = `${name}: ${gameBench.score}/100 on GameBench 2 at ${gameBench.cost}/program. Compare ${release.pricing ? "API prices and scores" : "scores"} with other models.`;
   } else {
-    const price = priceText(release);
-    lead = `${intro} The catalog has no reviewed Terminal-Bench or Epoch AI scores for it.${price ? ` Its API price is ${price} per million input/output tokens.` : ""}`;
-    description = `${name} (${lab(release)}, ${formatFullDate(release.releaseDate)}).${price ? ` API price ${price} per million tokens.` : ""} Compare scores and pricing.`;
+    const price = priceText(release, "per million input/output tokens");
+    lead = `${intro} The catalog has no reviewed Terminal-Bench or Epoch AI scores for it.${price ? ` Its API price is ${price}.` : ""}`;
+    description = `${name} (${lab(release)}, ${formatFullDate(release.releaseDate)}).${price ? ` API price ${priceText(release, "per million tokens")}.` : ""} Compare scores and pricing.`;
   }
 
   const questions: QA[] = [];
@@ -306,7 +318,7 @@ function chooseReasons(x: ModelRelease, y: ModelRelease, cat: Catalog): string[]
   const py = y.pricing;
   if (px && py && px.outputPer1M < py.outputPer1M && px.inputPer1M <= py.inputPer1M) {
     reasons.push(
-      `You pay by the token: ${priceText(x)} per million input/output tokens against ${priceText(y)}.`,
+      `You pay by the token: ${priceText(x, "per million input/output tokens")} against ${priceText(y)}.`,
     );
   }
   if (px?.maxInputTokens && py?.maxInputTokens && px.maxInputTokens / py.maxInputTokens >= 1.2) {
@@ -416,11 +428,10 @@ export function pairCopy(pair: ReleasePair, cat: Catalog = defaultCatalog): Pair
 
   const costLine = (r: ModelRelease) => {
     const run = r.terminalBench;
-    const price = priceText(r);
+    const perToken = priceText(r, "per million input/output tokens");
     const perTask =
       run?.costPerTaskUsd != null ? `${formatUsd(run.costPerTaskUsd)} per Terminal-Bench attempt${completeCost(run) ? "" : " (board mean with incomplete prices)"}` :
         run?.costStatus === "conflict" ? "benchmark cost withheld because totals differ" : null;
-    const perToken = price ? `${price} per million input/output tokens` : null;
     const parts = [perTask, perToken].filter(Boolean);
     return parts.length > 0 ? `${r.name}: ${parts.join(", ")}.` : `${r.name}: no price listed.`;
   };

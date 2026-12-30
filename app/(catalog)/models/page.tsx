@@ -7,6 +7,7 @@ import { FrontierStar } from "@/components/frontier-stars";
 import { pageMetadata } from "@/journal/content";
 import { bestEpoch, catalog, effortName } from "@/lib/catalog";
 import { formatFullDate, formatPrice, formatScore, formatUsd } from "@/lib/format";
+import { priceTerms } from "@/lib/pricing";
 import { PROVIDERS, type ModelRelease } from "@/lib/types";
 
 export const metadata: Metadata = pageMetadata(
@@ -41,6 +42,7 @@ function ModelTable({
             const run = release.terminalBench;
             const mirror = bestEpoch(release, "mirrorCode");
             const next = catalog.successorOf(release);
+            const terms = release.pricing && priceTerms(release.pricing);
             return (
               <tr key={release.slug}>
                 <th scope="row">
@@ -69,6 +71,7 @@ function ModelTable({
                   {release.pricing
                     ? `${formatPrice(release.pricing.inputPer1M)}/${formatPrice(release.pricing.outputPer1M)}`
                     : "—"}
+                  {terms && <span className="cell-note cell-note--terms">{terms[0]!.toUpperCase() + terms.slice(1)}</span>}
                 </td>
                 <td data-label={superseded ? "Replaced by" : "Frontier"}>
                   {superseded ? (

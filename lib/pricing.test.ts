@@ -1,0 +1,454 @@
+import { describe, expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import ComparePage from "@/app/(catalog)/compare/[pair]/page";
+import ModelPage from "@/app/(catalog)/models/[slug]/page";
+import {
+  buildDataset,
+  checkExhaustiveness,
+  hasDatasetChanges,
+  readModelsDev,
+  readOpenRouter,
+  readPricing,
+  validateDataset,
+  validatePublication,
+} from "../scripts/refresh-data";
+import { catalog, buildCatalog } from "./catalog";
+import { modelCopy, pairCopy } from "./copy";
+import { priceBasis, priceCitation, priceOrigins, priceTerms } from "./pricing";
+import { PRICING, release } from "./test-fixtures";
+import type { ModelPricing, ModelRelease, ProviderId, ReleaseDataset } from "./types";
+
+const { dataset } = catalog;
+
+/** A LiteLLM entry, which has dollars per token. */
+const lite = (input: number, output: number, cached: number | null = null, more: object = {}) => ({
+  input_cost_per_token: input / 1e6,
+  output_cost_per_token: output / 1e6,
+  ...(cached !== null && { cache_read_input_token_cost: cached / 1e6 }),
+  ...more,
+});
+
+/** One models.dev section, from [id, name, release date, input, output, cached]. */
+const section = (...models: [string, string, string, number, number, number][]) => ({
+  models: Object.fromEntries(
+    models.map(([id, name, release_date, input, output, cache_read]) => [
+      id,
+      {
+        name,
+        release_date,
+        open_weights: true,
+        modalities: { output: ["text"] },
+        cost: { input, output, cache_read },
+        limit: { context: 1_000_000 },
+      },
+    ]),
+  ),
+});
+
+/** OpenRouter's catalog, whose price is that of the host it lists first. */
+const hosts = (...models: [string, number, number][]) =>
+  readOpenRouter({
+    data: models.map(([id, input, output]) => ({
+      id,
+      name: id,
+      created: Date.parse("2026-12-14T00:00:00Z") / 1000,
+      context_length: 131_072,
+      architecture: { output_modalities: ["text"] },
+      pricing: { prompt: String(input / 1e6), completion: String(output / 1e6) },
+    })),
+  });
+
+const model = (provider: ProviderId, slug: string, name: string) => ({ provider, slug, name });
+
+/** The published data with some records changed. */
+const withReleases = (edits: Readonly<Record<string, Partial<ModelRelease>>>): ReleaseDataset => ({
+  ...dataset,
+  releases: dataset.releases.map((r) => ({ ...r, ...edits[r.slug] })),
+});
+
+describe("reading a price", () => {
+  test("LiteLLM's entry counts only under the lab's own prefix", () => {
+    const prices = {
+      "claude-opus-9-5": lite(4, 20, 0.2, { max_input_tokens: 1_000_000 }),
+      "gpt-9.1-sol": lite(2, 10),
+      "gemini/gemini-9-carbon": lite(2, 10, null, { max_input_tokens: 1_048_576 }),
+      "dashscope/qwen9.8-max": lite(2, 6),
+      // Other sellers of the same models.
+      "gemini-9-carbon": lite(3, 12),
+      "glm-9": lite(0.1, 0.2),
+      "openrouter/z-ai/glm-9": lite(0.1, 0.2),
+    };
+    expect(readPricing(model("anthropic", "claude-opus-9-5", "Claude Opus 9.5"), { prices })).toEqual({
+      inputPer1M: 4,
+      outputPer1M: 20,
+      cachedInputPer1M: 0.2,
+      maxInputTokens: 1_000_000,
+      peak: null,
+      source: "litellm",
+      sourceUrl: null,
+      asOf: null,
+    });
+    expect(readPricing(model("openai", "gpt-9-1-sol", "GPT-9.1 Sol"), { prices })).toMatchObject({
+      inputPer1M: 2,
+      cachedInputPer1M: null,
+      maxInputTokens: null,
+    });
+    expect(readPricing(model("google", "gemini-9-carbon", "Gemini 9 Carbon"), { prices })?.inputPer1M).toBe(2);
+    expect(readPricing(model("qwen", "qwen9-8-max", "Qwen 9.8 Max"), { prices })?.outputPer1M).toBe(6);
+    expect(readPricing(model("google", "gemini-9-neon", "Gemini 9 Neon"), { prices })).toBeNull();
+    expect(readPricing(model("zai", "glm-9", "GLM-9"), { prices })).toBeNull();
+  });
+
+  test("a price by input length starts at the first tier", () => {
+    const prices = {
+      "dashscope/qwen9-flash": {
+        max_input_tokens: 991_808,
+        tiered_pricing: [
+          lite(0.1, 0.4, 0.02, { range: [32_000, 256_000] }),
+          lite(0.03, 0.13, 0.006, { range: [0, 32_000] }),
+        ],
+      },
+    };
+    expect(readPricing(model("qwen", "qwen9-flash", "Qwen9-Flash"), { prices })).toMatchObject({
+      inputPer1M: 0.03,
+      outputPer1M: 0.13,
+      cachedInputPer1M: 0.006,
+      maxInputTokens: 991_808,
+      peak: null,
+    });
+  });
+
+  test("the lab's own price wins over a host that charges something else", () => {
+    const modelsDev = readModelsDev({ zai: section(["glm-9-flashx", "GLM-9-FlashX", "2026-12-01", 0.37, 1.25, 0.075]) });
+    const flashX = model("zai", "glm-9-flashx", "GLM-9-FlashX");
+    for (const [input, output] of [[0.2, 0.9], [0.9, 4]] as const) {
+      const openRouter = hosts(["z-ai/glm-9-flashx", input, output]);
+      expect(readPricing(flashX, { prices: {}, modelsDev, openRouter })).toEqual({
+        inputPer1M: 0.37,
+        outputPer1M: 1.25,
+        cachedInputPer1M: 0.075,
+        maxInputTokens: 1_000_000,
+        peak: null,
+        source: "models-dev",
+        sourceUrl: null,
+        asOf: null,
+      });
+      // With no lab price anywhere, the host's is marked as such.
+      expect(readPricing(flashX, { prices: {}, openRouter })).toMatchObject({
+        inputPer1M: input,
+        outputPer1M: output,
+        source: "openrouter",
+      });
+    }
+  });
+
+  test("models.dev sections in another currency or region give facts but no prices", () => {
+    const modelsDev = readModelsDev({
+      alibaba: section(["qwen9-max", "Qwen9 Max", "2026-12-02", 1.413, 4.24, 0.071]),
+      zhipuai: section(["glm-9", "GLM-9", "2026-12-01", 0.2988, 1.0458, 0.0852]),
+      zai: section(["glm-9", "GLM-9", "2026-12-03", 0.37, 1.25, 0.075]),
+    });
+    expect(modelsDev.get("qwen:qwen9-max")).toMatchObject({ releaseDate: "2026-12-02", openWeight: true, pricing: null });
+    expect(readPricing(model("qwen", "qwen9-max", "Qwen9 Max"), { prices: {}, modelsDev })).toBeNull();
+    // The section with yuan prices comes first in the file.
+    expect(readPricing(model("zai", "glm-9", "GLM-9"), { prices: {}, modelsDev })?.inputPer1M).toBe(0.37);
+    expect(modelsDev.get("zai:glm-9")?.releaseDate).toBe("2026-12-01");
+  });
+
+  describe("a build behind an id that the lab moves", () => {
+    const modelsDev = readModelsDev({
+      deepseek: section(
+        ["deepseek-flash", "DeepSeek V9.1 Flash 1214", "2026-12-14", 0.15, 0.6, 0.003],
+        ["deepseek-v9-pro", "DeepSeek V9 Pro", "2026-08-13", 0.66, 1.98, 0.022],
+      ),
+    });
+    const openRouter = hosts(["deepseek/deepseek-v9.1-flash-1214", 0.09, 0.36], ["deepseek/deepseek-v9-pro-0813", 1.32, 3.96]);
+    const flash = model("deepseek", "deepseek-v9-1-flash-1214", "DeepSeek V9.1 Flash 1214");
+    const pro = model("deepseek", "deepseek-v9-pro-0813", "DeepSeek V9 Pro 0813");
+
+    test("is found by its name or its date, with the off-peak price first", () => {
+      const prices = {
+        "deepseek/deepseek-flash": lite(0.3, 1.2, 0.006, { max_input_tokens: 1_000_000, off_peak_pricing: lite(0.15, 0.6, 0.003) }),
+        "deepseek/deepseek-v9-pro": lite(1.32, 3.96, 0.044, { max_input_tokens: 1_000_000, off_peak_pricing: lite(0.66, 1.98, 0.022) }),
+      };
+      expect(readPricing(flash, { prices, modelsDev, openRouter })).toEqual({
+        inputPer1M: 0.15,
+        outputPer1M: 0.6,
+        cachedInputPer1M: 0.003,
+        maxInputTokens: 1_000_000,
+        peak: { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006 },
+        source: "litellm",
+        sourceUrl: null,
+        asOf: null,
+      });
+      expect(readPricing(pro, { prices, modelsDev, openRouter })).toMatchObject({
+        inputPer1M: 0.66,
+        peak: { inputPer1M: 1.32, outputPer1M: 3.96, cachedInputPer1M: 0.044 },
+        source: "litellm",
+      });
+      // An older or newer build of the same line has no entry to match.
+      expect(readPricing(model("deepseek", "deepseek-v9-1-flash-1017", "DeepSeek V9.1 Flash 1017"), { prices, modelsDev })).toBeNull();
+      expect(readPricing(model("deepseek", "deepseek-v9-pro-0424", "DeepSeek V9 Pro 0424"), { prices, modelsDev })).toBeNull();
+    });
+
+    test("keeps models.dev's price when LiteLLM's id holds another build's", () => {
+      const prices = { "deepseek/deepseek-flash": lite(0.5, 2, 0.01) };
+      expect(readPricing(flash, { prices, modelsDev, openRouter })).toMatchObject({
+        inputPer1M: 0.15,
+        peak: null,
+        source: "models-dev",
+      });
+    });
+  });
+
+  test("DeepSeek's retired builds keep its last published price, whatever hosts charge", () => {
+    const openRouter = hosts(["deepseek/deepseek-v4.1-flash-1017", 0.04, 0.3], ["deepseek/deepseek-v4-flash-0731", 0.06, 0.18]);
+    const old = model("deepseek", "deepseek-v4-1-flash-1017", "DeepSeek V4.1 Flash 1017");
+    expect(readPricing(old, { prices: {}, openRouter })).toEqual({
+      inputPer1M: 0.15,
+      outputPer1M: 0.6,
+      cachedInputPer1M: 0.003,
+      maxInputTokens: 1_000_000,
+      peak: { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006 },
+      source: "lab",
+      sourceUrl: "https://api-docs.deepseek.com/news/news260910",
+      asOf: "2026-12-14",
+    });
+    // A price kept by hand gives way once LiteLLM has the model.
+    const prices = { "deepseek/deepseek-v4.1-flash-1017": lite(0.14, 0.5) };
+    expect(readPricing(old, { prices, openRouter })).toMatchObject({ inputPer1M: 0.14, source: "litellm", asOf: null });
+
+    // OpenRouter had supplied their prices. Losing that entry must not stop a refresh.
+    const confirmed = {
+      "deepseek-v4-1-flash-1017": "2026-12-14",
+      "deepseek-v4-1-flash": "2026-10-17",
+      "deepseek-v4-flash-0731": "2026-09-10",
+    };
+    const slugs = Object.keys(confirmed);
+    const host = { ...PRICING, source: "openrouter" } as const;
+    const before = withReleases(Object.fromEntries(slugs.map((slug) => [slug, { pricing: host }])));
+    const after = withReleases(
+      Object.fromEntries(slugs.map((slug) => [slug, { pricing: readPricing(catalog.find(slug)!, { prices: {} }, before) }])),
+    );
+    for (const [slug, asOf] of Object.entries(confirmed)) {
+      const { source, peak, ...rest } = after.releases.find((r) => r.slug === slug)!.pricing!;
+      expect({ source, asOf: rest.asOf }).toEqual({ source: "lab", asOf });
+      expect(peak!.outputPer1M).toBe(rest.outputPer1M * 2);
+    }
+    expect(() => validatePublication(after, before)).not.toThrow();
+    const lost = withReleases({ "deepseek-v4-1-flash": { pricing: null } });
+    expect(() => validatePublication(lost, before)).toThrow("Partial refresh for deepseek-v4-1-flash");
+  });
+});
+
+describe("a price that leaves every list", () => {
+  const raw = (prices: Record<string, unknown>, modelsDev: unknown = {}) => ({
+    tb: [],
+    epoch: new Map([
+      [
+        "model_metadata.csv",
+        "model_version,organization,model_group,date\nglm-9_high,Z.ai,GLM-9,2026-11-23\ngemma-4-31b-it-qat,Google DeepMind,Gemma 4 31B IT QAT,2026-06-05",
+      ],
+      ["gpqa_diamond.csv", "Model version,mean_score,stderr,Started at\nglm-9_high,0.8,0.02,2026-11-25T00:00:00Z"],
+      ["mirrorcode.csv", "Model version,mean_score"],
+      ["frontiermath_tiers_1_3_v2.csv", "Model version,mean_score"],
+    ]),
+    prices,
+    openRouter: { data: [{ id: "z-ai/glm-9", name: "GLM-9", pricing: { prompt: "0.0000001", completion: "0.0000002" } }] },
+    modelsDev,
+  });
+  const glm = (ds: ReleaseDataset) => ds.releases.find((r) => r.slug === "glm-9")!.pricing;
+
+  test("stays as it was, with the last day it was confirmed", () => {
+    const listed = { ...buildDataset(raw({ "zai/glm-9": lite(1.4, 4.4, 0.26) }), "2026-12-28"), checkedAt: "2026-12-28T05:23:00Z" };
+    expect(glm(listed)).toMatchObject({ inputPer1M: 1.4, source: "litellm", asOf: null });
+
+    const gone = buildDataset(raw({}), "2026-12-29", listed);
+    expect(glm(gone)).toEqual({ ...glm(listed)!, asOf: "2026-12-28" });
+    // The next refresh finds nothing new, and a list that has it again takes over.
+    expect(hasDatasetChanges(gone, buildDataset(raw({}), "2026-12-30", { ...gone, checkedAt: "2026-12-29T05:23:00Z" }))).toBe(false);
+    expect(glm(buildDataset(raw({ "zai/glm-9": lite(1.2, 4) }), "2026-12-31", gone))).toMatchObject({ inputPer1M: 1.2, asOf: null });
+
+    expect(checkExhaustiveness(raw({}), gone).uncheckedPrices).toEqual(["glm-9, litellm, as of 2026-12-28"]);
+    expect(checkExhaustiveness(raw({}), listed).uncheckedPrices).toEqual([]);
+  });
+
+  test("falls back to a host only when no lab price was ever known", () => {
+    const first = buildDataset(raw({}), "2026-12-28");
+    expect(glm(first)).toMatchObject({ inputPer1M: 0.1, source: "openrouter", asOf: null });
+    expect(glm(buildDataset(raw({}), "2026-12-29", first))).toEqual(glm(first));
+    expect(checkExhaustiveness(raw({}), first).uncheckedPrices).toEqual(["glm-9, openrouter"]);
+  });
+
+  test("counts as a partial source when three go at once", () => {
+    const slugs = ["claude-opus-5-6", "gpt-6-3-astra", "gemini-4-neon"];
+    const before = withReleases(Object.fromEntries(slugs.map((slug) => [slug, { pricing: PRICING }])));
+    const after = (n: number) =>
+      withReleases(
+        Object.fromEntries(
+          slugs.map((slug, i) => [slug, { pricing: i < n ? readPricing(catalog.find(slug)!, { prices: {} }, before) : PRICING }]),
+        ),
+      );
+    expect(() => validatePublication(after(2), before)).not.toThrow();
+    expect(() => validatePublication(after(3), before)).toThrow("No list has a price for ");
+    for (const slug of slugs) expect(() => validatePublication(after(3), before)).toThrow(slug);
+    // Once published, or recorded from the lab's page, they pass.
+    expect(() => validatePublication(after(3), after(3))).not.toThrow();
+  });
+
+  test("Gemma 4 31B IT QAT keeps its open weights although no catalog marks them", () => {
+    const built = buildDataset(raw({}), "2026-12-30");
+    expect(built.releases.map((r) => [r.slug, r.openWeight])).toEqual([["glm-9", false], ["gemma-4-31b-it-qat", true]]);
+    expect(catalog.find("gemma-4-31b-it-qat")?.openWeight).toBe(true);
+  });
+});
+
+test("published prices name their source, and one read by hand its page and day", () => {
+  const { slug } = dataset.releases.find((r) => r.pricing)!;
+  const priced = (pricing: Partial<ModelPricing>) => withReleases({ [slug]: { pricing: { ...PRICING, ...pricing } } });
+  const page = { source: "lab", sourceUrl: "https://example.com/pricing", asOf: dataset.snapshotDate } as const;
+  for (const good of [{}, { source: "models-dev" }, { source: "openrouter" }, page, { asOf: "2026-12-01" }] as const) {
+    expect(() => validateDataset(priced(good))).not.toThrow();
+  }
+  for (const bad of [
+    { ...page, sourceUrl: null },
+    { ...page, sourceUrl: "http://example.com" },
+    { ...page, asOf: null },
+    { asOf: "2099-01-01" },
+    { asOf: "December 1" },
+    { sourceUrl: page.sourceUrl },
+    { source: "someone" as "litellm" },
+  ]) {
+    expect(() => validateDataset(priced(bad))).toThrow(`Bad price source on ${slug}`);
+  }
+  expect(() => validateDataset(priced({ peak: { inputPer1M: 0, outputPer1M: 1, cachedInputPer1M: null } }))).toThrow("Bad pricing");
+  expect(() => validateDataset({ ...priced({ source: "openrouter" }), sources: dataset.sources.filter((s) => s.id !== "openrouter") }))
+    .toThrow("Bad price source");
+});
+
+describe("showing a price", () => {
+  const peak = { inputPer1M: 4, outputPer1M: 20, cachedInputPer1M: 0.4 };
+  const priced = (slug: string, name: string, pricing: Partial<ModelPricing>) =>
+    release(slug, name, "deepseek", "2026-12-01", null, null, { pricing: { ...PRICING, ...pricing } });
+  const plain = priced("deepseek-v9", "DeepSeek V9", {});
+  const retired = priced("deepseek-v9-1201", "DeepSeek V9 1201", {
+    peak, source: "lab", sourceUrl: "https://example.com/news", asOf: "2026-12-14",
+  });
+  const hosted = priced("deepseek-v9-mini", "DeepSeek V9 Mini", { source: "openrouter", cachedInputPer1M: null });
+  const answer = (r: ModelRelease) => modelCopy(r, buildCatalog({ ...dataset, releases: [r] })).questions[0]!.a;
+
+  test("a lab's current list price needs no label", () => {
+    expect(priceTerms(plain.pricing!)).toBe("");
+    expect(priceBasis(plain)).toBe("");
+    expect(priceCitation(plain, dataset.sources)).toEqual({
+      name: "LiteLLM model prices (MIT)",
+      url: "https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json",
+    });
+    expect(priceOrigins(plain)).toBe("LiteLLM's price list");
+    expect(answer(plain)).toStartWith("The API charges $2 per million input tokens and $10 per million output tokens, and $0.20 for cached input. ");
+  });
+
+  test("a dated price says when, and a peak price what it is", () => {
+    expect(priceTerms(retired.pricing!)).toBe("off-peak, as of Dec 14, 2026");
+    expect(priceBasis(retired)).toBe("DeepSeek's list price as of Dec 14, 2026.");
+    expect(priceCitation(retired, dataset.sources)).toEqual({
+      name: "DeepSeek: DeepSeek V9 1201 price",
+      url: "https://example.com/news",
+    });
+    expect(answer(retired)).toStartWith(
+      "As of Dec 14, 2026, the API charged $2 per million input tokens and $10 per million output tokens, and $0.20 for cached input, off-peak. At peak hours it charged $4, $20 and $0.40. ",
+    );
+    expect(answer({ ...plain, pricing: { ...plain.pricing!, peak: { ...peak, cachedInputPer1M: null } } })).toContain(
+      ", off-peak. At peak hours it charges $4 and $20. ",
+    );
+  });
+
+  test("a host's price never passes for the lab's", () => {
+    expect(priceTerms(hosted.pricing!)).toBe("OpenRouter's price");
+    expect(priceBasis(hosted)).toBe("No source has DeepSeek's own price. This is the price of the host OpenRouter lists first.");
+    expect(priceCitation(hosted, dataset.sources).url).toBe("https://openrouter.ai/models");
+    expect(answer(hosted)).toStartWith("OpenRouter charges $2 per million input tokens and $10 per million output tokens. ");
+  });
+
+  test("every sentence that quotes a price carries its terms", () => {
+    const cat = buildCatalog({ ...dataset, releases: [retired, hosted, plain] });
+    expect(modelCopy(retired, cat).lead).toEndWith("Its API price is $2/$10 per million input/output tokens (off-peak, as of Dec 14, 2026).");
+    expect(modelCopy(hosted, cat).description).toContain("API price $2/$10 per million tokens (OpenRouter's price).");
+    const pair = cat.pairs.find((p) => new Set([p.first.slug, p.second.slug]).isSubsetOf(new Set([retired.slug, plain.slug])))!;
+    expect(pairCopy(pair, cat).questions[1]!.a).toContain(
+      "DeepSeek V9 1201: $2/$10 per million input/output tokens (off-peak, as of Dec 14, 2026).",
+    );
+    expect(priceOrigins(plain, plain)).toBe("LiteLLM's price list");
+    expect(priceOrigins(retired, hosted)).toBe("DeepSeek's own pages and OpenRouter");
+    expect(priceOrigins({ ...plain, pricing: null })).toBe("LiteLLM's price list");
+  });
+});
+
+describe("pages cite the source of each price", () => {
+  const page = async (r: ModelRelease) =>
+    renderToStaticMarkup(await ModelPage({ params: Promise.resolve({ slug: r.slug }) })).replaceAll("&#x27;", "'");
+  const text = (html: string) => html.replace(/<[^>]+>/g, "");
+
+  /** Renders with these prices in place of the last refresh's. */
+  async function at(prices: readonly (readonly [ModelRelease, ModelPricing])[], render: () => Promise<string>) {
+    const published = prices.map(([r]) => r.pricing);
+    try {
+      for (const [r, pricing] of prices) Object.assign(r, { pricing });
+      return await render();
+    } finally {
+      prices.forEach(([r], i) => Object.assign(r, { pricing: published[i] }));
+    }
+  }
+
+  const flash = catalog.find("deepseek-v4-1-flash-1017")!;
+  const retired: ModelPricing = {
+    inputPer1M: 0.15,
+    outputPer1M: 0.6,
+    cachedInputPer1M: 0.003,
+    maxInputTokens: 1_000_000,
+    peak: { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006 },
+    source: "lab",
+    sourceUrl: "https://example.com/news",
+    asOf: "2026-12-14",
+  };
+
+  test("on every model page", async () => {
+    for (const r of dataset.releases) {
+      const html = await page(r);
+      const { name, url } = priceCitation(r, dataset.sources);
+      expect(html).toContain(`<li id="source-3"><a href="${url}" rel="noopener">${name}</a></li>`);
+      expect(html).toContain(`API prices come from ${priceOrigins(r)}.`);
+      expect(html.includes("LiteLLM")).toBe(!r.pricing || r.pricing.source === "litellm");
+    }
+  });
+
+  test("with the peak price and the day on a retired build's page", async () => {
+    const seen = text(await at([[flash, retired]], () => page(flash)));
+    expect(seen).toContain("per 1M input/output tokens, off-peak, as of Dec 14, 2026");
+    expect(seen).toContain("Input$0.15 per million tokens, $0.30 at peak hours");
+    expect(seen).toContain("Cached input$0.003 per million tokens, $0.006 at peak hours");
+    expect(seen).toContain("Output$0.60 per million tokens, $1.20 at peak hours");
+    expect(seen).toContain("DeepSeek's list price as of Dec 14, 2026. Token prices set the rate");
+  });
+
+  test("on both sides of a comparison", async () => {
+    const pair = catalog.pairs.find((p) => p.first === flash)!;
+    const html = await at([[flash, retired], [pair.second, PRICING]], async () =>
+      renderToStaticMarkup(
+        await ComparePage({ params: Promise.resolve({ pair: pair.slug }), searchParams: Promise.resolve({}) }),
+      ).replaceAll("&#x27;", "'"),
+    );
+    const cited = (label: string) => {
+      const row = html.slice(html.indexOf(`>${label}</th>`)).split("</tr>")[0]!;
+      return [...row.matchAll(/href="#source-(\d+)"/g)].map(
+        ([, n]) => html.match(new RegExp(`<li id="source-${n}"><a href="([^"]+)"`))![1],
+      );
+    };
+    const list = dataset.sources.find((s) => s.id === "litellm")!.url;
+    expect(cited("API price")).toEqual(["https://example.com/news", list]);
+    // A price announcement may leave out the input limit.
+    expect(cited("Longest input")).toEqual([list]);
+    expect(html).toContain("API prices come from DeepSeek's own pages and LiteLLM's price list.");
+    expect(text(html)).toContain("Per 1M input/output tokens, off-peak, as of Dec 14, 2026");
+  });
+});

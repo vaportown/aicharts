@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T05:26:57Z",
-  "checkedAt": "2026-12-30T05:26:57Z",
+  "updatedAt": "2026-12-30T08:52:21Z",
+  "checkedAt": "2026-12-30T08:52:21Z",
   "snapshotDate": "2026-12-30",
   "sources": [
     {
@@ -29,7 +29,7 @@
       "license": "MIT",
       "licenseUrl": "https://github.com/BerriAI/litellm/blob/main/LICENSE",
       "attribution": "LiteLLM model_prices_and_context_window.json, Copyright (c) 2023 Berri AI, MIT License.",
-      "covers": "List API prices per million tokens and maximum input tokens."
+      "covers": "The labs' list API prices per million tokens and maximum input tokens."
     },
     {
       "id": "gamebench-2",
@@ -47,7 +47,7 @@
       "license": "Public API",
       "licenseUrl": "https://openrouter.ai/terms",
       "attribution": "OpenRouter public model catalog API (openrouter.ai/api/v1/models).",
-      "covers": "API token pricing, context windows, open-weight flags, and live model catalog exhaustiveness checks."
+      "covers": "Release dates, open-weight flags, and checks for missing models. A price only where no source has the lab's own, from the host OpenRouter lists first."
     },
     {
       "id": "models-dev",
@@ -56,7 +56,7 @@
       "license": "MIT",
       "licenseUrl": "https://github.com/anomalyco/models.dev/blob/dev/LICENSE",
       "attribution": "models.dev open model database (models.dev/api.json), MIT License.",
-      "covers": "Model release metadata, API pricing fallback, context limits, and open-weight catalog exhaustiveness checks."
+      "covers": "List API prices and input limits LiteLLM lacks, from the labs' own sections. Release dates, open-weight flags, and checks for missing models."
     }
   ],
   "releases": [
@@ -65,8 +65,8 @@
       "name": "Kimi K3.2 Flash",
       "provider": "moonshot",
       "releaseDate": "2026-12-22",
-      "modifiedOn": "2026-12-29",
-      "pageModifiedOn": "2026-12-29",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
@@ -75,7 +75,11 @@
         "inputPer1M": 0.3,
         "outputPer1M": 1.2,
         "cachedInputPer1M": 0.006,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "models-dev",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -105,7 +109,11 @@
         "inputPer1M": 4,
         "outputPer1M": 20,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -208,7 +216,11 @@
         "inputPer1M": 2,
         "outputPer1M": 10,
         "cachedInputPer1M": 0.1,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -350,7 +362,11 @@
         "inputPer1M": 1.5,
         "outputPer1M": 7.5,
         "cachedInputPer1M": 0.075,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -420,7 +436,15 @@
         "inputPer1M": 0.15,
         "outputPer1M": 0.6,
         "cachedInputPer1M": 0.003,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1000000,
+        "peak": {
+          "inputPer1M": 0.3,
+          "outputPer1M": 1.2,
+          "cachedInputPer1M": 0.006
+        },
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -487,7 +511,11 @@
         "inputPer1M": 8,
         "outputPer1M": 40,
         "cachedInputPer1M": 0.4,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -595,8 +623,8 @@
       "name": "Qwen4-35B-A3B",
       "provider": "qwen",
       "releaseDate": "2026-12-04",
-      "modifiedOn": "2026-12-29",
-      "pageModifiedOn": "2026-12-29",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -605,7 +633,11 @@
         "inputPer1M": 0.06,
         "outputPer1M": 0.36,
         "cachedInputPer1M": 0.003,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "lab",
+        "sourceUrl": "https://www.qwencloud.com/models/qwen4-35b-a3b",
+        "asOf": "2026-12-30"
       },
       "terminalBench": null,
       "epoch": [
@@ -649,7 +681,11 @@
         "inputPer1M": 1.4,
         "outputPer1M": 4.4,
         "cachedInputPer1M": 0.26,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -731,7 +767,11 @@
         "inputPer1M": 3,
         "outputPer1M": 15,
         "cachedInputPer1M": 0.15,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -849,7 +889,11 @@
         "inputPer1M": 8,
         "outputPer1M": 40,
         "cachedInputPer1M": 0.4,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -938,7 +982,11 @@
         "inputPer1M": 2,
         "outputPer1M": 10,
         "cachedInputPer1M": 0.1,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1027,7 +1075,11 @@
         "inputPer1M": 1.5,
         "outputPer1M": 4.5,
         "cachedInputPer1M": 0.075,
-        "maxInputTokens": 991808
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1116,7 +1168,11 @@
         "inputPer1M": 1.5,
         "outputPer1M": 7.5,
         "cachedInputPer1M": 0.075,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1228,7 +1284,11 @@
         "inputPer1M": 8,
         "outputPer1M": 40,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1353,7 +1413,11 @@
         "inputPer1M": 4,
         "outputPer1M": 20,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1451,7 +1515,11 @@
         "inputPer1M": 1,
         "outputPer1M": 5,
         "cachedInputPer1M": 0.05,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1540,7 +1608,11 @@
         "inputPer1M": 2,
         "outputPer1M": 10,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1619,17 +1691,25 @@
       "name": "DeepSeek V4.1 Flash 1017",
       "provider": "deepseek",
       "releaseDate": "2026-10-17",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-28",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": true,
       "supersededOn": "2026-12-14",
       "openWeight": true,
       "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4.1-flash-1017",
       "pricing": {
-        "inputPer1M": 0.04,
-        "outputPer1M": 0.3,
-        "cachedInputPer1M": 0.0111,
-        "maxInputTokens": 1048576
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.6,
+        "cachedInputPer1M": 0.003,
+        "maxInputTokens": 1000000,
+        "peak": {
+          "inputPer1M": 0.3,
+          "outputPer1M": 1.2,
+          "cachedInputPer1M": 0.006
+        },
+        "source": "lab",
+        "sourceUrl": "https://api-docs.deepseek.com/news/news260910",
+        "asOf": "2026-12-14"
       },
       "terminalBench": {
         "version": "4.1",
@@ -1711,7 +1791,11 @@
         "inputPer1M": 0.1,
         "outputPer1M": 0.5,
         "cachedInputPer1M": 0.01,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1836,7 +1920,11 @@
         "inputPer1M": 4,
         "outputPer1M": 20,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -1947,7 +2035,11 @@
         "inputPer1M": 2,
         "outputPer1M": 10,
         "cachedInputPer1M": 0.1,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -2036,7 +2128,11 @@
         "inputPer1M": 2,
         "outputPer1M": 10,
         "cachedInputPer1M": 0.1,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -2161,7 +2257,11 @@
         "inputPer1M": 4,
         "outputPer1M": 20,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -2293,7 +2393,11 @@
         "inputPer1M": 2,
         "outputPer1M": 10,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -2382,7 +2486,11 @@
         "inputPer1M": 0.1,
         "outputPer1M": 0.5,
         "cachedInputPer1M": 0.01,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -2461,8 +2569,8 @@
       "name": "GLM-5.3-FlashX",
       "provider": "zai",
       "releaseDate": "2026-09-18",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -2471,7 +2579,11 @@
         "inputPer1M": 0.37,
         "outputPer1M": 1.25,
         "cachedInputPer1M": 0.075,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "models-dev",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [],
@@ -2512,7 +2624,11 @@
         "inputPer1M": 0.15,
         "outputPer1M": 0.47,
         "cachedInputPer1M": 0.016,
-        "maxInputTokens": 991808
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [],
@@ -2531,17 +2647,25 @@
       "name": "DeepSeek V4.1 Flash",
       "provider": "deepseek",
       "releaseDate": "2026-09-09",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-25",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": true,
       "supersededOn": "2026-10-17",
       "openWeight": true,
       "announcementUrl": null,
       "pricing": {
-        "inputPer1M": 0.05,
-        "outputPer1M": 0.24,
-        "cachedInputPer1M": 0.018,
-        "maxInputTokens": 1048576
+        "inputPer1M": 0.15,
+        "outputPer1M": 0.6,
+        "cachedInputPer1M": 0.003,
+        "maxInputTokens": 1000000,
+        "peak": {
+          "inputPer1M": 0.3,
+          "outputPer1M": 1.2,
+          "cachedInputPer1M": 0.006
+        },
+        "source": "lab",
+        "sourceUrl": "https://api-docs.deepseek.com/news/news260910",
+        "asOf": "2026-10-17"
       },
       "terminalBench": null,
       "epoch": [
@@ -2604,7 +2728,11 @@
         "inputPer1M": 10,
         "outputPer1M": 50,
         "cachedInputPer1M": 1,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -2674,7 +2802,11 @@
         "inputPer1M": 0.75,
         "outputPer1M": 3.75,
         "cachedInputPer1M": 0.075,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -2763,7 +2895,11 @@
         "inputPer1M": 10,
         "outputPer1M": 50,
         "cachedInputPer1M": 0.25,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -2842,8 +2978,8 @@
       "name": "Qwen3.8 Max (0902)",
       "provider": "qwen",
       "releaseDate": "2026-09-01",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": true,
       "supersededOn": "2026-11-16",
       "openWeight": false,
@@ -2852,7 +2988,11 @@
         "inputPer1M": 2,
         "outputPer1M": 6,
         "cachedInputPer1M": 0.25,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "lab",
+        "sourceUrl": "https://www.qwencloud.com/models/qwen3.8-max-0902",
+        "asOf": "2026-12-30"
       },
       "terminalBench": null,
       "epoch": [
@@ -2915,7 +3055,11 @@
         "inputPer1M": 0.15,
         "outputPer1M": 0.47,
         "cachedInputPer1M": 0.016,
-        "maxInputTokens": 991808
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [],
@@ -2944,7 +3088,11 @@
         "inputPer1M": 0.15,
         "outputPer1M": 0.5,
         "cachedInputPer1M": 0.03,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -3026,7 +3174,11 @@
         "inputPer1M": 1.4,
         "outputPer1M": 4.4,
         "cachedInputPer1M": 0.26,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -3066,17 +3218,21 @@
       "name": "Qwen 3.8 27B",
       "provider": "qwen",
       "releaseDate": "2026-08-14",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-28",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
       "announcementUrl": null,
       "pricing": {
-        "inputPer1M": 0.06,
-        "outputPer1M": 1.96,
-        "cachedInputPer1M": 0.059,
-        "maxInputTokens": 1024000
+        "inputPer1M": 0.5,
+        "outputPer1M": 3,
+        "cachedInputPer1M": 0.1,
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "lab",
+        "sourceUrl": "https://www.qwencloud.com/models/qwen3.8-27b",
+        "asOf": "2026-12-30"
       },
       "terminalBench": null,
       "epoch": [
@@ -3113,7 +3269,11 @@
         "inputPer1M": 0.75,
         "outputPer1M": 3.75,
         "cachedInputPer1M": 0.075,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -3173,17 +3333,25 @@
       "name": "DeepSeek V4 Pro 0813",
       "provider": "deepseek",
       "releaseDate": "2026-08-12",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-25",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
       "announcementUrl": "https://openrouter.ai/deepseek/deepseek-v4-pro-0813",
       "pricing": {
-        "inputPer1M": 1.32,
-        "outputPer1M": 3.96,
-        "cachedInputPer1M": 0.044,
-        "maxInputTokens": 1048576
+        "inputPer1M": 0.66,
+        "outputPer1M": 1.98,
+        "cachedInputPer1M": 0.022,
+        "maxInputTokens": 1000000,
+        "peak": {
+          "inputPer1M": 1.32,
+          "outputPer1M": 3.96,
+          "cachedInputPer1M": 0.044
+        },
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -3262,8 +3430,8 @@
       "name": "Qwen3.8 2.4T A95B",
       "provider": "qwen",
       "releaseDate": "2026-08-12",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -3272,7 +3440,11 @@
         "inputPer1M": 2,
         "outputPer1M": 6,
         "cachedInputPer1M": 0.25,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "lab",
+        "sourceUrl": "https://www.qwencloud.com/models/qwen3.8-2.4t-a95b",
+        "asOf": "2026-12-30"
       },
       "terminalBench": null,
       "epoch": [],
@@ -3303,8 +3475,8 @@
       "name": "Qwen 3.8 Max",
       "provider": "qwen",
       "releaseDate": "2026-08-02",
-      "modifiedOn": "2026-12-28",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": true,
       "supersededOn": "2026-09-01",
       "openWeight": false,
@@ -3313,7 +3485,11 @@
         "inputPer1M": 2,
         "outputPer1M": 6,
         "cachedInputPer1M": 0.25,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -3366,17 +3542,25 @@
       "name": "DeepSeek V4 Flash 0731",
       "provider": "deepseek",
       "releaseDate": "2026-07-31",
-      "modifiedOn": "2026-12-23",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": true,
       "supersededOn": "2026-09-09",
       "openWeight": true,
       "announcementUrl": null,
       "pricing": {
-        "inputPer1M": 0.06,
-        "outputPer1M": 0.18,
-        "cachedInputPer1M": 0.015,
-        "maxInputTokens": 1048576
+        "inputPer1M": 0.22,
+        "outputPer1M": 0.66,
+        "cachedInputPer1M": 0.007,
+        "maxInputTokens": 1000000,
+        "peak": {
+          "inputPer1M": 0.44,
+          "outputPer1M": 1.32,
+          "cachedInputPer1M": 0.014
+        },
+        "source": "lab",
+        "sourceUrl": "https://api-docs.deepseek.com/news/news260813",
+        "asOf": "2026-09-10"
       },
       "terminalBench": null,
       "epoch": [
@@ -3413,7 +3597,11 @@
         "inputPer1M": 5,
         "outputPer1M": 25,
         "cachedInputPer1M": 0.5,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -3497,7 +3685,11 @@
         "inputPer1M": 0.3,
         "outputPer1M": 2.5,
         "cachedInputPer1M": 0.03,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -3548,7 +3740,11 @@
         "inputPer1M": 0.75,
         "outputPer1M": 3.75,
         "cachedInputPer1M": 0.075,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -3606,7 +3802,11 @@
         "inputPer1M": 3,
         "outputPer1M": 15,
         "cachedInputPer1M": 0.3,
-        "maxInputTokens": 1048576
+        "maxInputTokens": 1048576,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -3680,8 +3880,8 @@
       "name": "Qwen3.7 Flash",
       "provider": "qwen",
       "releaseDate": "2026-07-15",
-      "modifiedOn": "2026-12-23",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": true,
       "supersededOn": "2026-08-26",
       "openWeight": false,
@@ -3690,7 +3890,11 @@
         "inputPer1M": 0.03,
         "outputPer1M": 0.13,
         "cachedInputPer1M": 0.006,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -3741,7 +3945,11 @@
         "inputPer1M": 2,
         "outputPer1M": 10,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -3837,7 +4045,11 @@
         "inputPer1M": 5,
         "outputPer1M": 30,
         "cachedInputPer1M": 0.5,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -3983,7 +4195,11 @@
         "inputPer1M": 2,
         "outputPer1M": 12,
         "cachedInputPer1M": 0.2,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -4086,7 +4302,11 @@
         "inputPer1M": 0.2,
         "outputPer1M": 1.2,
         "cachedInputPer1M": 0.02,
-        "maxInputTokens": 922000
+        "maxInputTokens": 922000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -4203,7 +4423,11 @@
         "inputPer1M": 1.4,
         "outputPer1M": 4.4,
         "cachedInputPer1M": 0.26,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -4282,7 +4506,11 @@
         "inputPer1M": 0.95,
         "outputPer1M": 4,
         "cachedInputPer1M": 0.19,
-        "maxInputTokens": 262144
+        "maxInputTokens": 262144,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [
@@ -4319,7 +4547,11 @@
         "inputPer1M": 10,
         "outputPer1M": 50,
         "cachedInputPer1M": 1,
-        "maxInputTokens": 1000000
+        "maxInputTokens": 1000000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": {
         "version": "4.1",
@@ -4419,11 +4651,11 @@
       "name": "Gemma 4 31B IT QAT",
       "provider": "google",
       "releaseDate": "2026-06-05",
-      "modifiedOn": "2026-12-23",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
-      "openWeight": false,
+      "openWeight": true,
       "announcementUrl": null,
       "pricing": null,
       "terminalBench": null,
@@ -4451,17 +4683,21 @@
       "name": "Qwen3.7-Plus",
       "provider": "qwen",
       "releaseDate": "2026-06-02",
-      "modifiedOn": "2026-12-23",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2026-12-30",
+      "pageModifiedOn": "2026-12-30",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": false,
       "announcementUrl": null,
       "pricing": {
-        "inputPer1M": 0.32,
-        "outputPer1M": 1.28,
-        "cachedInputPer1M": 0.064,
-        "maxInputTokens": 1000000
+        "inputPer1M": 0.4,
+        "outputPer1M": 1.6,
+        "cachedInputPer1M": 0.08,
+        "maxInputTokens": 991808,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
       },
       "terminalBench": null,
       "epoch": [

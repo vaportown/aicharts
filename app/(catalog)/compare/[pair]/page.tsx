@@ -31,6 +31,7 @@ import {
   formatTokens,
   formatUsd,
 } from "@/lib/format";
+import { priceCitation, priceOrigins, priceTerms } from "@/lib/pricing";
 import { EPOCH_BENCHMARKS, EPOCH_BENCHMARKS_URL, PROVIDERS, TERMINAL_BENCH, type ModelRelease } from "@/lib/types";
 
 type Params = Promise<{ pair: string }>;
@@ -114,8 +115,8 @@ export default async function ComparePairPage({ params, searchParams }: { params
       : add({ name: "Terminal-Bench leaderboard", url: TERMINAL_BENCH.url });
   const [tbA, tbB] = [tbSource(a), tbSource(b)];
   const epoch = add({ name: "Epoch AI, Capabilities & benchmarking (CC BY 4.0)", url: EPOCH_BENCHMARKS_URL });
-  const litellm = catalog.dataset.sources.find((s) => s.id === "litellm")!;
-  const prices = add({ name: `${litellm.name} (MIT)`, url: litellm.url });
+  const priceSource = (r: ModelRelease) => add(priceCitation(r, catalog.dataset.sources));
+  const [priceA, priceB] = [priceSource(a.pricing ? a : b), priceSource(b.pricing ? b : a)];
   const labSource = (r: ModelRelease) =>
     r.announcementUrl ? add({ name: `${PROVIDERS[r.provider].name}: ${r.name}`, url: r.announcementUrl }) : undefined;
   const [labCiteA, labCiteB] = [labSource(a), labSource(b)];
@@ -189,21 +190,22 @@ export default async function ComparePairPage({ params, searchParams }: { params
       s ? { value: pct(s.score), note: `${effortName(s.effort)} · Epoch AI`, win, cite: epoch } : { value: "Not run" };
     rows.push({ label: meta.label, a: cell(x, wa), b: cell(y, wb) });
   }
-  const priceCell = (r: ModelRelease): Cell =>
+  const priceCell = (r: ModelRelease, cite: number): Cell =>
     r.pricing
       ? {
           value: `${formatPrice(r.pricing.inputPer1M)}/${formatPrice(r.pricing.outputPer1M)}`,
-          note: "Per 1M input/output tokens",
-          cite: prices,
+          note: ["Per 1M input/output tokens", priceTerms(r.pricing)].filter(Boolean).join(", "),
+          cite,
         }
       : { value: "Not listed" };
-  const inputCell = (r: ModelRelease, win: string | undefined): Cell =>
+  // A lab's price page may leave out the limit, so only the price cites it.
+  const inputCell = (r: ModelRelease, win: string | undefined, cite: number): Cell =>
     r.pricing?.maxInputTokens
-      ? { value: `${formatContext(r.pricing.maxInputTokens)} tokens`, win, cite: prices }
+      ? { value: `${formatContext(r.pricing.maxInputTokens)} tokens`, win, cite: r.pricing.sourceUrl ? undefined : cite }
       : { value: "Not listed" };
   rows.push(
-    { label: "API price", a: priceCell(a), b: priceCell(b) },
-    { label: "Longest input", a: inputCell(a, ctxWinA), b: inputCell(b, ctxWinB) },
+    { label: "API price", a: priceCell(a, priceA), b: priceCell(b, priceB) },
+    { label: "Longest input", a: inputCell(a, ctxWinA, priceA), b: inputCell(b, ctxWinB, priceB) },
     { label: "Frontier star", a: star(a), b: star(b) },
   );
 
@@ -345,8 +347,8 @@ export default async function ComparePairPage({ params, searchParams }: { params
             attempts all {TERMINAL_BENCH.tasks} tasks at least five times, errored trials count as
             failures, and passing trials are checked for reward hacking. Each lab&apos;s run uses the
             agent and setting it was submitted with, and cost per attempt is what the run reported.
-            Epoch AI&apos;s scores test each model alone, under CC BY 4.0. API prices come from
-            LiteLLM&apos;s price list. Written by aicharts from data checked{" "}
+            Epoch AI&apos;s scores test each model alone, under CC BY 4.0. API prices come from{" "}
+            {priceOrigins(a, b)}. Written by aicharts from data checked{" "}
             {formatFullDate(catalog.dataset.snapshotDate)}. Prices and scores change as labs update
             their models.
           </>
