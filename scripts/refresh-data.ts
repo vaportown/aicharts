@@ -122,7 +122,8 @@ export const SOURCES: readonly DataSource[] = [
 type Curation = Readonly<{
   announcementUrl?: string;
   releaseDate?: string;
-  openWeight?: true;
+  /** Overrides both model lists. */
+  openWeight?: boolean;
   /** Overrides the family rule; null keeps a release current. */
   supersededOn?: string | null;
 }>;
@@ -173,17 +174,14 @@ const CURATION: Readonly<Record<string, Curation>> = {
 };
 
 /**
- * List prices read by hand on the lab's own pages, for models no price list
- * has. LiteLLM's entry takes over once it has the model, and `--audit` names
- * the rest so that a data pass can read their pages again.
+ * The last prices a lab published for builds it no longer sells. They are final:
+ * no list replaces them, because a list may reuse a build's name for a newer one.
  */
-const LAB_PRICES: Readonly<Record<string, ModelPricing>> = {
-  // DeepSeek sells only the newest build of each model. These are the last prices
-  // it published for the builds before, dated the day it retired each one. Its
-  // change log says the October and December builds left the September 10 prices
-  // unchanged: https://api-docs.deepseek.com/updates. Its API has taken 1M tokens
-  // since April 24 (https://api-docs.deepseek.com/news/news260424), which is also
-  // the limit on these builds' cards at https://huggingface.co/deepseek-ai.
+const RETIRED_PRICES: Readonly<Record<string, ModelPricing>> = {
+  // DeepSeek sells only the newest build of each model, so each price is dated the
+  // day the next build replaced it. Its change log says the October and December
+  // builds left the September 10 prices unchanged: https://api-docs.deepseek.com/updates.
+  // Its API has taken 1M tokens since April 24: https://api-docs.deepseek.com/news/news260424.
   "deepseek-v4-1-flash-1017": {
     inputPer1M: 0.15, outputPer1M: 0.6, cachedInputPer1M: 0.003, maxInputTokens: 1_000_000,
     peak: { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006 },
@@ -199,6 +197,14 @@ const LAB_PRICES: Readonly<Record<string, ModelPricing>> = {
     peak: { inputPer1M: 0.44, outputPer1M: 1.32, cachedInputPer1M: 0.014 },
     source: "lab", sourceUrl: "https://api-docs.deepseek.com/news/news260813", asOf: "2026-09-10",
   },
+};
+
+/**
+ * Current list prices read by hand on the lab's own pages, for models no price
+ * list has. LiteLLM's entry takes over once it has the model, and `--audit`
+ * names the rest so that a data pass can read their pages again.
+ */
+const LAB_PRICES: Readonly<Record<string, ModelPricing>> = {
   // Alibaba's International prices. Its pages round the longest input to 991K,
   // which LiteLLM lists as 991,808 for the lab's other models.
   "qwen4-35b-a3b": {
@@ -859,30 +865,34 @@ type PriceLists = Readonly<{
 }>;
 
 /**
- * The lab's own price, so that it moves only when the lab moves it. A model
- * that leaves every list keeps the last price, with the day it was last
- * confirmed. OpenRouter's price belongs to whichever host it lists first, so it
- * comes last and never replaces a lab's.
+ * The lab's own price, so that it moves only when the lab moves it. A price that
+ * no list confirms any more stays, with the day it was last confirmed.
+ * OpenRouter's price belongs to whichever host it lists first, so it comes last
+ * and never replaces a lab's.
  */
 export function readPricing(
   { provider, slug, name }: Pick<ModelRelease, "provider" | "slug" | "name">,
   { prices, modelsDev = new Map(), openRouter }: PriceLists,
   previous?: ReleaseDataset | null,
 ): ModelPricing | null {
-  const listed = litellmPrice(prices, litellmKey(provider, name)) ?? LAB_PRICES[slug];
+  const listed = RETIRED_PRICES[slug] ?? litellmPrice(prices, litellmKey(provider, name)) ?? LAB_PRICES[slug];
   if (listed) return listed;
 
+  const last = previous?.releases.find((r) => r.slug === slug)?.pricing;
   const entry = labEntry(modelsDev, provider, slug);
-  if (entry?.pricing) {
+  const current = entry?.pricing;
+  if (current) {
+    const agrees = (p: TokenPrices | null | undefined) =>
+      p?.inputPer1M === current.inputPer1M && p.outputPer1M === current.outputPer1M;
     // LiteLLM may have the same id with the peak price too. It names no build, so
     // the prices have to agree.
     const byId = litellmPrice(prices, LITELLM_PREFIX[provider] + entry.id);
-    const agrees = (p: TokenPrices | null | undefined) =>
-      p?.inputPer1M === entry.pricing?.inputPer1M && p?.outputPer1M === entry.pricing?.outputPer1M;
-    return byId && (agrees(byId) || agrees(byId.peak)) ? byId : entry.pricing;
+    if (byId && (agrees(byId) || agrees(byId.peak))) return byId;
+    // models.dev has no peak prices, and some of its prices differ from LiteLLM's.
+    // So it takes over from LiteLLM only where the price stays the same.
+    const same = agrees(last) && last?.cachedInputPer1M === current.cachedInputPer1M && !last.peak;
+    if (last?.source !== "litellm" || same) return current;
   }
-
-  const last = previous?.releases.find((r) => r.slug === slug)?.pricing;
   if (previous && last && last.source !== "openrouter") {
     return { ...last, asOf: last.asOf ?? (previous.checkedAt ?? previous.updatedAt).slice(0, 10) };
   }
@@ -1021,7 +1031,7 @@ export type RawInputs = Readonly<{
   modelsDev?: unknown;
 }>;
 
-/** `previous` is the last published data, for a price that has left every list. */
+/** `previous` is the last published data, for a model that has left every list. */
 export function buildDataset(raw: RawInputs, snapshotDate: string, previous?: ReleaseDataset | null): ReleaseDataset {
   const tb = pickTerminalBenchRuns(raw.tb);
   const epoch = readEpoch(raw.epoch);
@@ -1092,7 +1102,12 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous?: Re
     if (run && group && run.name && slugify(run.name) !== slug) {
       console.warn(`! ${slug}: Terminal-Bench calls it "${run.name}", Epoch "${group.name}"`);
     }
-    const openWeight = Boolean(curated.openWeight || orMeta?.openWeight || mdMeta?.openWeight);
+    // Either list may miss that the weights are out. A model that leaves both keeps its flag.
+    const openWeight =
+      curated.openWeight ??
+      (orMeta || mdMeta
+        ? Boolean(orMeta?.openWeight || mdMeta?.openWeight)
+        : previous?.releases.find((r) => r.slug === slug)?.openWeight);
     drafts.push({
       slug,
       name,
@@ -1413,14 +1428,14 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
       throw new Error(`Partial refresh for ${before.slug}. Review the source change.`);
     }
   }
-  // A lab that moves an id to a new build takes a price or two off its list.
-  const unlisted = (previous?.releases ?? []).flatMap(({ slug, pricing }) => {
+  // A lab that moves an id to a new build leaves a price or two unconfirmed.
+  const unconfirmed = (previous?.releases ?? []).flatMap(({ slug, pricing }) => {
     const next = live.get(slug)?.pricing;
     return pricing && !pricing.asOf && next?.asOf && next.source !== "lab" ? [slug] : [];
   });
-  if (unlisted.length > 2) {
+  if (unconfirmed.length > 2) {
     throw new Error(
-      `No list has a price for ${unlisted.join(", ")} any more. Review the source change, and add prices the labs retired to LAB_PRICES.`,
+      `No list confirms the price of ${unconfirmed.join(", ")} any more. Review the source change, and add prices the labs retired to RETIRED_PRICES.`,
     );
   }
 }
@@ -1463,8 +1478,8 @@ const TRIES = 5;
 const TRY_MS = 45_000;
 /** All of a run's fetching, waits included. Its job in refresh.yml has 10 minutes and needs about 3. */
 const FETCH_MS = 120_000;
-/** Rate limits, timeouts and server errors. */
-const RETRIED = new Set([408, 425, 429, 500, 502, 503, 504]);
+/** Rate limits, timeouts and server errors, which include Cloudflare's 520 to 530. */
+const mayPass = (status: number) => status >= 500 || [408, 425, 429].includes(status);
 
 /** `Retry-After` holds seconds or a date. */
 function retryAfterMs(value: string | null, now: number): number {
@@ -1484,7 +1499,7 @@ async function fetchBytes(url: string, headers: Record<string, string>, net: Net
       const asked = res.headers.get("Retry-After");
       problem = `HTTP ${res.status}${asked ? `, Retry-After ${asked}` : ""}`;
       // GitHub also answers 403 with Retry-After when requests come too fast.
-      retry = RETRIED.has(res.status) || (res.status === 403 && asked !== null);
+      retry = mayPass(res.status) || (res.status === 403 && asked !== null);
       wait = Math.max(wait, retryAfterMs(asked, net.now()));
       await res.body?.cancel();
     } catch (error) {

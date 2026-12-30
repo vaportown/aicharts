@@ -341,6 +341,16 @@ describe("fetching the sources", () => {
     await expect(fetchInputs(late)).rejects.toThrow(`${MODELS_DEV}: The operation timed out. (1 try)`);
   }, 5000);
 
+  test("a rate limit, a timeout or any server error is tried again", async () => {
+    // Cloudflare, in front of three of the sources, answers 520 to 530.
+    for (const status of [408, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529, 530]) {
+      const { net, tries } = sources({ "models.dev": [busy(status)] });
+      const log = await logged(() => fetchInputs(net));
+      expect(log).toEqual([`! ${MODELS_DEV}: HTTP ${status}. Trying again in 4 s.`]);
+      expect(tries("models.dev")).toBe(2);
+    }
+  });
+
   test("an answer that waiting won't change is final", async () => {
     for (const status of [400, 401, 403, 404, 410]) {
       const { net, waits } = sources({ "run.json": [busy(status)] });
