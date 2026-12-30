@@ -98,7 +98,7 @@ The [benchmark manifest](https://aicharts.io/api/benchmarks) lists the dates, so
 
 ## Review a data update
 
-The refresh schedule is paused. The API reports the last recorded source check, the last change, and the Terminal-Bench review date separately. An unchanged check leaves release dates intact. Use `--record-check` to record a completed source check.
+A scheduled refresh checks the sources five times a day. When the data changed, it runs the same checks as CI before it merges, then starts CI on `main`. That run first confirms that `main` has the merge. The API reports the last recorded source check, the last change, and the Terminal-Bench review date separately. An unchanged check leaves release dates intact. Use `--record-check` to record a completed source check.
 
 For a saved source export, first prepare a draft outside the checkout. The directory contains `tb/*.json` from the pinned submissions, `epoch/benchmark_data.zip`, `litellm/prices.json`, and `gamebench/reasoning-variants.json`. The following example uses the December 20 export.
 

@@ -3,6 +3,7 @@ import { deflateRawSync } from "node:zlib";
 import rawDataset from "../data/releases.json";
 import {
   buildDataset,
+  changeDates,
   checkExhaustiveness,
   epochEffort,
   familyKey,
@@ -18,8 +19,9 @@ import {
   slugify,
   supersessionDates,
   validateDataset,
+  validatePublication,
 } from "../scripts/refresh-data";
-import type { ReleaseDataset } from "./types";
+import type { ModelRelease, ReleaseDataset } from "./types";
 
 const dataset = rawDataset as unknown as ReleaseDataset;
 
@@ -396,6 +398,96 @@ describe("refresh invariants", () => {
       sources: dataset.sources.map((s, i) => (i === 0 ? { ...s, license: "Other" } : s)),
     };
     expect(hasDatasetChanges(dataset, relicensed)).toBe(true);
+  });
+
+  describe("change dates", () => {
+    const today = "2026-12-29";
+    const kept = { modifiedOn: "2026-12-20", pageModifiedOn: "2026-12-18" };
+    const recordOnly = { ...kept, modifiedOn: today };
+    const both = { modifiedOn: today, pageModifiedOn: today };
+    // The refresh builds each record afresh, without either date.
+    const { modifiedOn: _, pageModifiedOn: __, ...built } = dataset.releases.find(
+      (r) => r.terminalBench && r.pricing && r.epoch.length > 0 && r.gameBench?.length && r.cursorBench?.length,
+    )!;
+    const cursorBench = built.cursorBench!.map((row) => ({ ...row, score: row.score + 1 }));
+
+    test("a check that finds the same facts keeps both", () => {
+      const prior = { ...built, ...kept };
+      expect(changeDates(built, prior, today)).toEqual(kept);
+      const rechecked = { ...built, terminalBench: { ...built.terminalBench!, reviewedOn: today } };
+      expect(changeDates(rechecked, prior, today)).toEqual(kept);
+      const reversed = <T extends object>(value: T) => Object.fromEntries(Object.entries(value).reverse()) as T;
+      const reordered = reversed({ ...built, pricing: reversed(built.pricing!) });
+      expect(changeDates(reordered, prior, today)).toEqual(kept);
+
+      expect(changeDates(built, { ...built, modifiedOn: kept.modifiedOn }, today)).toEqual({
+        modifiedOn: kept.modifiedOn,
+        pageModifiedOn: kept.modifiedOn,
+      });
+      expect(changeDates(built, undefined, today)).toEqual(both);
+    });
+
+    test("curve results a page leaves out move only the record", () => {
+      const prior = { ...built, ...kept };
+      for (const next of [
+        { ...built, gameBench: built.gameBench!.slice(1) },
+        { ...built, gameBench: undefined },
+        { ...built, cursorBench },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(recordOnly);
+      }
+      for (const next of [
+        { ...built, pricing: { ...built.pricing!, inputPer1M: built.pricing!.inputPer1M + 1 } },
+        { ...built, epoch: built.epoch.slice(1) },
+        { ...built, terminalBench: null },
+        { ...built, deprecated: !built.deprecated },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(both);
+      }
+    });
+
+    test("a GameBench 2 result that leads a page moves its date when the wording changes", () => {
+      const row = built.gameBench![0]!;
+      const low = { ...row, effort: "low" as const, score: 41.52, costPerProgramUsd: 0.1234 };
+      const high = { ...row, effort: "high" as const, score: 68.5091, costPerProgramUsd: 0.6037 };
+      const led = { ...built, terminalBench: null, epoch: [], gameBench: [low, high] };
+      const prior = { ...led, ...kept };
+      expect(changeDates(led, prior, today)).toEqual(kept);
+      for (const next of [
+        { ...led, cursorBench },
+        { ...led, gameBench: [{ ...low, score: 60, costPerProgramUsd: 9 }, high] },
+        { ...led, gameBench: [low, { ...high, score: 68.5077, costPerProgramUsd: 0.6041 }] },
+        { ...led, gameBench: [high] },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(recordOnly);
+      }
+      for (const next of [
+        { ...led, gameBench: [low, { ...high, score: 68.56 }] },
+        { ...led, gameBench: [low, { ...high, costPerProgramUsd: 0.61 }] },
+        { ...led, gameBench: [low, { ...high, effort: "max" as const }] },
+        { ...led, gameBench: [{ ...low, score: 70 }, high] },
+        { ...led, gameBench: undefined },
+        { ...led, epoch: built.epoch },
+      ]) {
+        expect(changeDates(next, prior, today)).toEqual(both);
+      }
+    });
+  });
+
+  test("publication requires both change dates in order", () => {
+    const withDates = (dates: Partial<ModelRelease>): ReleaseDataset => ({
+      ...dataset,
+      releases: dataset.releases.map((r, i) => (i === 0 ? { ...r, ...dates } : r)),
+    });
+    expect(() => validatePublication(dataset)).not.toThrow();
+    for (const dates of [
+      { pageModifiedOn: undefined },
+      { pageModifiedOn: "December 29" },
+      { modifiedOn: "2026-12-20", pageModifiedOn: "2026-12-21" },
+      { modifiedOn: "2099-01-01" },
+    ]) {
+      expect(() => validatePublication(withDates(dates))).toThrow("Bad change date");
+    }
   });
 
   test("ingests open-weight labs, OpenRouter/models.dev pricing, and catches dropped models in exhaustiveness checks", () => {

@@ -5,6 +5,7 @@ import {
   bestEpoch,
   catalog as defaultCatalog,
   effortName,
+  leadGameBench,
   TB_TIE,
   type Catalog,
   type ReleasePair,
@@ -176,6 +177,7 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
   const name = release.name;
   const run = release.terminalBench;
   const epoch = epochSentence(release);
+  const gameBench = leadGameBench(release);
   const intro = `${name} is ${lab(release)}'s model released ${formatFullDate(release.releaseDate)}.`;
 
   let lead: string;
@@ -187,11 +189,10 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
     lead = `${intro} The catalog has no reviewed Terminal-Bench run for it. ${epoch}`;
     const top = bestScores(release)[0]!;
     description = `${name}: ${pct(top.score)} on ${EPOCH_LABEL[top.benchmark]} from Epoch AI. Compare ${release.pricing ? "API prices and scores" : "benchmark scores"} with other models.`;
-  } else if (release.gameBench && release.gameBench.length > 0) {
-    const top = [...release.gameBench].sort((a, b) => b.score - a.score || a.costPerProgramUsd - b.costPerProgramUsd)[0]!;
+  } else if (gameBench) {
     const price = priceText(release);
-    lead = `${intro} On DuelLab GameBench 2 it reaches ${top.score.toFixed(1)}/100 at ${formatUsd(top.costPerProgramUsd)} per program (${effortName(top.effort)}).${price ? ` API list price is ${price} per million tokens.` : ""}`;
-    description = `${name}: ${top.score.toFixed(1)}/100 on GameBench 2 at ${formatUsd(top.costPerProgramUsd)}/program. Compare ${release.pricing ? "API prices and scores" : "scores"} with other models.`;
+    lead = `${intro} On DuelLab GameBench 2 it reaches ${gameBench.score}/100 at ${gameBench.cost} per program (${gameBench.effort}).${price ? ` API list price is ${price} per million tokens.` : ""}`;
+    description = `${name}: ${gameBench.score}/100 on GameBench 2 at ${gameBench.cost}/program. Compare ${release.pricing ? "API prices and scores" : "scores"} with other models.`;
   } else {
     const price = priceText(release);
     lead = `${intro} The catalog has no reviewed Terminal-Bench or Epoch AI scores for it.${price ? ` Its API price is ${price} per million input/output tokens.` : ""}`;

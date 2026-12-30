@@ -17,7 +17,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, w
 import { createHash, randomUUID } from "node:crypto";
 import { board, reviewedRun, validateBoard } from "../lib/board";
 import { TRIALS } from "../lib/attempts";
+import { leadGameBench } from "../lib/measures";
 import path from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { inflateRawSync } from "node:zlib";
 import {
   GAME_BENCH,
@@ -1195,6 +1197,28 @@ export function validateDataset(ds: ReleaseDataset): void {
   });
 }
 
+const CHECK_DATES: readonly string[] = ["modifiedOn", "pageModifiedOn", "reviewedOn"];
+
+/** What a record's model and comparison pages show of it. */
+function shownFacts({ gameBench, cursorBench, ...rest }: ModelRelease) {
+  return { ...rest, gameBench: leadGameBench({ ...rest, gameBench }) };
+}
+
+/**
+ * The day a record last changed, and the day its pages last did. A check that
+ * finds the same facts keeps the earlier dates.
+ */
+export function changeDates(next: ModelRelease, prior: ModelRelease | undefined, today: string) {
+  const plain = (facts: object) =>
+    JSON.parse(JSON.stringify(facts, (key, value) => (CHECK_DATES.includes(key) ? undefined : value)));
+  const unchanged = (read: (r: ModelRelease) => object) =>
+    prior !== undefined && isDeepStrictEqual(plain(read(next)), plain(read(prior)));
+  return {
+    modifiedOn: (unchanged((r) => r) && prior?.modifiedOn) || today,
+    pageModifiedOn: (unchanged(shownFacts) && (prior?.pageModifiedOn ?? prior?.modifiedOn)) || today,
+  };
+}
+
 export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], previous?: ReleaseDataset | null): ReleaseDataset {
   validateBoard(board);
   const raw = new Map(files.map((file) => [file.name, file.text]));
@@ -1210,12 +1234,10 @@ export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], prev
     schemaVersion, updatedAt, checkedAt: updatedAt, snapshotDate, sources,
     releases: ds.releases.map((r) => {
       const prior = previous?.releases.find((p) => p.slug === r.slug);
-      const { slug, name, provider, releaseDate, ...rest } = r;
-      const result = { slug, name, provider, releaseDate, modifiedOn: snapshotDate, ...rest, terminalBench: reviewedRun(r) };
-      const material = (row: ModelRelease) => JSON.stringify(row, (key, value) =>
-        key === "modifiedOn" || key === "reviewedOn" ? undefined : value);
-      if (prior?.modifiedOn && material(result) === material(prior)) result.modifiedOn = prior.modifiedOn;
-      return result;
+      const reviewed = { ...r, terminalBench: reviewedRun(r) };
+      const dates = changeDates(reviewed, prior, snapshotDate);
+      const { slug, name, provider, releaseDate, ...rest } = { ...reviewed, ...dates };
+      return { slug, name, provider, releaseDate, ...dates, ...rest };
     }),
   };
 }
@@ -1231,7 +1253,10 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
     if (!live.get(slug)?.terminalBench) throw new Error(`Missing reviewed run for ${slug}`);
   }
   for (const r of ds.releases) {
-    if (!r.modifiedOn || !isDate(r.modifiedOn) || r.modifiedOn > ds.snapshotDate) throw new Error(`Bad change date on ${r.slug}`);
+    if (!r.modifiedOn || !isDate(r.modifiedOn) || r.modifiedOn > ds.snapshotDate ||
+        !r.pageModifiedOn || !isDate(r.pageModifiedOn) || r.pageModifiedOn > r.modifiedOn) {
+      throw new Error(`Bad change date on ${r.slug}`);
+    }
     if (JSON.stringify(r.terminalBench) !== JSON.stringify(reviewedRun(r))) {
       throw new Error(`Catalog and reviewed grade disagree on ${r.slug}`);
     }
