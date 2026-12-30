@@ -3,8 +3,9 @@ import { catalog, pairSlug } from "./catalog";
 import { compatible } from "./evidence";
 import { editorTurnUsd, showsEditorTurn } from "./editor-turn";
 import { studySlugs } from "./scenario";
+import { PRICING } from "./test-fixtures";
 
-const price = { cachedInputPer1M: 0.075, inputPer1M: 1.5, outputPer1M: 7.5, maxInputTokens: 100_000 };
+const price = { ...PRICING, cachedInputPer1M: 0.075, inputPer1M: 1.5, outputPer1M: 7.5, maxInputTokens: 100_000 };
 
 test("one cached turn charges only fresh tokens at the full input rate", () => {
   expect(editorTurnUsd(price)).toBeCloseTo(0.00675 + 0.015 + 0.0075, 8);

@@ -4,7 +4,10 @@
 //   with accuracy, cost and tokens per trial.
 // - Epoch AI's benchmark data (CC BY 4.0): GPQA Diamond, MirrorCode and
 //   FrontierMath Tiers 1–3 scores, and release dates.
-// - LiteLLM's model price list (MIT): list API prices and input limits.
+// - LiteLLM's model price list (MIT): each lab's list API prices and input limits.
+// - models.dev (MIT): list prices LiteLLM lacks, release dates and open weights.
+// - OpenRouter's catalog: release dates and open weights, and a host's price for
+//   a model no source has the lab's own price for.
 //
 //   bun run scripts/refresh-data.ts            fetch, and write if anything changed
 //   bun run scripts/refresh-data.ts --force    fetch and write
@@ -12,13 +15,15 @@
 //   bun run scripts/refresh-data.ts --from-raw <dir>
 //       read <dir>/tb/*.json, <dir>/epoch/benchmark_data.zip and
 //       <dir>/litellm/prices.json instead of fetching. Include
-//       <dir>/gamebench/reasoning-variants.json for GameBench 2 results.
+//       <dir>/gamebench/reasoning-variants.json, <dir>/openrouter/models.json
+//       and <dir>/models-dev/api.json for what those sources add.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { board, reviewedRun, validateBoard } from "../lib/board";
 import { TRIALS } from "../lib/attempts";
 import { leadGameBench } from "../lib/measures";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import { inflateRawSync } from "node:zlib";
 import {
@@ -32,9 +37,11 @@ import {
   type GameBenchRun,
   type ModelPricing,
   type ModelRelease,
+  type PriceSource,
   type ProviderId,
   type ReleaseDataset,
   type TerminalBenchRun,
+  type TokenPrices,
 } from "../lib/types";
 
 const DATA_PATH = path.join(import.meta.dir, "..", "data", "releases.json");
@@ -60,7 +67,8 @@ const OPENROUTER_SOURCE: DataSource = {
   license: "Public API",
   licenseUrl: "https://openrouter.ai/terms",
   attribution: "OpenRouter public model catalog API (openrouter.ai/api/v1/models).",
-  covers: "API token pricing, context windows, open-weight flags, and live model catalog exhaustiveness checks.",
+  covers:
+    "Release dates, open-weight flags, and checks for missing models. A price only where no source has the lab's own, from the host OpenRouter lists first.",
 };
 
 const MODELS_DEV_SOURCE: DataSource = {
@@ -70,7 +78,8 @@ const MODELS_DEV_SOURCE: DataSource = {
   license: "MIT",
   licenseUrl: "https://github.com/anomalyco/models.dev/blob/dev/LICENSE",
   attribution: "models.dev open model database (models.dev/api.json), MIT License.",
-  covers: "Model release metadata, API pricing fallback, context limits, and open-weight catalog exhaustiveness checks.",
+  covers:
+    "List API prices and input limits LiteLLM lacks, from the labs' own sections. Release dates, open-weight flags, and checks for missing models.",
 };
 
 export const SOURCES: readonly DataSource[] = [
@@ -101,17 +110,20 @@ export const SOURCES: readonly DataSource[] = [
     license: "MIT",
     licenseUrl: "https://github.com/BerriAI/litellm/blob/main/LICENSE",
     attribution: "LiteLLM model_prices_and_context_window.json, Copyright (c) 2023 Berri AI, MIT License.",
-    covers: "List API prices per million tokens and maximum input tokens.",
+    covers: "The labs' list API prices per million tokens and maximum input tokens.",
   },
 ];
 
 /**
  * Hand-kept facts the sources lack: launch pages, a release date for a model
- * no source has scored yet, and supersessions the family rule cannot see.
+ * no source has scored yet, weights no catalog marks as open, and
+ * supersessions the family rule cannot see.
  */
 type Curation = Readonly<{
   announcementUrl?: string;
   releaseDate?: string;
+  /** Overrides both model lists. */
+  openWeight?: boolean;
   /** Overrides the family rule; null keeps a release current. */
   supersededOn?: string | null;
 }>;
@@ -157,6 +169,62 @@ const CURATION: Readonly<Record<string, Curation>> = {
   },
   "gpt-5-6-terra": { announcementUrl: "https://developers.openai.com/api/docs/models/gpt-5.6-terra" },
   "gpt-5-6-luna": { announcementUrl: "https://developers.openai.com/api/docs/models/gpt-5.6-luna" },
+  // https://gemma.ai/models/gemma-4/ offers the 31B QAT checkpoints for download.
+  "gemma-4-31b-it-qat": { openWeight: true },
+};
+
+type DatedPrice = ModelPricing & Readonly<{ asOf: string }>;
+
+/**
+ * The last prices a lab published for builds it no longer sells. They are final:
+ * no list replaces them, because a list may reuse a build's name for a newer one.
+ */
+const RETIRED_PRICES: Readonly<Record<string, DatedPrice>> = {
+  // DeepSeek sells only the newest build of each model, so each price is dated the
+  // day the next build replaced it. Its change log says the October and December
+  // builds left the September 10 prices unchanged: https://api-docs.deepseek.com/updates.
+  // Its API has taken 1M tokens since April 24: https://api-docs.deepseek.com/news/news260424.
+  "deepseek-v4-1-flash-1017": {
+    inputPer1M: 0.15, outputPer1M: 0.6, cachedInputPer1M: 0.003, maxInputTokens: 1_000_000,
+    peak: { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006 },
+    source: "lab", sourceUrl: "https://api-docs.deepseek.com/news/news260910", asOf: "2026-12-14",
+  },
+  "deepseek-v4-1-flash": {
+    inputPer1M: 0.15, outputPer1M: 0.6, cachedInputPer1M: 0.003, maxInputTokens: 1_000_000,
+    peak: { inputPer1M: 0.3, outputPer1M: 1.2, cachedInputPer1M: 0.006 },
+    source: "lab", sourceUrl: "https://api-docs.deepseek.com/news/news260910", asOf: "2026-10-17",
+  },
+  "deepseek-v4-flash-0731": {
+    inputPer1M: 0.22, outputPer1M: 0.66, cachedInputPer1M: 0.007, maxInputTokens: 1_000_000,
+    peak: { inputPer1M: 0.44, outputPer1M: 1.32, cachedInputPer1M: 0.014 },
+    source: "lab", sourceUrl: "https://api-docs.deepseek.com/news/news260813", asOf: "2026-09-10",
+  },
+};
+
+/**
+ * Current list prices that neither LiteLLM nor models.dev has, read by hand on
+ * the lab's own pages. LiteLLM's entry takes over once it has the model, and
+ * `--audit` names the rest so that a data pass can read their pages again.
+ */
+const LAB_PRICES: Readonly<Record<string, DatedPrice>> = {
+  // Alibaba's International prices. Its pages round the longest input to 991K,
+  // which LiteLLM lists as 991,808 for the lab's other models.
+  "qwen4-35b-a3b": {
+    inputPer1M: 0.06, outputPer1M: 0.36, cachedInputPer1M: 0.003, maxInputTokens: 991_808, peak: null,
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen4-35b-a3b", asOf: "2026-12-30",
+  },
+  "qwen3-8-27b": {
+    inputPer1M: 0.5, outputPer1M: 3, cachedInputPer1M: 0.1, maxInputTokens: 991_808, peak: null,
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-27b", asOf: "2026-12-30",
+  },
+  "qwen3-8-max-0902": {
+    inputPer1M: 2, outputPer1M: 6, cachedInputPer1M: 0.25, maxInputTokens: 991_808, peak: null,
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-max-0902", asOf: "2026-12-30",
+  },
+  "qwen3-8-2-4t-a95b": {
+    inputPer1M: 2, outputPer1M: 6, cachedInputPer1M: 0.25, maxInputTokens: 991_808, peak: null,
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-2.4t-a95b", asOf: "2026-12-30",
+  },
 };
 
 /** Epoch model groups that are not separate API releases. */
@@ -591,12 +659,18 @@ function sortedScores(scores: Iterable<EpochScore>): EpochScore[] {
 
 export type CatalogMeta = Readonly<{
   provider: ProviderId;
+  /** The model's id at the lab: `deepseek-flash`. */
+  id: string;
   slug: string;
   name: string;
   releaseDate: string | null;
   pricing: ModelPricing | null;
-  openWeight: boolean;
+  /** Null when the list doesn't say. */
+  openWeight: boolean | null;
 }>;
+
+/** True if any list says the weights are out; null if none says either way. */
+const anyOpen = (...flags: unknown[]) => flags.includes(true) || (flags.includes(false) ? false : null);
 
 const OPENROUTER_ORGS: Readonly<Record<string, ProviderId>> = {
   anthropic: "anthropic",
@@ -620,8 +694,33 @@ const MODELS_DEV_ORGS: Readonly<Record<string, ProviderId>> = {
   qwen: "qwen",
 };
 
+/**
+ * The models.dev sections with the lab's list prices in dollars. Zhipu's holds
+ * yuan prices converted to dollars. Alibaba's mixes regions: on December 30 it
+ * had Qwen4 Max at $1.413, which costs $1.50 on Alibaba's International list.
+ */
+const MODELS_DEV_PRICED = new Set(["anthropic", "openai", "google", "deepseek", "moonshotai", "zai"]);
+
 const NON_TEXT_MODEL_RE =
   /(?:embed|embedding|image|imagen|veo|lyria|sora|whisper|tts|audio|speech|realtime|transcribe|moderation|guard|rerank|ocr|vl-|vision-exp|omni-audio|search-preview|deep-research|computer-use|nano-banana|live-translate|-highspeed|-prime|-healthcare|-legal|macaron)/i;
+
+/** `scale` turns the list's unit into a million tokens: 1e6 for a list with prices per token. */
+function tokenPrices(scale: number, input: unknown, output: unknown, cached: unknown): TokenPrices | null {
+  const per1M = (usd: unknown) => (Number(usd) > 0 ? round(Number(usd) * scale, 4) : null);
+  const [inputPer1M, outputPer1M] = [per1M(input), per1M(output)];
+  return inputPer1M && outputPer1M ? { inputPer1M, outputPer1M, cachedInputPer1M: per1M(cached) } : null;
+}
+
+/** A price as a list has it now. Every price keeps these keys in this order. */
+function listPrice(
+  source: PriceSource,
+  prices: TokenPrices | null,
+  longestInput: unknown,
+  peak: TokenPrices | null = null,
+): ModelPricing | null {
+  const maxInputTokens = Number(longestInput) > 0 ? Number(longestInput) : null;
+  return prices && { ...prices, maxInputTokens, peak, source, sourceUrl: null, asOf: null };
+}
 
 export function readOpenRouter(raw: unknown): Map<string, CatalogMeta> {
   const out = new Map<string, CatalogMeta>();
@@ -643,19 +742,8 @@ export function readOpenRouter(raw: unknown): Map<string, CatalogMeta> {
     if (outMods && !outMods.includes("text")) continue;
     const slug = slugify(modelPart);
     if (!slug) continue;
-    const prompt = Number(row?.pricing?.prompt);
-    const completion = Number(row?.pricing?.completion);
-    const cacheRead = Number(row?.pricing?.input_cache_read);
-    const maxInput = Number(row?.context_length);
-    const pricing: ModelPricing | null =
-      prompt > 0 && completion > 0
-        ? {
-            inputPer1M: round(prompt * 1e6, 4),
-            outputPer1M: round(completion * 1e6, 4),
-            cachedInputPer1M: cacheRead > 0 ? round(cacheRead * 1e6, 4) : null,
-            maxInputTokens: maxInput > 0 ? maxInput : null,
-          }
-        : null;
+    const rates = row?.pricing;
+    const prices = tokenPrices(1e6, rates?.prompt, rates?.completion, rates?.input_cache_read);
     const createdSec = Number(row?.created);
     const releaseDate =
       Number.isFinite(createdSec) && createdSec > 1_577_836_800
@@ -665,14 +753,15 @@ export function readOpenRouter(raw: unknown): Map<string, CatalogMeta> {
     if (!out.has(key)) {
       out.set(key, {
         provider,
+        id: modelPart,
         slug,
         name:
           typeof row?.name === "string" && row.name.trim()
             ? row.name.trim().replace(/^[^:]{2,24}:\s+/, "")
             : modelPart,
         releaseDate,
-        pricing,
-        openWeight: row?.is_open_weight === true,
+        pricing: listPrice("openrouter", prices, row?.context_length),
+        openWeight: anyOpen(row?.is_open_weight),
       });
     }
   }
@@ -699,30 +788,21 @@ export function readModelsDev(raw: unknown): Map<string, CatalogMeta> {
       const tail = modelId.split("/").pop() ?? modelId;
       const slug = slugify(tail);
       if (!slug) continue;
-      const input = Number(m?.cost?.input);
-      const output = Number(m?.cost?.output);
-      const cacheRead = Number(m?.cost?.cache_read);
-      const maxInput = Number(m?.limit?.context);
-      const pricing: ModelPricing | null =
-        input > 0 && output > 0
-          ? {
-              inputPer1M: round(input, 4),
-              outputPer1M: round(output, 4),
-              cachedInputPer1M: cacheRead > 0 ? round(cacheRead, 4) : null,
-              maxInputTokens: maxInput > 0 ? maxInput : null,
-            }
-          : null;
+      const cost = MODELS_DEV_PRICED.has(orgKey.toLowerCase()) ? m?.cost : null;
+      const prices = tokenPrices(1, cost?.input, cost?.output, cost?.cache_read);
+      const pricing = listPrice("models-dev", prices, m?.limit?.input ?? m?.limit?.context);
       const releaseDate = isDate(m?.release_date) ? m.release_date : null;
       const key = `${provider}:${slug}`;
       const existing = out.get(key);
       if (!existing || (!existing.pricing && pricing)) {
         out.set(key, {
           provider,
+          id: tail,
           slug,
           name: typeof m?.name === "string" && m.name.trim() ? m.name.trim() : tail,
           releaseDate: existing?.releaseDate ?? releaseDate,
           pricing: existing?.pricing ?? pricing,
-          openWeight: existing?.openWeight || m?.open_weights === true,
+          openWeight: anyOpen(existing?.openWeight, m?.open_weights),
         });
       }
     }
@@ -730,44 +810,104 @@ export function readModelsDev(raw: unknown): Map<string, CatalogMeta> {
   return out;
 }
 
-/** LiteLLM's keys: claude-opus-5-5, gpt-6.2-sol, gemini/gemini-4-carbon. */
-function litellmKeys(provider: ProviderId, name: string): string[] {
-  const dashed = name.toLowerCase().trim().replace(/\s+/g, "-");
-  const slug = slugify(name);
-  if (provider === "anthropic") return [dashed.replace(/\./g, "-"), dashed, slug];
-  if (provider === "openai") return [dashed, `openai/${dashed}`, slug];
-  if (provider === "google") return [`gemini/${dashed}`, dashed, slug];
-  if (provider === "deepseek") return [`deepseek/${dashed}`, dashed, `deepseek/${slug}`, slug];
-  if (provider === "moonshot") return [`moonshot/${dashed}`, `moonshotai/${dashed}`, dashed, slug];
-  if (provider === "zai") return [`zai/${dashed}`, `z-ai/${dashed}`, `zhipuai/${dashed}`, dashed, slug];
-  return [`dashscope/${dashed}`, `qwen/${dashed}`, dashed, slug];
+/** Where LiteLLM keeps each lab's own prices. Its other prefixes are hosts. */
+const LITELLM_PREFIX: Readonly<Record<ProviderId, string>> = {
+  anthropic: "",
+  openai: "",
+  google: "gemini/",
+  deepseek: "deepseek/",
+  moonshot: "moonshot/",
+  zai: "zai/",
+  qwen: "dashscope/",
+};
+
+/** LiteLLM's ids: claude-opus-5-5, gpt-6.2-sol, gemini/gemini-4-carbon, dashscope/qwen3.8-max. */
+function litellmKey(provider: ProviderId, name: string): string {
+  const id = name
+    .toLowerCase()
+    .trim()
+    .replace(/[()]/g, "")
+    .replace(/\s+/g, "-")
+    .replace(/^qwen-(?=\d)/, "qwen");
+  return LITELLM_PREFIX[provider] + (provider === "anthropic" ? id.replace(/\./g, "-") : id);
 }
 
+/**
+ * LiteLLM puts a lab's peak price first and its off-peak price in a field of
+ * its own. A model that costs more for long inputs may have only tiers, of
+ * which this takes the first.
+ */
+function litellmPrice(prices: Record<string, unknown>, key: string): ModelPricing | null {
+  // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked by tokenPrices
+  const read = (t: any) =>
+    tokenPrices(1e6, t?.input_cost_per_token, t?.output_cost_per_token, t?.cache_read_input_token_cost);
+  // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked by tokenPrices
+  const entry = prices[key] as any;
+  const tiers = Array.isArray(entry?.tiered_pricing) ? entry.tiered_pricing : [];
+  // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked by tokenPrices
+  const full = read(entry) ?? read(tiers.find((t: any) => t?.range?.[0] === 0));
+  const offPeak = read(entry?.off_peak_pricing);
+  return listPrice("litellm", offPeak ?? full, entry?.max_input_tokens, offPeak && full);
+}
+
+/**
+ * The lab's entry on models.dev for one release. DeepSeek moves its ids to each
+ * new build, which models.dev tells apart by name ("DeepSeek V4.1 Flash 1214"
+ * for `deepseek-flash`) or by date (`deepseek-v4-pro`, August 13).
+ */
+function labEntry(modelsDev: ReadonlyMap<string, CatalogMeta>, provider: ProviderId, slug: string) {
+  const entries = [...modelsDev.values()].filter((m) => m.provider === provider && m.pricing);
+  return (
+    entries.find((m) => m.slug === slug) ??
+    entries.find((m) => slugify(m.name) === slug) ??
+    entries.find((m) => m.releaseDate && `${m.slug}-${m.releaseDate.slice(5).replace("-", "")}` === slug)
+  );
+}
+
+type PriceLists = Readonly<{
+  prices: Record<string, unknown>;
+  modelsDev?: ReadonlyMap<string, CatalogMeta>;
+  openRouter?: ReadonlyMap<string, CatalogMeta>;
+}>;
+
+/**
+ * The lab's own price, so that it moves only when the lab moves it. A price that
+ * no list confirms any more stays, with the last recorded day it was confirmed.
+ * OpenRouter's price belongs to whichever host it lists first, so it comes last
+ * and never replaces a lab's.
+ */
 export function readPricing(
-  prices: Record<string, unknown>,
-  provider: ProviderId,
-  name: string,
-  openRouter?: ReadonlyMap<string, CatalogMeta>,
-  modelsDev?: ReadonlyMap<string, CatalogMeta>,
+  { provider, slug, name }: Pick<ModelRelease, "provider" | "slug" | "name">,
+  { prices, modelsDev = new Map(), openRouter }: PriceLists,
+  previous?: ReleaseDataset | null,
 ): ModelPricing | null {
-  for (const key of litellmKeys(provider, name)) {
-    // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked below
-    const entry = prices[key] as any;
-    const input = Number(entry?.input_cost_per_token);
-    const output = Number(entry?.output_cost_per_token);
-    if (!(input > 0) || !(output > 0)) continue;
-    const cached = Number(entry.cache_read_input_token_cost);
-    const maxInput = Number(entry.max_input_tokens);
-    return {
-      inputPer1M: round(input * 1e6, 4),
-      outputPer1M: round(output * 1e6, 4),
-      cachedInputPer1M: cached > 0 ? round(cached * 1e6, 4) : null,
-      maxInputTokens: maxInput > 0 ? maxInput : null,
-    };
+  const listed = RETIRED_PRICES[slug] ?? litellmPrice(prices, litellmKey(provider, name));
+  if (listed) return listed;
+
+  const last = previous?.releases.find((r) => r.slug === slug)?.pricing;
+  const kept =
+    previous && last && last.source !== "openrouter"
+      ? { ...last, asOf: last.asOf ?? (previous.checkedAt ?? previous.updatedAt).slice(0, 10) }
+      : null;
+  // LiteLLM may have had the model, and a newer price, since its page was read.
+  const read = LAB_PRICES[slug];
+  if (read && !(kept?.source === "litellm" && kept.asOf > read.asOf)) return read;
+
+  const entry = labEntry(modelsDev, provider, slug);
+  const current = entry?.pricing;
+  if (current) {
+    const agrees = (p: TokenPrices | null | undefined) =>
+      p?.inputPer1M === current.inputPer1M && p.outputPer1M === current.outputPer1M;
+    // LiteLLM may have the same id with the peak price too. It names no build, so
+    // the prices have to agree.
+    const byId = litellmPrice(prices, LITELLM_PREFIX[provider] + entry.id);
+    if (byId && (agrees(byId) || agrees(byId.peak))) return byId;
+    // models.dev has no peak prices, and some of its prices differ from LiteLLM's.
+    // So it takes over from LiteLLM only where the price stays the same.
+    const same = agrees(last) && last?.cachedInputPer1M === current.cachedInputPer1M && !last.peak;
+    if (last?.source !== "litellm" || same) return current;
   }
-  const slug = slugify(name);
-  const lookupKey = `${provider}:${slug}`;
-  return openRouter?.get(lookupKey)?.pricing ?? modelsDev?.get(lookupKey)?.pricing ?? null;
+  return kept ?? openRouter?.get(`${provider}:${slug}`)?.pricing ?? null;
 }
 
 // ------------------------------------------------------------------- Releases
@@ -902,7 +1042,8 @@ export type RawInputs = Readonly<{
   modelsDev?: unknown;
 }>;
 
-export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDataset {
+/** `previous` is the last published data, for what the lists no longer say. */
+export function buildDataset(raw: RawInputs, snapshotDate: string, previous: ReleaseDataset | null): ReleaseDataset {
   const tb = pickTerminalBenchRuns(raw.tb);
   const epoch = readEpoch(raw.epoch);
   const cursorBench = readCursorBench(raw.epoch);
@@ -972,7 +1113,11 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
     if (run && group && run.name && slugify(run.name) !== slug) {
       console.warn(`! ${slug}: Terminal-Bench calls it "${run.name}", Epoch "${group.name}"`);
     }
-    const openWeight = Boolean(orMeta?.openWeight || mdMeta?.openWeight);
+    // Either list may miss that the weights are out. Once neither says, the flag stays.
+    const openWeight =
+      curated.openWeight ??
+      anyOpen(orMeta?.openWeight, mdMeta?.openWeight) ??
+      previous?.releases.find((r) => r.slug === slug)?.openWeight;
     drafts.push({
       slug,
       name,
@@ -980,7 +1125,7 @@ export function buildDataset(raw: RawInputs, snapshotDate: string): ReleaseDatas
       releaseDate,
       openWeight,
       announcementUrl: curated.announcementUrl ?? run?.modelUrl ?? null,
-      pricing: readPricing(raw.prices, provider, name, openRouter, modelsDev),
+      pricing: readPricing({ provider, slug, name }, { prices: raw.prices, modelsDev, openRouter }, previous),
       terminalBench: run?.run ?? null,
       epoch: sortedScores(group?.scores.values() ?? []),
       ...(gameBench && {
@@ -1041,6 +1186,8 @@ export type ExhaustivenessReport = Readonly<{
   droppedTerminalBench: readonly string[];
   droppedEpoch: readonly string[];
   missingPricing: readonly string[];
+  /** Prices to read again: read by hand, off every list, or a host's. Those of retired builds are final. */
+  uncheckedPrices: readonly string[];
   unbenchmarkedCatalog: readonly string[];
 }>;
 
@@ -1083,6 +1230,13 @@ export function checkExhaustiveness(raw: RawInputs, ds: ReleaseDataset): Exhaust
   }
 
   const missingPricing = ds.releases.filter((r) => !r.pricing).map((r) => r.slug).sort();
+  const uncheckedPrices = ds.releases
+    .flatMap(({ slug, pricing: p }) =>
+      p && (p.asOf || p.source === "openrouter") && !RETIRED_PRICES[slug]
+        ? [[slug, p.source, p.asOf && `as of ${p.asOf}`, p.sourceUrl].filter(Boolean).join(", ")]
+        : [],
+    )
+    .sort();
 
   const seenCatalog = new Map<string, CatalogMeta>();
   for (const [key, meta] of [...modelsDev, ...openRouter]) {
@@ -1099,6 +1253,7 @@ export function checkExhaustiveness(raw: RawInputs, ds: ReleaseDataset): Exhaust
     droppedTerminalBench: droppedTerminalBench.sort(),
     droppedEpoch: droppedEpoch.sort(),
     missingPricing,
+    uncheckedPrices,
     unbenchmarkedCatalog,
   };
 }
@@ -1144,8 +1299,19 @@ export function validateDataset(ds: ReleaseDataset): void {
     if (r.announcementUrl !== null && !r.announcementUrl.startsWith("https://")) {
       throw new Error(`Bad announcement URL ${at}`);
     }
-    if (r.pricing && !(r.pricing.inputPer1M > 0 && r.pricing.outputPer1M > 0)) {
-      throw new Error(`Bad pricing ${at}`);
+    const price = r.pricing;
+    if (price) {
+      for (const p of [price, price.peak]) {
+        if (p && !(p.inputPer1M > 0 && p.outputPer1M > 0)) throw new Error(`Bad pricing ${at}`);
+      }
+      // A price read by hand names its page and day. The others name their list.
+      const cited =
+        price.source === "lab"
+          ? httpsOrNull(price.sourceUrl) !== null && price.asOf !== null
+          : ids.has(price.source) && price.sourceUrl === null;
+      if (!cited || (price.asOf !== null && !(isDate(price.asOf) && price.asOf <= ds.snapshotDate))) {
+        throw new Error(`Bad price source ${at}`);
+      }
     }
     const run = r.terminalBench;
     if (run) {
@@ -1272,6 +1438,16 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
       throw new Error(`Partial refresh for ${before.slug}. Review the source change.`);
     }
   }
+  // A lab that moves an id to a new build leaves a price or two unconfirmed.
+  const unconfirmed = (previous?.releases ?? []).flatMap(({ slug, pricing }) => {
+    const next = live.get(slug)?.pricing;
+    return pricing && !pricing.asOf && next?.asOf && next.source !== "lab" ? [slug] : [];
+  });
+  if (unconfirmed.length > 2) {
+    throw new Error(
+      `No list confirms the price of ${unconfirmed.join(", ")} any more. Review the source change, and add prices the labs retired to RETIRED_PRICES.`,
+    );
+  }
 }
 
 export function publish(ds: ReleaseDataset, target: string, replace = renameSync) {
@@ -1299,17 +1475,66 @@ function loadExistingDataset(dataPath: string): ReleaseDataset | null {
   }
 }
 
-async function fetchOk(url: string, headers: Record<string, string> = {}): Promise<Response> {
-  const res = await fetch(url, { headers: { "User-Agent": USER_AGENT, ...headers } });
-  if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
-  return res;
+/** What fetching needs from outside, so that a test can stand in for it. */
+export type Net = Readonly<{
+  fetch: (url: string, init: RequestInit) => Promise<Response>;
+  sleep: (ms: number) => Promise<unknown>;
+  now: () => number;
+}>;
+const LIVE: Net = { fetch, sleep, now: Date.now };
+
+/** Tries for each file, 4, 8, 16 and 32 seconds apart unless the server asks for longer. */
+const TRIES = 5;
+const TRY_MS = 45_000;
+/** All of a run's fetching, waits included. Its job in refresh.yml has 10 minutes and needs about 3. */
+const FETCH_MS = 120_000;
+/** Rate limits, timeouts and server errors, which include Cloudflare's 520 to 530. */
+const mayPass = (status: number) => status >= 500 || [408, 425, 429].includes(status);
+
+/** `Retry-After` holds seconds or a date. */
+function retryAfterMs(value: string | null, now: number): number {
+  const ms = Number.isFinite(Number(value)) ? Number(value) * 1000 : Date.parse(value!) - now;
+  return ms > 0 ? ms : 0;
 }
 
-async function fetchInputs(): Promise<RawInputs> {
+async function fetchBytes(url: string, headers: Record<string, string>, net: Net, deadline: number) {
+  for (let attempt = 1; ; attempt++) {
+    let problem = "";
+    let retry = true;
+    let wait = 2000 * 2 ** attempt;
+    try {
+      const signal = AbortSignal.timeout(Math.max(1, Math.min(TRY_MS, deadline - net.now())));
+      const res = await net.fetch(url, { headers: { "User-Agent": USER_AGENT, ...headers }, signal });
+      if (res.ok) return new Uint8Array(await res.arrayBuffer());
+      const asked = res.headers.get("Retry-After");
+      problem = `HTTP ${res.status}${asked ? `, Retry-After ${asked}` : ""}`;
+      // GitHub also answers 403 with Retry-After when requests come too fast.
+      retry = mayPass(res.status) || (res.status === 403 && asked !== null);
+      wait = Math.max(wait, retryAfterMs(asked, net.now()));
+      await res.body?.cancel();
+    } catch (error) {
+      // Refused, dropped, cut off or timed out, before the body or in it.
+      problem ||= error instanceof Error ? error.message : String(error);
+    }
+    if (!retry || attempt === TRIES || net.now() + wait >= deadline) {
+      throw new Error(`${url}: ${problem} (${attempt === 1 ? "1 try" : `${attempt} tries`})`);
+    }
+    console.warn(`! ${url}: ${problem}. Trying again in ${Math.round(wait / 1000)} s.`);
+    await net.sleep(wait);
+  }
+}
+
+/** Every source, or an error. A run never continues with part of them. */
+export async function fetchInputs(net: Net = LIVE): Promise<RawInputs> {
+  const deadline = net.now() + FETCH_MS;
+  const text = async (url: string, headers: Record<string, string> = {}) =>
+    new TextDecoder().decode(await fetchBytes(url, headers, net, deadline));
+  const json = async (url: string, headers?: Record<string, string>) => JSON.parse(await text(url, headers));
+
   const github: Record<string, string> = { Accept: "application/vnd.github+json" };
   const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (token) github.Authorization = `Bearer ${token}`;
-  const listing = (await (await fetchOk(TB_LISTING_URL, github)).json()) as Array<{
+  const listing = (await json(TB_LISTING_URL, github)) as Array<{
     name: string;
     download_url: string | null;
   }>;
@@ -1320,19 +1545,19 @@ async function fetchInputs(): Promise<RawInputs> {
     const batch = await Promise.all(
       wanted.slice(i, i + 8).map(async (item) => ({
         name: item.name,
-        text: await (await fetchOk(item.download_url!)).text(),
+        text: await text(item.download_url!),
       })),
     );
     tb.push(...batch);
   }
   const [zip, prices, gameBench, openRouter, modelsDev] = await Promise.all([
-    fetchOk(EPOCH_ZIP_URL).then((r) => r.arrayBuffer()),
-    fetchOk(LITELLM_URL).then((r) => r.json() as Promise<Record<string, unknown>>),
-    fetchOk(GAME_BENCH_URL).then((r) => r.json()),
-    fetchOk(OPENROUTER_URL).then((r) => r.json()),
-    fetchOk(MODELS_DEV_URL).then((r) => r.json()),
+    fetchBytes(EPOCH_ZIP_URL, {}, net, deadline),
+    json(LITELLM_URL) as Promise<Record<string, unknown>>,
+    json(GAME_BENCH_URL),
+    json(OPENROUTER_URL),
+    json(MODELS_DEV_URL),
   ]);
-  return { tb, epoch: readZipEntries(new Uint8Array(zip), epochFileNames()), prices, gameBench, openRouter, modelsDev };
+  return { tb, epoch: readZipEntries(zip, epochFileNames()), prices, gameBench, openRouter, modelsDev };
 }
 
 function epochFileNames(): Set<string> {
@@ -1368,15 +1593,15 @@ function describe(ds: ReleaseDataset): string {
   return `${ds.releases.length} releases, ${runs} Terminal-Bench runs, ${scores} Epoch scores, ${efforts} GameBench 2 settings, ${cursorEfforts} CursorBench settings, ${priced} priced`;
 }
 
-if (import.meta.main) {
-  const args = process.argv.slice(2);
+/** One run of the command. It writes only once every source has answered and passed its checks. */
+export async function refresh(args: readonly string[], target = DATA_PATH, net: Net = LIVE): Promise<void> {
   if (args.includes("--check")) {
-    const existing = JSON.parse(readFileSync(DATA_PATH, "utf8")) as ReleaseDataset;
+    const existing = JSON.parse(readFileSync(target, "utf8")) as ReleaseDataset;
     validatePublication(existing);
     console.log(
       `✓ Checked data/releases.json: ${describe(existing)}; latest ${existing.releases[0]?.name} (${existing.releases[0]?.releaseDate}).`,
     );
-    process.exit(0);
+    return;
   }
 
   const fromRawIdx = args.indexOf("--from-raw");
@@ -1384,13 +1609,13 @@ if (import.meta.main) {
   const forceWrite = args.includes("--force");
   const today = new Date().toISOString().slice(0, 10);
 
-  const existing = loadExistingDataset(DATA_PATH);
-  const raw = fromRawDir ? readInputs(fromRawDir) : await fetchInputs();
-  const draft = buildDataset(raw, today);
+  const existing = loadExistingDataset(target);
+  const raw = fromRawDir ? readInputs(fromRawDir) : await fetchInputs(net);
+  const draft = buildDataset(raw, today, existing);
   if (args.includes("--candidate")) {
     // An unreviewed export can only go to stdout, never the publication path.
     console.log(JSON.stringify(draft, null, 2));
-    process.exit(0);
+    return;
   }
   const dataset = reviewDataset(draft, raw.tb, existing);
   validatePublication(dataset, existing);
@@ -1402,7 +1627,7 @@ if (import.meta.main) {
   }
   if (args.includes("--audit")) {
     console.log(JSON.stringify(exhaustiveness, null, 2));
-    process.exit(0);
+    return;
   }
   if (exhaustiveness.missingPricing.length > 0) {
     console.warn(`! Missing pricing on ${exhaustiveness.missingPricing.length} releases: ${exhaustiveness.missingPricing.join(", ")}`);
@@ -1414,11 +1639,13 @@ if (import.meta.main) {
   }
 
   if (existing && !hasDatasetChanges(existing, dataset)) {
-    if (forceWrite || args.includes("--record-check")) publish({ ...existing, checkedAt: dataset.checkedAt }, DATA_PATH);
+    if (forceWrite || args.includes("--record-check")) publish({ ...existing, checkedAt: dataset.checkedAt }, target);
     console.log(`✓ Checked upstream (${describe(dataset)}): no release or benchmark updates.`);
-    process.exit(0);
+    return;
   }
 
-  publish(dataset, DATA_PATH);
+  publish(dataset, target);
   console.log(`✓ Wrote data/releases.json: ${describe(dataset)} (snapshot ${dataset.snapshotDate}).`);
 }
+
+if (import.meta.main) await refresh(process.argv.slice(2));

@@ -23,6 +23,7 @@ import {
   formatTokens,
   formatUsd,
 } from "@/lib/format";
+import { priceBasis, priceCitation, priceOrigins, priceTerms } from "@/lib/pricing";
 import { EPOCH_BENCHMARKS, EPOCH_BENCHMARKS_URL, PROVIDERS, TERMINAL_BENCH } from "@/lib/types";
 
 type Params = Promise<{ slug: string }>;
@@ -55,6 +56,10 @@ export default async function ModelPage({ params }: { params: Params }) {
   const lab = PROVIDERS[release.provider];
   const run = release.terminalBench;
   const pricing = release.pricing;
+  const terms = pricing && priceTerms(pricing);
+  const basis = priceBasis(release);
+  const rate = (price: number, atPeak: number | null | undefined) =>
+    `${formatPrice(price)} per million tokens${atPeak ? `, ${formatPrice(atPeak)} at peak hours` : ""}`;
   const mirror = bestEpoch(release, "mirrorCode");
   const starredToday = !release.deprecated && catalog.liveFrontier.has(release.slug);
   const starredAtRelease = catalog.releaseDayFrontier.has(release.slug);
@@ -63,7 +68,6 @@ export default async function ModelPage({ params }: { params: Params }) {
   const agentPages = run
     ? agentPairs().filter((p) => p.first.name === run.agent || p.second.name === run.agent)
     : [];
-  const prices = catalog.dataset.sources.find((s) => s.id === "litellm")!;
   const epochRows = [...release.epoch].sort(
     (a, b) =>
       EPOCH_BENCHMARKS.findIndex((m) => m.id === a.benchmark) -
@@ -82,7 +86,7 @@ export default async function ModelPage({ params }: { params: Params }) {
       name: "Epoch AI, Capabilities & benchmarking (CC BY 4.0)",
       url: EPOCH_BENCHMARKS_URL,
     },
-    { name: `${prices.name} (MIT)`, url: prices.url },
+    priceCitation(release, catalog.dataset.sources),
   ];
   const cite = { tb: 1, epoch: 2, prices: 3 };
   if (release.announcementUrl) {
@@ -174,7 +178,9 @@ export default async function ModelPage({ params }: { params: Params }) {
             {pricing
               ? `${formatPrice(pricing.inputPer1M)}/${formatPrice(pricing.outputPer1M)}`
               : "—"}
-            <span>{pricing ? "per 1M input/output tokens" : "Not listed yet"}</span>
+            <span>
+              {pricing ? `per 1M input/output tokens${terms && `, ${terms}`}` : "Not listed yet"}
+            </span>
           </dd>
         </div>
       </dl>
@@ -351,17 +357,17 @@ export default async function ModelPage({ params }: { params: Params }) {
             <dl className="facts-list">
               <div>
                 <dt>Input</dt>
-                <dd>{formatPrice(pricing.inputPer1M)} per million tokens</dd>
+                <dd>{rate(pricing.inputPer1M, pricing.peak?.inputPer1M)}</dd>
               </div>
               {pricing.cachedInputPer1M !== null && (
                 <div>
                   <dt>Cached input</dt>
-                  <dd>{formatPrice(pricing.cachedInputPer1M)} per million tokens</dd>
+                  <dd>{rate(pricing.cachedInputPer1M, pricing.peak?.cachedInputPer1M)}</dd>
                 </div>
               )}
               <div>
                 <dt>Output</dt>
-                <dd>{formatPrice(pricing.outputPer1M)} per million tokens</dd>
+                <dd>{rate(pricing.outputPer1M, pricing.peak?.outputPer1M)}</dd>
               </div>
               {pricing.maxInputTokens !== null && (
                 <div>
@@ -371,6 +377,7 @@ export default async function ModelPage({ params }: { params: Params }) {
               )}
             </dl>
             <p>
+              {basis && `${basis} `}
               Token prices set the rate; how many tokens a task spends sets the bill.
               <Cite n={cite.prices} />
               {run && (
@@ -419,7 +426,7 @@ export default async function ModelPage({ params }: { params: Params }) {
             agent attempts all {TERMINAL_BENCH.tasks} tasks at least five times, errored trials
             count as failures, and passing trials are checked for reward hacking. Cost per attempt is
             what the run reported. Epoch AI&apos;s scores test the model alone, under CC BY 4.0. API
-            prices come from LiteLLM&apos;s price list. Frontier stars compare current models only.
+            prices come from {priceOrigins(release)}. Frontier stars compare current models only.
             Written by aicharts from data checked {formatFullDate(catalog.dataset.snapshotDate)}.
             Prices and scores change as labs update their models.
           </>

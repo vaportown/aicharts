@@ -108,12 +108,31 @@ export type EpochScore = Readonly<{
   runOn: string | null;
 }>;
 
-export type ModelPricing = Readonly<{
+/** US dollars per million tokens. */
+export type TokenPrices = Readonly<{
   inputPer1M: number;
   outputPer1M: number;
   cachedInputPer1M: number | null;
-  maxInputTokens: number | null;
 }>;
+
+/** One of the dataset's sources, or "lab" for a price read by hand on the lab's own page. */
+export type PriceSource = "litellm" | "models-dev" | "openrouter" | "lab";
+
+/**
+ * The lab's own list price. Only `openrouter` marks another company's: the
+ * price of the host OpenRouter lists first, for a model with no lab price.
+ */
+export type ModelPricing = TokenPrices &
+  Readonly<{
+    maxInputTokens: number | null;
+    /** What the lab charges at its peak hours, which makes the prices above off-peak; null when it has one price. */
+    peak: TokenPrices | null;
+    source: PriceSource;
+    /** The page a "lab" price was read from. The dataset's sources link the lists. */
+    sourceUrl: string | null;
+    /** The last recorded day the price was confirmed; null while every refresh confirms it. */
+    asOf: string | null;
+  }>;
 
 export type ModelRelease = Readonly<{
   slug: string;
@@ -125,11 +144,11 @@ export type ModelRelease = Readonly<{
   pageModifiedOn?: string;
   deprecated: boolean;
   supersededOn: string | null;
-  /** True when the lab publishes downloadable weights (from OpenRouter metadata). */
+  /** True when the lab publishes downloadable weights. */
   openWeight?: boolean;
   /** The lab's launch post or model page; null when no source links one. */
   announcementUrl: string | null;
-  /** List API prices from LiteLLM, OpenRouter, or models.dev; null when unlisted. */
+  /** List API prices; null when no source has one. */
   pricing: ModelPricing | null;
   /** The model's Terminal-Bench run; null when it has none on the leaderboard. */
   terminalBench: TerminalBenchRun | null;

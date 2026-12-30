@@ -433,6 +433,12 @@
   color: var(--fg-muted);
 }
 
+/* A price's terms can run long. They wrap under the price instead of widening the table. */
+.cell-note--terms {
+  white-space: normal;
+  text-wrap: balance;
+}
+
 .effort-cell {
   display: inline-flex;
   align-items: center;

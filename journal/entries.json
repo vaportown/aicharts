@@ -1,5 +1,17 @@
 [
   {
+    "slug": "lab-list-prices",
+    "date": "2026-12-30",
+    "title": "API prices straight from each lab",
+    "summary": "Every API price is now the lab’s own list price. Six DeepSeek and Qwen models had shown OpenRouter’s price instead. Models that cost more at peak hours show both rates. Each price cites its source, which the release API also returns. Gemma 4 31B IT QAT now has its open-weights badge.",
+    "category": "Fixed",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See DeepSeek V4 Pro 0813 pricing",
+      "href": "/models/deepseek-v4-pro-0813#pricing"
+    }
+  },
+  {
     "slug": "subscription-windows-2026-12-29",
     "date": "2026-12-29",
     "title": "A new Codex cycle reaches 87% in about a day",
@@ -63,7 +75,7 @@
     "slug": "fractional-cent-token-prices",
     "date": "2026-12-26",
     "title": "More precise prices for cached tokens",
-    "summary": "Model pages now show the full rate when a price includes a fraction of a cent. For example, the December 26 rate for DeepSeek V4.1 Flash 1017 was $0.0025 per million cached input tokens.",
+    "summary": "Model pages now show the full rate when a price includes a fraction of a cent. For example, DeepSeek’s list price for V4.1 Flash 1017 was $0.003 per million cached input tokens.",
     "category": "Fixed",
     "surfaces": ["Website"],
     "link": {

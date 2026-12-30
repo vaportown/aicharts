@@ -18,7 +18,7 @@ The explorer opens on Argo-Bench with 60 tested reasoning settings across 16 Ant
   DuelLab GameBench 2 ────────┐ score and cost per setting
   Terminal-Bench leaderboard ─┤ one agent run per model
   Epoch AI benchmarks ────────┼─▶ refresh-data.ts ─▶ data/releases.json ─▶ aicharts.io
-  LiteLLM price list ─────────┘ scores and prices    reviewed snapshot      charts and pages
+  LiteLLM and models.dev ─────┘ scores and prices    reviewed snapshot      charts and pages
   Argo-Bench, Roboflow and IronBee ────────▶ static snapshots ────────────▶ explorer
 ```
 
@@ -35,7 +35,7 @@ The [schema v2 release API](https://aicharts.io/api/releases) includes the relea
     "tokensPerTask": { "total": 24345704, "output": 269135 }, "minutesPerTask": 79.8
   },
   "epoch": [{ "benchmark": "mirrorCode", "effort": "max", "score": 95.6, "stderr": 2.6 }],
-  "pricing": { "inputPer1M": 4, "outputPer1M": 20, "cachedInputPer1M": 0.2, "maxInputTokens": 1000000 }
+  "pricing": { "inputPer1M": 4, "outputPer1M": 20, "cachedInputPer1M": 0.2, "maxInputTokens": 1000000, "source": "litellm" }
 }
 ```
 
@@ -83,7 +83,9 @@ bun run dev
 | [DuelLab GameBench 2](https://huggingface.co/datasets/DuelLab/gamebench-2-results) | CC BY 4.0 | Ranked effort settings with complete scores and costs across all eight games |
 | [Terminal-Bench leaderboard](https://github.com/harbor-framework/terminal-bench/tree/main/leaderboard) | Apache-2.0 | Submitted runs, trials passed, 95% interval, cost, tokens, and minutes per trial, agent, and setting |
 | [Epoch AI, Capabilities & benchmarking](https://epoch.ai/benchmarks) | CC BY 4.0 | MirrorCode, GPQA Diamond and FrontierMath Tiers 1–3 scores with standard errors, and release dates |
-| [LiteLLM model prices](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) | MIT | List API prices per million tokens and the longest input |
+| [LiteLLM model prices](https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json) | MIT | The labs' list API prices per million tokens and the longest input |
+| [models.dev](https://models.dev) | MIT | List API prices LiteLLM lacks, from the labs' own sections, plus release dates and open-weight flags |
+| [OpenRouter](https://openrouter.ai/models) | Public API | Release dates and open-weight flags, and a labeled host price when no source has the lab's own |
 
 The [benchmark manifest](https://aicharts.io/api/benchmarks) lists the dates, sources, units, and coverage of three static explorer snapshots matched to catalog models. See [third-party notices](./THIRD_PARTY_NOTICES.md) for source credits and license text.
 
@@ -94,13 +96,19 @@ The [benchmark manifest](https://aicharts.io/api/benchmarks) lists the dates, so
 - **GameBench 2.** The public release supplies the score and cost for each setting. aicharts matches models and normalizes effort labels. The cost includes repair attempts. Each setting must have complete costs and scored results for all eight games. The API cites the exact DuelLab release used.
 - **Terminal-Bench.** The release catalog selects a submission by benchmark version, lab agent, and submission date. The [4.1 board](https://www.tbench.ai/?version=4.1) can [regrade](https://www.tbench.ai/news/terminal-bench-4-1) earlier attempts. Match the agent, version, effort, model, and workload before applying that grade. Preserve the submission and duration. Each reviewed setup has five attempts on each of 66 tasks. Errors count as misses. When visible trials disagree with the board score, retain the official score and withhold the task grid. The board total divided by 330 gives the mean per attempt (the API keeps the field name `costPerTaskUsd`). Check `costStatus` and `pricedTrials` before using this mean. Conflicting bills produce a null cost.
 - **Epoch AI scores.** The export provides scores and standard errors. Fallback reruns and Pro modes are left out.
-- **Attribution.** Epoch AI, ‘Capabilities & benchmarking’. Published online at epoch.ai. Retrieved from ‘https://epoch.ai/benchmarks’ [online resource]. Terminal-Bench leaderboard submissions, harbor-framework/terminal-bench. LiteLLM model_prices_and_context_window.json, Copyright (c) 2023 Berri AI. Every copy of `/api/releases` carries these in its `sources` list with each license; keep them when you reuse the data.
+- **Prices.** Each price is the lab's own list price, off-peak where the lab charges more at peak hours, and for short inputs where long ones cost more. When neither LiteLLM nor models.dev has the lab's price, it is read by hand from the lab's page. A build the lab has retired keeps its last published price. OpenRouter's price belongs to the host it lists first, so it fills in only when no lab price is known. A price that no list confirms any more stays, with the last recorded day it was confirmed. The pages and the API's `source`, `sourceUrl` and `asOf` say which case applies.
+- **Open weights.** A model is marked open when OpenRouter or models.dev says so. The lab's own page decides where neither list has it right. Once neither list says either way, the flag stays.
+- **Attribution.** Epoch AI, ‘Capabilities & benchmarking’. Published online at epoch.ai. Retrieved from ‘https://epoch.ai/benchmarks’ [online resource]. Terminal-Bench leaderboard submissions, harbor-framework/terminal-bench. LiteLLM model_prices_and_context_window.json, Copyright (c) 2023 Berri AI. models.dev open model database. OpenRouter public model catalog API. Every copy of `/api/releases` carries these in its `sources` list with each license; keep them when you reuse the data.
 
 ## Review a data update
 
 A scheduled refresh checks the sources five times a day. When the data changed, it runs the same checks as CI before it merges. It then asks CI to test the merge commit, even if `main` has already moved on. The API reports the last recorded source check, the last change, and the Terminal-Bench review date separately. An unchanged check leaves release dates intact. Use `--record-check` to record a completed source check.
 
-For a saved source export, first prepare a draft outside the checkout. The directory contains `tb/*.json` from the pinned submissions, `epoch/benchmark_data.zip`, `litellm/prices.json`, and `gamebench/reasoning-variants.json`. The following example uses the December 20 export.
+The refresh tries a download again after a rate limit, a server error or a dropped connection, up to five times and for two minutes in all. If a source stays down, the refresh fails and writes nothing.
+
+`bun scripts/refresh-data.ts --audit` lists `uncheckedPrices`, the prices that no list confirms. Read each one again on the page it names, or on the lab's pricing page, then put the price and the day in `LAB_PRICES`. When a lab retires a build, move its last price to `RETIRED_PRICES`. It is final there: no list overrides it, and the audit leaves it out.
+
+For a saved source export, first prepare a draft outside the checkout. The directory contains `tb/*.json` from the pinned submissions, `epoch/benchmark_data.zip`, `litellm/prices.json`, `models-dev/api.json`, `openrouter/models.json`, and `gamebench/reasoning-variants.json`. The following example uses the December 20 export.
 
 ```bash
 bun run --silent data:refresh --from-raw "$EXPORT" --candidate > "$EXPORT/candidate.json"

@@ -1,4 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { deflateRawSync } from "node:zlib";
 import rawDataset from "../data/releases.json";
 import {
@@ -7,6 +11,7 @@ import {
   checkExhaustiveness,
   epochEffort,
   familyKey,
+  fetchInputs,
   hasDatasetChanges,
   parseCsv,
   pickTerminalBenchRuns,
@@ -16,11 +21,14 @@ import {
   readOpenRouter,
   readPricing,
   readZipEntries,
+  refresh,
   slugify,
   supersessionDates,
   validateDataset,
   validatePublication,
+  type Net,
 } from "../scripts/refresh-data";
+import { PRICING } from "./test-fixtures";
 import type { ModelRelease, ReleaseDataset } from "./types";
 
 const dataset = rawDataset as unknown as ReleaseDataset;
@@ -199,23 +207,184 @@ describe("reading the sources", () => {
     expect(epochEffort("gpt-6-2-astra-fallback_high")).toBeNull();
     expect(epochEffort("gpt-6-2-astra_pro")).toBeNull();
   });
+});
 
-  test("readPricing finds each lab's LiteLLM key and converts to dollars per million", () => {
-    const prices = {
-      "claude-opus-9-5": { input_cost_per_token: 4e-6, output_cost_per_token: 2e-5, cache_read_input_token_cost: 2e-7, max_input_tokens: 1_000_000 },
-      "gpt-9.1-sol": { input_cost_per_token: 2e-6, output_cost_per_token: 1e-5 },
-      "gemini/gemini-9-carbon": { input_cost_per_token: 2e-6, output_cost_per_token: 1e-5, max_input_tokens: 1_048_576 },
+describe("fetching the sources", () => {
+  const SUBMISSION = "https://raw.githubusercontent.com/run.json";
+  const MODELS_DEV = "https://models.dev/api.json";
+  const HOUR = Date.parse("2026-12-30T12:00:00Z");
+  const busy = (status: number, retryAfter?: string) => () =>
+    new Response("busy", { status, headers: retryAfter ? { "Retry-After": retryAfter } : {} });
+  const dropped = () => {
+    throw Object.assign(new Error("The socket connection was closed unexpectedly."), { code: "ECONNRESET" });
+  };
+
+  /**
+   * Every source, on a clock that only waiting moves. `trouble` holds what an
+   * address answers first, by a part of its URL; the last answer repeats if
+   * `down` names that part.
+   */
+  function sources(trouble: Record<string, (() => Response | Promise<Response>)[]> = {}, down = "") {
+    let now = HOUR;
+    const waits: number[] = [];
+    const asked: string[] = [];
+    const healthy = (url: string) => {
+      const { hostname } = new URL(url);
+      if (hostname === "api.github.com") return Response.json([{ name: "run.json", download_url: SUBMISSION }]);
+      if (url === SUBMISSION) return new Response("a run");
+      if (hostname === "epoch.ai") return new Response(zipOf({ "model_metadata.csv": "a,b\n1,2" }) as BodyInit);
+      return Response.json({ from: hostname });
     };
-    expect(readPricing(prices, "anthropic", "Claude Opus 9.5")).toEqual({
-      inputPer1M: 4,
-      outputPer1M: 20,
-      cachedInputPer1M: 0.2,
-      maxInputTokens: 1_000_000,
+    const net: Net = {
+      now: () => now,
+      sleep: async (ms) => {
+        waits.push(ms);
+        now += ms;
+      },
+      fetch: async (url) => {
+        asked.push(url);
+        const part = Object.keys(trouble).find((key) => url.includes(key));
+        const answers = part === undefined ? [] : trouble[part]!;
+        return ((part === down ? answers[0] : answers.shift()) ?? (() => healthy(url)))();
+      },
+    };
+    const tries = (part: string) => asked.filter((url) => url.includes(part)).length;
+    return { net, waits, tries, elapsed: () => now - HOUR };
+  }
+
+  /** Runs with the log quiet, and returns what it said. */
+  async function logged(run: () => Promise<unknown>): Promise<string[]> {
+    const warn = spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      await run();
+      return warn.mock.calls.map(([line]) => String(line));
+    } finally {
+      warn.mockRestore();
+    }
+  }
+
+  test("a source that recovers gives the same data as one that never failed", async () => {
+    const healthy = await fetchInputs(sources().net);
+    expect(healthy.tb).toEqual([{ name: "run.json", text: "a run" }]);
+    expect(healthy.modelsDev).toEqual({ from: "models.dev" });
+    const { net, waits, tries } = sources({
+      "run.json": [busy(429)],
+      "epoch.ai": [dropped, busy(500), busy(502), busy(504)],
+      litellm: [busy(503), dropped],
+      "models.dev": [busy(408)],
     });
-    expect(readPricing(prices, "openai", "GPT-9.1 Sol")?.cachedInputPer1M).toBeNull();
-    expect(readPricing(prices, "google", "Gemini 9 Carbon")?.maxInputTokens).toBe(1_048_576);
-    expect(readPricing(prices, "google", "Gemini 9 Neon")).toBeNull();
+    const log = await logged(async () => expect(await fetchInputs(net)).toEqual(healthy));
+    expect(["run.json", "epoch.ai", "litellm", "models.dev", "openrouter.ai"].map(tries)).toEqual([2, 5, 3, 2, 1]);
+    expect(waits.toSorted((a, b) => a - b)).toEqual([4000, 4000, 4000, 4000, 8000, 8000, 16_000, 32_000]);
+    expect(log[0]).toBe(`! ${SUBMISSION}: HTTP 429. Trying again in 4 s.`);
+    expect(log).toHaveLength(8);
   });
+
+  test("Retry-After sets the wait, in seconds or as a date", async () => {
+    const date = new Date(HOUR + 75_000).toUTCString();
+    const { net, waits } = sources({ "run.json": [busy(429, "30"), busy(403, date), busy(503, "1")] });
+    await logged(() => fetchInputs(net));
+    // The last one asks for less than the usual wait.
+    expect(waits).toEqual([30_000, 45_000, 16_000]);
+    const unreadable = sources({ "run.json": [busy(503, "soon")] });
+    await logged(() => fetchInputs(unreadable.net));
+    expect(unreadable.waits).toEqual([4000]);
+  });
+
+  test("a source that stays down fails the refresh and leaves the data as it was", async () => {
+    const dir = mkdtempSync(path.join(tmpdir(), "aicharts-refresh-"));
+    try {
+      const file = path.join(dir, "releases.json");
+      const published = JSON.stringify(dataset);
+      writeFileSync(file, published);
+      for (const [answer, problem] of [[busy(503), "HTTP 503"], [dropped, "The socket connection was closed unexpectedly."]] as const) {
+        const { net, tries, elapsed } = sources({ "models.dev": [answer] }, "models.dev");
+        await logged(async () => {
+          await expect(refresh([], file, net)).rejects.toThrow(`${MODELS_DEV}: ${problem} (5 tries)`);
+        });
+        expect(tries("models.dev")).toBe(5);
+        expect(elapsed()).toBe(60_000);
+        expect(readFileSync(file, "utf8")).toBe(published);
+        expect(readdirSync(dir)).toEqual(["releases.json"]);
+      }
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  });
+
+  test("all of the waiting ends within two minutes", async () => {
+    const hour = sources({ "run.json": [busy(429, "3600")] }, "run.json");
+    await expect(fetchInputs(hour.net)).rejects.toThrow(`${SUBMISSION}: HTTP 429, Retry-After 3600 (1 try)`);
+    expect(hour.waits).toEqual([]);
+
+    // The limit covers the run, not each file.
+    const slow = sources({ "run.json": [busy(429, "50")], "models.dev": [busy(429, "50"), busy(429, "50")] });
+    await logged(async () => {
+      await expect(fetchInputs(slow.net)).rejects.toThrow("models.dev/api.json: HTTP 429, Retry-After 50 (2 tries)");
+    });
+    expect(slow.elapsed()).toBe(100_000);
+  });
+
+  test("a source that never answers is cut off", async () => {
+    const { net } = sources();
+    let now = HOUR;
+    const silent: Net = {
+      ...net,
+      now: () => now,
+      fetch: (url, init) => {
+        if (url !== MODELS_DEV) return net.fetch(url, init);
+        return new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(init.signal!.reason)));
+      },
+    };
+    // The first request leaves 50 ms of the two minutes.
+    const late: Net = { ...silent, fetch: (url, init) => ((now = HOUR + 119_950), silent.fetch(url, init)) };
+    await expect(fetchInputs(late)).rejects.toThrow(`${MODELS_DEV}: The operation timed out. (1 try)`);
+  }, 5000);
+
+  test("a rate limit, a timeout or any server error is tried again", async () => {
+    // Cloudflare, in front of three of the sources, answers 520 to 530.
+    for (const status of [408, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529, 530]) {
+      const { net, tries } = sources({ "models.dev": [busy(status)] });
+      const log = await logged(() => fetchInputs(net));
+      expect(log).toEqual([`! ${MODELS_DEV}: HTTP ${status}. Trying again in 4 s.`]);
+      expect(tries("models.dev")).toBe(2);
+    }
+  });
+
+  test("an answer that waiting won't change is final", async () => {
+    for (const status of [400, 401, 403, 404, 410]) {
+      const { net, waits } = sources({ "run.json": [busy(status)] });
+      await expect(fetchInputs(net)).rejects.toThrow(`${SUBMISSION}: HTTP ${status} (1 try)`);
+      expect(waits).toEqual([]);
+    }
+  });
+
+  test("a download cut off part way starts again", async () => {
+    let requests = 0;
+    const server = createServer((socket) => {
+      socket.on("error", () => {});
+      socket.once("data", () => {
+        const body = '{"from":"a real connection"}';
+        const head = `HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n`;
+        if (++requests > 1) socket.end(head + body);
+        else socket.write(head + body.slice(0, 9), () => setTimeout(() => socket.destroy(), 20));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const { port } = server.address() as { port: number };
+      const { net, waits } = sources();
+      const real: Net = {
+        ...net,
+        fetch: (url, init) => (url === MODELS_DEV ? fetch(`http://127.0.0.1:${port}/`, init) : net.fetch(url, init)),
+      };
+      await logged(async () => expect((await fetchInputs(real)).modelsDev).toEqual({ from: "a real connection" }));
+      expect(requests).toBe(2);
+      expect(waits).toEqual([4000]);
+    } finally {
+      server.close();
+    }
+  }, 5000);
 });
 
 describe("choosing one Terminal-Bench run per model", () => {
@@ -343,6 +512,7 @@ describe("building releases", () => {
         prices: { "gpt-9.1-sol": { input_cost_per_token: 2e-6, output_cost_per_token: 1e-5, max_input_tokens: 922_000 } },
       },
       "2027-03-05",
+      null,
     );
     const mine = ds.releases.filter((r) => r.slug.startsWith("gpt-9"));
     expect(mine.map((r) => [r.slug, r.name, r.releaseDate, r.supersededOn, r.deprecated])).toEqual([
@@ -350,7 +520,7 @@ describe("building releases", () => {
       ["gpt-9-sol", "GPT-9 Sol", "2027-01-10", "2027-03-01", true],
     ]);
     const [sol91, sol] = mine as [ReleaseDataset["releases"][number], ReleaseDataset["releases"][number]];
-    expect(sol91.pricing).toEqual({ inputPer1M: 2, outputPer1M: 10, cachedInputPer1M: null, maxInputTokens: 922_000 });
+    expect(sol91.pricing).toEqual({ ...PRICING, cachedInputPer1M: null, maxInputTokens: 922_000 });
     expect(sol91.terminalBench?.accuracy).toBe(61.52);
     expect(sol91.epoch).toEqual([
       { benchmark: "gpqaDiamond", effort: "high", score: 85, stderr: 2, runOn: "2027-03-02" },
@@ -514,7 +684,7 @@ describe("refresh invariants", () => {
       ],
     });
     const modelsDev = readModelsDev({
-      zhipuai: {
+      zai: {
         models: {
           "glm-5.4": {
             name: "GLM-5.4",
@@ -527,17 +697,23 @@ describe("refresh invariants", () => {
         },
       },
     });
-    expect(readPricing({}, "deepseek", "DeepSeek V4.1 Flash 1214", openRouter, modelsDev)).toEqual({
+    const flash = { provider: "deepseek", slug: "deepseek-v4-1-flash-1214", name: "DeepSeek V4.1 Flash 1214" } as const;
+    expect(readPricing(flash, { prices: {}, openRouter, modelsDev })).toEqual({
+      ...PRICING,
       inputPer1M: 0.02,
       outputPer1M: 0.1,
       cachedInputPer1M: null,
       maxInputTokens: 131_072,
+      source: "openrouter",
     });
-    expect(readPricing({}, "zai", "GLM-5.4", openRouter, modelsDev)).toEqual({
+    const glm = { provider: "zai", slug: "glm-5-4", name: "GLM-5.4" } as const;
+    expect(readPricing(glm, { prices: {}, openRouter, modelsDev })).toEqual({
+      ...PRICING,
       inputPer1M: 1.4,
       outputPer1M: 4.4,
       cachedInputPer1M: 0.2,
       maxInputTokens: 200_000,
+      source: "models-dev",
     });
     expect(slugify("Qwen 3.8 Max")).toBe("qwen3-8-max");
     expect(familyKey("qwen4-max")).toBe("qwen-max");
@@ -600,7 +776,7 @@ describe("refresh invariants", () => {
         ],
       },
       modelsDev: {
-        zhipuai: {
+        zai: {
           models: {
             "glm-5.4": {
               name: "GLM-5.4",
@@ -614,7 +790,7 @@ describe("refresh invariants", () => {
         },
       },
     };
-    const built = buildDataset(raw, "2026-12-23");
+    const built = buildDataset(raw, "2026-12-23", null);
     const report = checkExhaustiveness(raw, built);
     expect(report.droppedTerminalBench).toEqual([]);
     expect(report.droppedEpoch).toEqual([]);
