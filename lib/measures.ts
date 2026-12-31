@@ -79,6 +79,19 @@ export function leadGameBench(release: ModelRelease) {
   return { score: top.score.toFixed(1), cost: formatUsd(top.costPerProgramUsd), effort: effortName(top.effort) };
 }
 
+/** These exact cells determine whether a model page has changed since the last refresh. */
+export function codingSettings(r: ModelRelease) {
+  return {
+    cursor: (r.cursorBench ?? []).map(row => ({
+      effort: effortName(row.effort), score: row.score.toFixed(1) + "%", cost: formatUsd(row.costPerTaskUsd),
+      tokens: row.tokensPerTask.toLocaleString("en-US"), steps: row.stepsPerTask?.toLocaleString("en-US") ?? "—",
+    })),
+    game: (r.gameBench ?? []).map(row => ({
+      effort: effortName(row.effort), score: row.score.toFixed(1), cost: formatUsd(row.costPerProgramUsd), basis: row.costBasis,
+    })),
+  };
+}
+
 /**
  * What two releases can be compared on: Terminal-Bench when both have a run,
  * and each Epoch benchmark both have a score on.

@@ -724,6 +724,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
           )}
         </section>
         <nav className="data-note" aria-label="Benchmark reports and cost tools">
+          <a href="/models">New model releases</a> · <a href="/models/local">Local coding models</a> ·{" "}
           <a href="/compare">AI model comparisons</a> · <a href="/subscriptions">Subscription benchmarks</a> · <a href="/benchmarks/terminal-bench">Terminal-Bench leaderboard</a> · <a href="/effort">Compare reasoning settings</a>
         </nav>
         <p className="data-note">

@@ -212,6 +212,7 @@ describe("reading the sources", () => {
 describe("fetching the sources", () => {
   const SUBMISSION = "https://raw.githubusercontent.com/run.json";
   const MODELS_DEV = "https://models.dev/api.json";
+  const CATALOG = "https://models.dev/catalog.json";
   const HOUR = Date.parse("2026-12-30T12:00:00Z");
   const busy = (status: number, retryAfter?: string) => () =>
     new Response("busy", { status, headers: retryAfter ? { "Retry-After": retryAfter } : {} });
@@ -267,14 +268,15 @@ describe("fetching the sources", () => {
     const healthy = await fetchInputs(sources().net);
     expect(healthy.tb).toEqual([{ name: "run.json", text: "a run" }]);
     expect(healthy.modelsDev).toEqual({ from: "models.dev" });
+    expect(healthy.modelsCatalog).toEqual({ from: "models.dev" });
     const { net, waits, tries } = sources({
       "run.json": [busy(429)],
       "epoch.ai": [dropped, busy(500), busy(502), busy(504)],
       litellm: [busy(503), dropped],
-      "models.dev": [busy(408)],
+      [MODELS_DEV]: [busy(408)],
     });
     const log = await logged(async () => expect(await fetchInputs(net)).toEqual(healthy));
-    expect(["run.json", "epoch.ai", "litellm", "models.dev", "openrouter.ai"].map(tries)).toEqual([2, 5, 3, 2, 1]);
+    expect(["run.json", "epoch.ai", "litellm", MODELS_DEV, CATALOG, "openrouter.ai"].map(tries)).toEqual([2, 5, 3, 2, 1, 1]);
     expect(waits.toSorted((a, b) => a - b)).toEqual([4000, 4000, 4000, 4000, 8000, 8000, 16_000, 32_000]);
     expect(log[0]).toBe(`! ${SUBMISSION}: HTTP 429. Trying again in 4 s.`);
     expect(log).toHaveLength(8);
@@ -297,12 +299,12 @@ describe("fetching the sources", () => {
       const file = path.join(dir, "releases.json");
       const published = JSON.stringify(dataset);
       writeFileSync(file, published);
-      for (const [answer, problem] of [[busy(503), "HTTP 503"], [dropped, "The socket connection was closed unexpectedly."]] as const) {
-        const { net, tries, elapsed } = sources({ "models.dev": [answer] }, "models.dev");
+      for (const [url, answer, problem] of [[MODELS_DEV, busy(503), "HTTP 503"], [MODELS_DEV, dropped, "The socket connection was closed unexpectedly."], [CATALOG, busy(503), "HTTP 503"]] as const) {
+        const { net, tries, elapsed } = sources({ [url]: [answer] }, url);
         await logged(async () => {
-          await expect(refresh([], file, net)).rejects.toThrow(`${MODELS_DEV}: ${problem} (5 tries)`);
+          await expect(refresh([], file, net)).rejects.toThrow(`${url}: ${problem} (5 tries)`);
         });
-        expect(tries("models.dev")).toBe(5);
+        expect(tries(url)).toBe(5);
         expect(elapsed()).toBe(60_000);
         expect(readFileSync(file, "utf8")).toBe(published);
         expect(readdirSync(dir)).toEqual(["releases.json"]);
@@ -318,7 +320,7 @@ describe("fetching the sources", () => {
     expect(hour.waits).toEqual([]);
 
     // The limit covers the run, not each file.
-    const slow = sources({ "run.json": [busy(429, "50")], "models.dev": [busy(429, "50"), busy(429, "50")] });
+    const slow = sources({ "run.json": [busy(429, "50")], [MODELS_DEV]: [busy(429, "50"), busy(429, "50")] });
     await logged(async () => {
       await expect(fetchInputs(slow.net)).rejects.toThrow("models.dev/api.json: HTTP 429, Retry-After 50 (2 tries)");
     });
@@ -344,10 +346,10 @@ describe("fetching the sources", () => {
   test("a rate limit, a timeout or any server error is tried again", async () => {
     // Cloudflare, in front of three of the sources, answers 520 to 530.
     for (const status of [408, 425, 429, 500, 502, 503, 504, 520, 522, 524, 529, 530]) {
-      const { net, tries } = sources({ "models.dev": [busy(status)] });
+      const { net, tries } = sources({ [MODELS_DEV]: [busy(status)] });
       const log = await logged(() => fetchInputs(net));
       expect(log).toEqual([`! ${MODELS_DEV}: HTTP ${status}. Trying again in 4 s.`]);
-      expect(tries("models.dev")).toBe(2);
+      expect(tries(MODELS_DEV)).toBe(2);
     }
   });
 
@@ -576,7 +578,7 @@ describe("refresh invariants", () => {
     const recordOnly = { ...kept, modifiedOn: today };
     const both = { modifiedOn: today, pageModifiedOn: today };
     // The refresh builds each record afresh, without either date.
-    const { modifiedOn: _, pageModifiedOn: __, ...built } = dataset.releases.find(
+    const { modifiedOn: _, pageModifiedOn: __, comparisonModifiedOn: ___, editorTurnModifiedOn: ____, ...built } = dataset.releases.find(
       (r) => r.terminalBench && r.pricing && r.epoch.length > 0 && r.gameBench?.length && r.cursorBench?.length,
     )!;
     const cursorBench = built.cursorBench!.map((row) => ({ ...row, score: row.score + 1 }));
@@ -597,14 +599,30 @@ describe("refresh invariants", () => {
       expect(changeDates(built, undefined, today)).toEqual(both);
     });
 
-    test("curve results a page leaves out move only the record", () => {
+    test("a cached rate keeps the earlier comparison date until a shared fact changes", () => {
+      const prior = { ...built, ...kept };
+      const next = { ...built, pricing: { ...built.pricing!, cachedInputPer1M: 0.123456 } };
+      const afterCache = { ...both, comparisonModifiedOn: kept.pageModifiedOn, editorTurnModifiedOn: today };
+      expect(changeDates(next, prior, today)).toEqual(afterCache);
+      const replay = { ...next, ...afterCache };
+      expect(changeDates(next, replay, "2026-12-30")).toEqual(afterCache);
+      expect(changeDates({ ...next, cursorBench }, replay, "2026-12-30")).toEqual({
+        ...afterCache, modifiedOn: "2026-12-30", pageModifiedOn: "2026-12-30",
+      });
+      expect(changeDates({ ...next, pricing: { ...next.pricing, cachedInputPer1M: null } }, replay, today)).toEqual(afterCache);
+      expect(changeDates({ ...next, pricing: { ...next.pricing, outputPer1M: 123 } }, replay, "2026-12-30"))
+        .toEqual({ modifiedOn: "2026-12-30", pageModifiedOn: "2026-12-30" });
+    });
+
+    const settingsOnly = { ...both, comparisonModifiedOn: kept.pageModifiedOn };
+    test("adding and removing measured settings changes the model page, leaving pair dates alone", () => {
       const prior = { ...built, ...kept };
       for (const next of [
         { ...built, gameBench: built.gameBench!.slice(1) },
         { ...built, gameBench: undefined },
         { ...built, cursorBench },
       ]) {
-        expect(changeDates(next, prior, today)).toEqual(recordOnly);
+        expect(changeDates(next, prior, today)).toEqual(settingsOnly);
       }
       for (const next of [
         { ...built, pricing: { ...built.pricing!, inputPer1M: built.pricing!.inputPer1M + 1 } },
@@ -616,31 +634,28 @@ describe("refresh invariants", () => {
       }
     });
 
-    test("a GameBench 2 result that leads a page moves its date when the wording changes", () => {
+    test("a GameBench 2 result moves the page date when the table or lead changes", () => {
       const row = built.gameBench![0]!;
       const low = { ...row, effort: "low" as const, score: 41.52, costPerProgramUsd: 0.1234 };
       const high = { ...row, effort: "high" as const, score: 68.5091, costPerProgramUsd: 0.6037 };
       const led = { ...built, terminalBench: null, epoch: [], gameBench: [low, high] };
       const prior = { ...led, ...kept };
       expect(changeDates(led, prior, today)).toEqual(kept);
+      expect(changeDates({ ...led, gameBench: [low, { ...high, score: 68.5077, costPerProgramUsd: 0.6041 }] },
+        prior, today)).toEqual(recordOnly);
       for (const next of [
         { ...led, cursorBench },
         { ...led, gameBench: [{ ...low, score: 60, costPerProgramUsd: 9 }, high] },
-        { ...led, gameBench: [low, { ...high, score: 68.5077, costPerProgramUsd: 0.6041 }] },
         { ...led, gameBench: [high] },
-      ]) {
-        expect(changeDates(next, prior, today)).toEqual(recordOnly);
-      }
-      for (const next of [
         { ...led, gameBench: [low, { ...high, score: 68.56 }] },
         { ...led, gameBench: [low, { ...high, costPerProgramUsd: 0.61 }] },
         { ...led, gameBench: [low, { ...high, effort: "max" as const }] },
         { ...led, gameBench: [{ ...low, score: 70 }, high] },
         { ...led, gameBench: undefined },
-        { ...led, epoch: built.epoch },
       ]) {
-        expect(changeDates(next, prior, today)).toEqual(both);
+        expect(changeDates(next, prior, today)).toEqual(settingsOnly);
       }
+      expect(changeDates({ ...led, epoch: built.epoch }, prior, today)).toEqual(both);
     });
   });
 
@@ -653,6 +668,10 @@ describe("refresh invariants", () => {
     for (const dates of [
       { pageModifiedOn: undefined },
       { pageModifiedOn: "December 29" },
+      { comparisonModifiedOn: "2098-01-02" },
+      { comparisonModifiedOn: "invalid" },
+      { editorTurnModifiedOn: "2098-01-02" },
+      { editorTurnModifiedOn: "2020-01-01" },
       { modifiedOn: "2026-12-20", pageModifiedOn: "2026-12-21" },
       { modifiedOn: "2099-01-01" },
     ]) {

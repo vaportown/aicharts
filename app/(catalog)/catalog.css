@@ -39,6 +39,8 @@
   margin-top: 24px;
 }
 
+.catalog-page code, .catalog-page .page-head h1 { overflow-wrap: anywhere }
+
 .catalog-page section > .table-scroll + p {
   margin-top: 12px;
 }

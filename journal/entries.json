@@ -1,5 +1,17 @@
 [
   {
+    "slug": "local-coding-and-model-updates",
+    "date": "2026-12-31",
+    "title": "Find a local coding model and follow new releases",
+    "summary": "Filter Vapor’s OpenCode choices by memory, disk space, and whether you need to edit files. See hosted prices before benchmark results arrive and compare CursorBench and GameBench 2 settings on model pages. Follow changes by RSS or read the index at /api/models.",
+    "category": "New",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "Check which local models fit",
+      "href": "/models/local"
+    }
+  },
+  {
     "slug": "subscription-windows-2026-12-30",
     "date": "2026-12-30",
     "title": "Five more Claude and Codex quota windows",

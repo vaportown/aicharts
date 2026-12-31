@@ -54,8 +54,10 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field(
         "pageModifiedOn",
         "string",
-        "Last change to what its model and comparison pages show, YYYY-MM-DD. GameBench 2 and CursorBench results those pages leave out move only modifiedOn.",
+        "Last change to facts on its model page, YYYY-MM-DD. Changes beyond the displayed precision of coding results move only modifiedOn.",
       ),
+      field("comparisonModifiedOn", "optional string", "Last change excluding the cached input rate and coding settings, YYYY-MM-DD. Omitted when it matches pageModifiedOn."),
+      field("editorTurnModifiedOn", "optional string", "Date for comparisons that price a cached editor turn, YYYY-MM-DD. Present when later than comparisonModifiedOn."),
       field("deprecated", "boolean", "true once a newer release in the same line has come out."),
       field("supersededOn", "string or null", "The day that newer release came out; null while the model is current."),
       field("openWeight", "boolean", "true when the lab publishes downloadable weights (from OpenRouter, models.dev or the lab's own page)."),

@@ -1,5 +1,9 @@
 import { ImageResponse } from "next/og";
 import { catalog } from "@/lib/catalog";
+import { builds, diskGiB, reviewed, vapor } from "@/lib/coding-models";
+import { formatPrice } from "@/lib/format";
+import { listings } from "@/lib/listings";
+import { listingGrade } from "@/lib/model-index";
 import { commonScore } from "@/lib/copy";
 import { compatible } from "@/lib/evidence";
 import { effortName } from "@/lib/measures";
@@ -23,6 +27,23 @@ function preview(release: ModelRelease, shared: ReturnType<typeof commonScore>, 
 
 export async function GET(request: Request, { params }: { params: Promise<{ item: string }> }) {
   const { item } = await params;
+  if (item === "local") {
+    return card("Local coding models for OpenCode", `Vapor ${vapor.version} ${vapor.channel}`, vapor.reviewedOn,
+      builds.map(b => ({
+        name: b.title, note: `${b.ramLabel} · ${diskGiB(b)} GiB free`, value: reviewed(b) ? "Edit with review" : "Read and search",
+      })), "Compare setup estimates for Ollama. Vapor checks the installed build before offering tools.");
+  }
+  const listing = listings.find(r => r.slug === item);
+  if (listing) {
+    const run = listingGrade(listing);
+    const notes = listing.status === "unconfirmed" ? "Availability is unconfirmed. These are the last recorded prices."
+      : run ? `${run.agent} passed ${run.successes} of ${run.trials} trials on Terminal-Bench ${run.version}.`
+      : `${listing.contextTokens.toLocaleString("en-US")} context tokens. No reviewed Terminal-Bench result.`;
+    return card(listing.name, "OpenRouter prices", listing.asOf, [
+      { name: "Input", note: "Per million tokens", value: formatPrice(listing.inputPer1M) },
+      { name: "Output", note: "Per million tokens", value: formatPrice(listing.outputPer1M) },
+    ], notes);
+  }
   if (item === "retry-or-switch") {
     const { state, invalid } = scenarioFrom(new URL(request.url).searchParams);
     if (invalid) return new Response("Unknown study settings", { status: 400 });
@@ -58,7 +79,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ item
   return card(title, label, date, rows.map((row, i) => preview(row, common, i)), notes);
 }
 
-function card(title: string, label: string, date: string, rows: ReturnType<typeof preview>[], notes: string) {
+type CardRow = { name: string; note: string; value: number | string | null };
+
+function card(title: string, label: string, date: string, rows: CardRow[], notes: string) {
   return new ImageResponse(<div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: "54px 64px", backgroundColor: "#f7f8fa", color: "#111827" }}>
     <div style={{display:"flex",justifyContent:"space-between",fontSize:27,color:"#405068"}}><b>aicharts</b><span>{label} · {date}</span></div>
     <div style={{display:"flex",fontSize:title.length > 40 ? 40 : 49,fontWeight:700,marginTop:36,marginBottom:22}}>{title}</div>
@@ -67,9 +90,9 @@ function card(title: string, label: string, date: string, rows: ReturnType<typeo
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between"}}>
           <span style={{fontSize:30,fontWeight:700}}>{data.name}</span>
           <span style={{fontSize:22,color:"#465366"}}>{data.note}</span>
-          <span style={{fontSize:35}}>{data.value === null ? "n/a" : `${data.value.toFixed(2)}%`}</span>
+          <span style={{fontSize:35}}>{typeof data.value === "number" ? `${data.value.toFixed(2)}%` : data.value ?? "n/a"}</span>
         </div>
-        {data.value !== null && <div style={{display:"flex",background:"#dcdfe7",height:13,marginTop:9,borderRadius:8}}>
+        {typeof data.value === "number" && <div style={{display:"flex",background:"#dcdfe7",height:13,marginTop:9,borderRadius:8}}>
           <div style={{width:`${data.value}%`,background:i ? "#07856c" : "#3058c8",borderRadius:8}} />
         </div>}
       </div>;

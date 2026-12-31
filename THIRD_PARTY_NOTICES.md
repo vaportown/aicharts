@@ -2,6 +2,12 @@
 
 The explorer uses reduced extracts of the published results below. aicharts matches results to release catalog IDs and keeps the tested effort settings and chart metrics for the matched models.
 
+## Coding models
+
+The [model index](https://aicharts.io/api/models) includes model identifiers and release metadata from [models.dev](https://github.com/anomalyco/models.dev) (MIT, Copyright 2025 models.dev) and dated route prices and context windows from [OpenRouter](https://openrouter.ai/models). Each listing links to both sources. The [local chooser](https://aicharts.io/models/local) links to Ollama tags and the original model cards for each published comparison. Publisher scores describe their respective evaluation setups.
+
+The OpenCode mark and status colors come from [Vapor UI 0.1.15](https://github.com/vaportown/vapor-ui/tree/v0.1.15). The [Vapor UI license](public/model-marks/VAPOR-UI-LICENSE.txt) and [LobeHub license](public/model-marks/LICENSE.txt) accompany the assets.
+
 ## Terminal-Bench
 
 The [Terminal-Bench submissions](https://github.com/harbor-framework/terminal-bench/tree/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/leaderboard/submissions) use the [Apache 2.0 license](https://github.com/harbor-framework/terminal-bench/blob/3bfa2d17161485ac92f5c40abc1a585e2b8460a7/LICENSE), reproduced below. aicharts links the original submissions to the [4.1 leaderboard](https://www.tbench.ai/?version=4.1) and the [publisher’s regrade notes](https://www.tbench.ai/news/terminal-bench-4-1). The December 20, 2026 study computes aggregate counts, price coverage, and comparisons from published results. The study excludes task text, agent traces, and solutions.

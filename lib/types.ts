@@ -140,8 +140,12 @@ export type ModelRelease = Readonly<{
   provider: ProviderId;
   releaseDate: string;
   modifiedOn?: string;
-  /** Last change to what its model and comparison pages show. */
+  /** Last change to facts on the model page. */
   pageModifiedOn?: string;
+  /** Earlier date for comparisons that omit coding curves and cached input rates. */
+  comparisonModifiedOn?: string;
+  /** When a newer cached rate also appears on a comparison with an editor turn. */
+  editorTurnModifiedOn?: string;
   deprecated: boolean;
   supersededOn: string | null;
   /** True when the lab publishes downloadable weights. */

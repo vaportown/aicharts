@@ -6,7 +6,6 @@ import sitemap from "@/app/sitemap";
 import { changeDates } from "../scripts/refresh-data";
 import { catalog, isComparable } from "./catalog";
 import { showsEditorTurn } from "./editor-turn";
-import { leadGameBench } from "./measures";
 import { comparisonEdit, modelPageDate, pairPageDate, turnEdit } from "./page-dates";
 import type { ModelRelease } from "./types";
 
@@ -30,7 +29,7 @@ async function renderPages(): Promise<Map<string, string>> {
 
 const later = "2099-01-01";
 
-test("new curve results date only the pages they change", async () => {
+test("curve and cached price changes date only the pages they change", async () => {
   const before = await renderPages();
   const originals = releases.map((r) => ({ ...r }));
 
@@ -40,12 +39,12 @@ test("new curve results date only the pages they change", async () => {
       for (const r of releases) Object.assign(r, edit(r));
       const after = await renderPages();
       const changed = [...before.keys()].filter((path) => before.get(path) !== after.get(path));
-      const moved = new Set(
-        releases.filter((r, i) => changeDates(r, originals[i], later).pageModifiedOn === later).map((r) => r.slug),
-      );
+      const refreshed = new Map(releases.map((r, i) => [r.slug, { ...r, ...changeDates(r, originals[i], later) }]));
       const dated = [
-        ...pairs.filter((p) => moved.has(p.first.slug) || moved.has(p.second.slug)).map((p) => `/compare/${p.slug}`),
-        ...releases.filter((r) => moved.has(r.slug)).map((r) => `/models/${r.slug}`),
+        ...pairs.filter(({ first, second }) => pairPageDate({
+          first: refreshed.get(first.slug)!, second: refreshed.get(second.slug)!,
+        }) === later).map((p) => `/compare/${p.slug}`),
+        ...releases.filter((r) => modelPageDate(refreshed.get(r.slug)!) === later).map((r) => `/models/${r.slug}`),
       ];
       expect(changed).toEqual(dated);
       return changed;
@@ -54,33 +53,39 @@ test("new curve results date only the pages they change", async () => {
     }
   }
 
-  // Every row but the best GameBench 2 result, which keeps its lead and changes only
-  // in the digits that its page rounds off.
+  // Digits that the model's tables round off do not move the date.
   const unseen = await changedPages(({ gameBench, cursorBench }) => {
-    const best = Math.max(...(gameBench ?? []).map((row) => row.score));
     return {
       ...(gameBench && {
         gameBench: gameBench.map((row) => ({
           ...row,
-          score: row.score === best ? Number(best.toFixed(1)) + 0.04 : row.score / 2,
+          score: Number(row.score.toFixed(1)) + 0.001,
         })),
       }),
       ...(cursorBench && {
-        cursorBench: cursorBench.map((row) => ({ ...row, score: row.score / 2, costPerTaskUsd: row.costPerTaskUsd * 3 })),
+        cursorBench: cursorBench.map((row) => ({ ...row, score: Number(row.score.toFixed(1)) + 0.001 })),
       }),
     };
   });
   expect(unseen).toEqual([]);
 
-  const rescored = await changedPages(({ gameBench }) => ({
+  const rescored = await changedPages(({ gameBench, cursorBench }) => ({
     ...(gameBench && { gameBench: gameBench.map((row) => ({ ...row, score: row.score + 1 })) }),
+    ...(cursorBench && { cursorBench: cursorBench.map(row => ({ ...row, score: row.score / 2, costPerTaskUsd: row.costPerTaskUsd * 3 })) }),
   }));
-  expect(rescored).toEqual(releases.filter(leadGameBench).map((r) => `/models/${r.slug}`));
+  expect(rescored).toEqual(releases.filter(r => r.gameBench?.length || r.cursorBench?.length).map((r) => `/models/${r.slug}`));
+
+  const cache = await changedPages(({ pricing }) => pricing
+    ? { pricing: { ...pricing, cachedInputPer1M: (pricing.cachedInputPer1M ?? 0) + 0.1 } } : {});
+  expect(cache.some((url) => url.startsWith("/compare/"))).toBe(true);
+  expect(cache.filter((url) => url.startsWith("/compare/")).length).toBeLessThan(pairs.length);
 }, 60_000);
 
 test("a page takes the latest date of what it shows", () => {
   const record = (r: ModelRelease): ModelRelease => ({ ...r, modifiedOn: later });
-  const shown = (r: ModelRelease): ModelRelease => ({ ...record(r), pageModifiedOn: later });
+  const shown = (r: ModelRelease): ModelRelease => ({
+    ...record(r), pageModifiedOn: later, comparisonModifiedOn: undefined, editorTurnModifiedOn: undefined,
+  });
   for (const pair of pairs) {
     const { first, second } = pair;
     expect(pairPageDate({ first: record(first), second: record(second) })).toBe(pairPageDate(pair));

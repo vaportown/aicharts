@@ -112,6 +112,20 @@ export default function ApiPage() {
         Live weekly subscription allowance measurements and SemiAnalysis reference estimates are published at{" "}
         <a href="/api/subscriptions">/api/subscriptions</a> (see <a href="/subscriptions">/subscriptions</a>).
       </p>
+      <section aria-labelledby="models">
+        <h2 id="models">Find new releases and local coding models</h2>
+        <p><a href="/api/models">GET /api/models</a> includes each model’s canonical URL, release date, last page change,
+          sources, and prices in US dollars per million tokens. Follow <a href="/models/feed.xml">the RSS feed</a> for changes.</p>
+        <pre className="code-block" tabIndex={0}><code>{`curl -fsS ${SITE_URL}/api/models | jq '
+  .vapor.builds[] | {id, ramLabel, requiredFreeGiB, editWithReview}'`}</code></pre>
+        <p>In schema 1, <code>models</code> includes benchmark catalog releases and corroborated OpenRouter listings.
+          A listing keeps its URL when it joins the release catalog. An unconfirmed listing retains its dated prices.
+          A null <code>terminalBench</code> means we have no matched result. Zero means the setup passed no trials.</p>
+        <p><code>openCode</code> identifies a paid route and whether it appears in the stable or prerelease build of Vapor.
+          The <a href="/models/local">local chooser</a> reads the same build IDs and disk requirements as <code>vapor.builds</code>.
+          Compare <code>publisherComparisons</code> within one task and version.
+          The separate <code>localOpenCodeRuns</code> array holds measurements of specific builds in OpenCode.</p>
+      </section>
       <section aria-labelledby="endpoint">
         <h2 id="endpoint">Endpoint</h2>
         <pre className="code-block" tabIndex={0}>

@@ -37,7 +37,11 @@ describe("API reference", () => {
   for (const [id, objects, inline] of cases) {
     test(`lists every ${id} field in the order the data has them`, () => {
       expect(objects.length).toBeGreaterThan(0);
-      expect(keyOrders(objects, inline)).toEqual([documented(id)]);
+      for (const order of keyOrders(objects, inline)) {
+        const names = documented(id);
+        const optional = id === "release" ? ["comparisonModifiedOn", "editorTurnModifiedOn"] : [];
+        expect(order).toEqual(names.filter(name => !optional.includes(name) || order.includes(name)));
+      }
     });
   }
 

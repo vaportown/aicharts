@@ -49,6 +49,22 @@ function inTemporaryDirectory<T>(run: (dir: string) => T): T {
 const succeeds = (step: Step, cwd: string, env: Readonly<Record<string, string | undefined>>, standIns = "") =>
   Bun.spawnSync(["/bin/bash", "-e", "-c", `${standIns}\n${step.run}`], { cwd, env: { PATH: "/dev/null", ...env } }).success;
 
+test("a release or a listing alone starts delivery at each of the five scheduled checks", () => {
+  expect(refresh.on.schedule).toEqual([{ cron: "23 1,6,11,16,21 * * *" }]);
+  const check = steps.find((step) => step.id === "refresh")!;
+  for (const file of ["data/releases.json", "data/listings.json"]) {
+    expect(steps[delivery]!.run!.split("\n").find(line => line.trim().startsWith("git add "))?.split(" ")).toContain(file);
+    inTemporaryDirectory((cwd) => {
+      const GITHUB_OUTPUT = path.join(cwd, "output");
+      expect(succeeds(check, cwd, { GITHUB_OUTPUT }, `
+        bun() { :; }
+        git() { [[ " $* " != *" ${file} "* ]]; }
+      `)).toBe(true);
+      expect(readFileSync(GITHUB_OUTPUT, "utf8")).toBe("changed=true\n");
+    });
+  }
+});
+
 test("a scheduled refresh runs CI's checks on what it delivers", () => {
   // The refresh reports Required itself, so it covers every job that Required needs.
   expect(ci.jobs.required!.needs).toEqual(["checks"]);
