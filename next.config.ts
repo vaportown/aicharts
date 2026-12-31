@@ -73,6 +73,10 @@ export function siteRedirects(): Redirect[] {
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  async rewrites() {
+    // The public proof belongs at the site root. Keep its value out of build logs and route manifests.
+    return [{ source: "/:proof([0-9a-f]{32}).txt", destination: "/api/indexnow/:proof" }];
+  },
   async redirects() {
     return [
       {

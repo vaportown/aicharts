@@ -5,6 +5,7 @@ import path from "node:path";
 import { YAML } from "bun";
 
 type Step = Readonly<{
+  name?: string;
   id?: string;
   if?: string;
   uses?: string;
@@ -35,6 +36,7 @@ const delivery = steps.findIndex((step) => step.run?.includes("gh pr merge"));
 const merged = "refresh-merged";
 const onPullRequest = "github.event_name == 'pull_request'";
 const onMerge = "github.event_name == 'repository_dispatch'";
+const publication = "github.repository == 'vaportown/aicharts' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || github.event_name == 'repository_dispatch')";
 
 function inTemporaryDirectory<T>(run: (dir: string) => T): T {
   const dir = mkdtempSync(path.join(tmpdir(), "aicharts-workflows-"));
@@ -65,12 +67,25 @@ test("a release or a listing alone starts delivery at each of the five scheduled
   }
 });
 
+test("only a main publication can notify search engines, once, after the browser checks", () => {
+  const steps = checksJob.steps!;
+  expect(steps.at(-2)?.run).toBe("bun run check:journal:browser");
+  expect(steps.at(-1)).toEqual({
+    name: "Notify IndexNow of published model changes",
+    if: publication,
+    env: { INDEXNOW_KEY: "${{ secrets.AICHARTS_INDEXNOW_KEY }}" },
+    run: "bun scripts/notify-models.ts --send",
+  });
+  expect(steps.filter(s => s.if === publication)).toHaveLength(1);
+  expect(JSON.stringify([ci, refresh]).match(/AICHARTS_INDEXNOW_KEY/g)).toHaveLength(1);
+});
+
 test("a scheduled refresh runs CI's checks on what it delivers", () => {
   // The refresh reports Required itself, so it covers every job that Required needs.
   expect(ci.jobs.required!.needs).toEqual(["checks"]);
-  // Two steps do not apply: only pull requests check the changelog reason, which the
-  // refresh commit carries, and the merge that CI switches to comes later.
-  const ciSteps = checksJob.steps!.filter((step) => step.if !== onPullRequest && step.if !== onMerge);
+  // A refresh already carries the changelog reason. Checking out the merge and
+  // notifying search engines both happen only after the data passes every gate.
+  const ciSteps = checksJob.steps!.filter((step) => step.if !== onPullRequest && step.if !== onMerge && step.if !== publication);
   expect(ciSteps.filter((step) => step.run && step.if)).toEqual([]);
   const all = work(ciSteps);
   const setup = all.filter((item, index) => index < all.indexOf("bun run check") || item.includes(" install "));
