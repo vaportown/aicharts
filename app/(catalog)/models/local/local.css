@@ -1,0 +1,113 @@
+.local-page .page-head h1 { display: block; text-wrap: balance }
+.local-page .page-head h1::before {
+  content: "";
+  display: inline-block;
+  width: .88em;
+  height: .88em;
+  margin-right: .16em;
+  vertical-align: -.05em;
+  background: currentColor;
+  mask: url("/model-marks/opencode.svg") center / contain no-repeat;
+}
+.local-chooser {
+  --fits: var(--vapor-status-success);
+  --missing: var(--vapor-status-warning);
+  padding: clamp(14px, 3vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.local-options {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  align-items: end;
+  gap: 16px;
+}
+.local-options legend { color: var(--fg-muted); font-size: 13px; font-weight: 550; padding: 0 }
+.local-options fieldset { min-width: 0; margin: 0; padding: 0; border: none }
+.local-tasks {
+  display: flex;
+  width: 100%;
+  margin-top: 5px;
+  background: var(--surface-subtle);
+  color: var(--fg);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  font-size: 14px;
+  min-height: 44px;
+  padding: 3px;
+}
+.local-tasks button {
+  color: var(--fg-muted);
+  background: none;
+  border: 0;
+  font: inherit;
+  font-weight: 500;
+  flex: 1;
+  border-radius: 6px;
+  padding: 4px;
+  cursor: pointer;
+}
+.local-tasks button[aria-pressed="true"] { color: var(--fg); background: var(--seg-active); box-shadow: var(--shadow-card); font-weight: 650 }
+.local-options :focus-visible, .local-command summary:focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
+.local-outcome {
+  --state: var(--fits);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 12px;
+  padding: 13px 16px;
+  background: color-mix(in srgb, var(--state) 8%, var(--surface));
+  border-radius: 9px;
+  margin-top: 20px;
+  font-size: 14px;
+}
+.local-outcome[data-empty="true"] { --state: var(--missing) }
+.local-outcome strong { color: color-mix(in srgb, var(--state) 80%, var(--fg)) }
+.local-builds { list-style: none; margin: 6px 0 0; padding: 0 }
+.local-builds li {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1.12fr .85fr;
+  gap: 10px;
+  align-items: baseline;
+  font-size: 14px;
+  padding: 18px 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  scroll-margin: 24px;
+}
+.local-builds li + li, .local-command { border-top: 1px solid var(--border) }
+.local-builds li:target { background-color: var(--surface-subtle) }
+.local-name a { font-weight: 600 }
+.local-name code, .local-builds small { display: block; color: var(--fg-muted); margin-top: 5px; font-size: 12px }
+.local-name code { font-family: var(--font-mono) }
+.local-fit { color: var(--fg-muted) }
+.local-fit[data-fit="true"] { color: color-mix(in srgb, var(--fits) 80%, var(--fg)); font-weight: 600 }
+.local-fit[data-fit="true"]::before { content: "✓ " }
+.local-scale, .local-scale span { display: block; background: var(--surface-subtle); height: 5px; border-radius: 6px }
+.local-scale { width: 86%; margin: 10px 0 4px }
+.local-scale span { background: var(--fg-muted) }
+.local-page section .local-caveat { max-width: none; font-size: 13px; margin-bottom: 15px }
+.local-command summary { cursor: pointer; font-size: 14px; font-weight: 600; padding: 14px 0 0 }
+.local-command p { font-size: 14px; margin: 14px 0 4px }
+.local-command pre { padding: 10px 14px; background: var(--surface-subtle); margin: 0; border-radius: 7px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; user-select: all }
+.local-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px),1fr)); gap: 24px; margin-top: 22px }
+.local-results table { text-align: left; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums }
+.local-results caption { text-align: left; padding-bottom: 10px }
+.local-results caption strong { font-size: 16px }
+.local-results caption span { display: block; font-size: 13px; color: var(--fg-muted) }
+.local-results :is(td, th) { border-top: 1px solid var(--border); font-weight: 450; padding: 8px 0 }
+.local-results :is(thead, tfoot) { font-size: 13px; color: var(--fg-muted) }
+.local-results tr > :nth-child(2) { text-align: right; font-weight: 600 }
+@media (max-width: 760px) {
+  .local-options { grid-template-columns: 1fr 1fr; gap: 12px }
+  .local-options fieldset { grid-column: 1 / -1 }
+  .local-builds li { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) }
+  .local-tasks button { min-height: 44px }
+}
+@media (max-width: 440px) {
+  .local-builds li { font-size: 13px }
+  .local-name code { font-size: 11px }
+  .local-scale { width: 100% }
+}

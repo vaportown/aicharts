@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProviderLogo } from "@/components/brand-icon";
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs";
+import { ListingPage } from "@/components/catalog/listing-page";
+import { CodingSettings } from "@/components/catalog/coding-settings";
+import { ModelEvidence, OpenCodeSetup } from "@/components/catalog/model-evidence";
+import { listings } from "@/lib/listings";
+import { indexRelease, listingGrade, listingSummary, modelPath, models } from "@/lib/model-index";
 import { gradeSource } from "@/lib/evidence";
 import { Freshness } from "@/components/catalog/freshness";
 import { OtherSetups, Provenance } from "@/components/catalog/run-details";
@@ -31,12 +36,22 @@ type Params = Promise<{ slug: string }>;
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return catalog.releases.map((r) => ({ slug: r.slug }));
+  return models.map(({ slug }) => ({ slug }));
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const release = catalog.find((await params).slug);
-  if (!release) return {};
+  const { slug } = await params;
+  const release = catalog.find(slug);
+  if (!release) {
+    const row = listings.find(r => r.slug === slug);
+    if (!row) return {};
+    const grade = listingGrade(row);
+    const title = `${row.name} pricing and context window${grade ? ` | Terminal-Bench ${grade.version}` : " | aicharts"}`;
+    return {
+      ...pageMetadata(title, listingSummary(row), modelPath(slug), false, `/api/share/${slug}`),
+      ...(row.status === "unconfirmed" && { robots: { index: false, follow: true } }),
+    };
+  }
   return pageMetadata(
     `${release.name} benchmarks${release.pricing ? " and pricing" : ""}${release.terminalBench ? ` | Terminal-Bench ${release.terminalBench.version}` : ""}`,
     modelCopy(release).description,
@@ -50,8 +65,14 @@ const pct = (value: number) => formatScore(value, "%");
 const EFFORT_ORDER = ["minimal", "low", "medium", "high", "xhigh", "max"];
 
 export default async function ModelPage({ params }: { params: Params }) {
-  const release = catalog.find((await params).slug);
-  if (!release) notFound();
+  const { slug } = await params;
+  const release = catalog.find(slug);
+  if (!release) {
+    const row = listings.find(r => r.slug === slug);
+    if (!row) notFound();
+    return <ListingPage row={row} />;
+  }
+  const model = indexRelease(release);
   const copy = modelCopy(release);
   const lab = PROVIDERS[release.provider];
   const run = release.terminalBench;
@@ -129,6 +150,7 @@ export default async function ModelPage({ params }: { params: Params }) {
               "Current"
             )}
           </span>
+          <span>Updated <time dateTime={model.modifiedOn}>{formatFullDate(model.modifiedOn)}</time></span>
           <Freshness checked={run?.reviewedOn ?? catalog.dataset.checkedAt!} />
           {starredToday && <FrontierStar size={9} labelled />}
           {release.openWeight && <span className="open-weight-badge">Open weights</span>}
@@ -288,6 +310,7 @@ export default async function ModelPage({ params }: { params: Params }) {
         )}
       </section>
 
+      <CodingSettings release={release} />
       <section aria-labelledby="epoch">
         <h2 id="epoch">Epoch AI scores</h2>
         {epochRows.length > 0 ? (
@@ -402,6 +425,7 @@ export default async function ModelPage({ params }: { params: Params }) {
         <EditorTurn first={release} />
       </section>
 
+      <OpenCodeSetup route={model.openCode} />
       {pairs.length > 0 && (
         <section aria-labelledby="compare">
           <h2 id="compare">Compare {release.name}</h2>
@@ -437,6 +461,7 @@ export default async function ModelPage({ params }: { params: Params }) {
       <p className="page-action">
         <a href={`/?release=${release.slug}`}>Open {release.name} in the explorer</a>
       </p>
+      <ModelEvidence model={model} />
     </article>
   );
 }

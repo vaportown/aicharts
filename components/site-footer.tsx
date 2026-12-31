@@ -1,5 +1,6 @@
 const LINKS = [
   ["/models", "Models"],
+  ["/models/local", "Local coding"],
   ["/compare", "Compare"],
   ["/effort", "Effort"],
   ["/subscriptions", "Subscriptions"],

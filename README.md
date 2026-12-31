@@ -10,7 +10,7 @@ Switch to Carbon 211 / 525 paired attempts passed
 
 These pairs reuse published trials. Neither agent saw the failure. Without a way to verify a pass, compare one attempt each.
 
-The explorer opens on Argo-Bench with 60 tested reasoning settings across 16 Anthropic, OpenAI and Google models, including historical releases. Use the benchmark picker to see how the trade-offs change across tasks.
+The explorer opens on CursorBench. Use the benchmark picker to compare performance across tasks, or [find a local coding model](https://aicharts.io/models/local) for the work you want to do in OpenCode.
 
 ## How it works
 
@@ -20,6 +20,8 @@ The explorer opens on Argo-Bench with 60 tested reasoning settings across 16 Ant
   Epoch AI benchmarks ────────┼─▶ refresh-data.ts ─▶ data/releases.json ─▶ aicharts.io
   LiteLLM and models.dev ─────┘ scores and prices    reviewed snapshot      charts and pages
   Argo-Bench, Roboflow and IronBee ────────▶ static snapshots ────────────▶ explorer
+  OpenRouter and models.dev ───────────────▶ data/listings.json ──────────▶ model pages
+  Vapor's OpenCode suggestions ────────────▶ data/opencode-models.json ───▶ setup choices
 ```
 
 The [schema v2 release API](https://aicharts.io/api/releases) includes the release catalog, GameBench 2 settings, Terminal-Bench runs, Epoch AI scores and API prices. The explorer loads its Argo-Bench, Roboflow and IronBee snapshots outside this API. The abridged example below shows one model from the release API.
@@ -51,7 +53,8 @@ bun run dev
 - [`/effort`](https://aicharts.io/effort) shows what changed between adjacent tested settings of the same model. [`/calculator`](https://aicharts.io/calculator) separates benchmark attempts from cached editor turns.
 - [`/benchmarks/terminal-bench`](https://aicharts.io/benchmarks/terminal-bench) includes the three-lab catalog and an all-setups view. See alternative providers, agents, and routers, including setups outside the release API.
 - [`/`](https://aicharts.io): the explorer. Compare a model with today's lineup or the models available on its release day. Pick the benchmark above the chart.
-- [`/models`](https://aicharts.io/models) and `/models/<slug>`: a page per release with its Terminal-Bench run, Epoch AI scores, API prices, frontier stars and links to its comparisons.
+- [`/models`](https://aicharts.io/models) lists releases and updates. Each model keeps its address when benchmark results arrive. Follow [changes by RSS](https://aicharts.io/models/feed.xml) or read the [model index](https://aicharts.io/api/models).
+- [`/models/local`](https://aicharts.io/models/local) filters Ollama builds by memory, free space, and whether you need tools to edit files. Publisher scores describe their own test setups.
 - [`/compare`](https://aicharts.io/compare) and `/compare/<newer>-vs-<older>`: a head-to-head page for every two releases that were current at the same time, plus each release against the one it replaced. The reverse order redirects to the canonical page. Pairs with no result in common stay out of search results.
 - [`/agents`](https://aicharts.io/agents) and `/agents/<a>-vs-<b>`: Codex, Claude Code and Antigravity CLI compared through the current models' runs inside each.
 - [`/api`](https://aicharts.io/api): the free JSON API, [`/api/releases`](https://aicharts.io/api/releases), field by field, with examples, caching and each source's license. It needs no key and any website may call it.
@@ -61,7 +64,8 @@ bun run dev
 
 | Benchmark | What it measures | Explorer view |
 | --- | --- | --- |
-| **Argo-Bench** *(default)* | Data agents work on 210 tasks across finance, accounting, operations and growth. | 0–100 score against mean model API cost or output tokens per task, with a point for each tested setting. |
+| **CursorBench** *(default)* | Coding agents work across multiple files in an editor. | Pass rate against mean API cost or output tokens per task, by reasoning effort. |
+| **Argo-Bench** | Data agents work on 210 tasks across finance, accounting, operations and growth. | 0–100 score against mean model API cost or output tokens per task, with a point for each tested setting. |
 | **Roboflow Visual Reasoning** | Models answer image-based reasoning questions, graded against ground truth by a model judge. | Judged accuracy against estimated API cost or output tokens per sample. |
 | **IronBee Code Review** | Models review 50 real pull requests, with three runs per setting. | F₂ score against estimated uncached API cost or output tokens per pull request. F₂ gives recall more weight than precision. |
 | **GameBench 2** | Code generation across eight strategy games. Generated players compete against a shared reference field. | 0–100 score against cost per generated program, with a point for each tested setting. |
@@ -102,13 +106,28 @@ The [benchmark manifest](https://aicharts.io/api/benchmarks) lists the dates, so
 
 ## Review a data update
 
+With [Vapor](https://github.com/vaportown/vapor) and [Vapor UI](https://github.com/vaportown/vapor-ui) checked out beside aicharts, run `bun run models:sync`. This compares the reviewed Git objects with the OpenCode recommendations, mark, license, and status colors in this checkout. Use `--vapor DIR` and `--ui DIR` for other checkout paths. The website builds offline from the copies in this repository.
+
+To update a pin, compare the released suggestions against `fixtures/opencode-models.json` in Vapor. Verify the release tag and channel. Review any new route, tag, digest, and setup requirement. Update the Git object IDs and SHA-256 values in `scripts/sync-vapor.ts`, run `bun run models:sync --write`, and check the mappings in `lib/coding-models.ts`. The setup list uses the reviewed prerelease. The stable release has a separate route check.
+
+```sh
+bun run models:audit
+bun scripts/refresh-data.ts --audit
+```
+
+The first command compares the stable and prerelease versions of [Vapor](https://github.com/vaportown/vapor/releases), OpenRouter routes, and Ollama manifests with reviewed revisions. It reads public metadata only. An older release can lack an export. The command exits with 1 for a change to review and 2 for incomplete observations. The models.dev counts describe candidates with text, tool calls, at least 16,384 context tokens, and a link to weights. Only reviewed builds appear in the chooser. Check the installed build in Vapor before starting a session.
+
+The second command checks coverage without writing. A new listing needs a recognized lab, a dated OpenRouter release, a matching models.dev route and model, agreement on context and open weights, and positive input and output prices. The listing window starts December 1, 2026, with older reviewed OpenCode suggestions included. A missing listing keeps its last price and becomes unconfirmed. A conflicting identity requires review. A model can join the benchmark catalog at the same URL when the lab, name, and release date match.
+
+Only the benchmark catalog creates comparison pages. The model index, RSS feed, sitemap, and `llms.txt` all use the same page identifiers. The additional Terminal-Bench links in `lib/model-index.ts` use reviewed pairs of dated routes and models.dev identifiers. Check the agent, effort, grade, and trial count before adding a link. A null result means there is no match. A score of zero means no trials passed.
+
 A scheduled refresh checks the sources five times a day. When the data changed, it runs the same checks as CI before it merges. It then asks CI to test the merge commit, even if `main` has already moved on. The API reports the last recorded source check, the last change, and the Terminal-Bench review date separately. An unchanged check leaves release dates intact. Use `--record-check` to record a completed source check.
 
 The refresh tries a download again after a rate limit, a server error or a dropped connection, up to five times and for two minutes in all. If a source stays down, the refresh fails and writes nothing.
 
 `bun scripts/refresh-data.ts --audit` lists `uncheckedPrices`, the prices that no list confirms. Read each one again on the page it names, or on the lab's pricing page, then put the price and the day in `LAB_PRICES`. When a lab retires a build, move its last price to `RETIRED_PRICES`. It is final there: no list overrides it, and the audit leaves it out.
 
-For a saved source export, first prepare a draft outside the checkout. The directory contains `tb/*.json` from the pinned submissions, `epoch/benchmark_data.zip`, `litellm/prices.json`, `models-dev/api.json`, `openrouter/models.json`, and `gamebench/reasoning-variants.json`. The following example uses the December 20 export.
+For a saved source export, first prepare a draft outside the checkout. The directory contains `tb/*.json` from the pinned submissions, `epoch/benchmark_data.zip`, `litellm/prices.json`, `models-dev/api.json`, `openrouter/models.json`, and `gamebench/reasoning-variants.json`. Include `models-dev/catalog.json` for listings. Replaying an older export without this file preserves the published listings. The following example uses the December 20 export.
 
 ```bash
 bun run --silent data:refresh --from-raw "$EXPORT" --candidate > "$EXPORT/candidate.json"

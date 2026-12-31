@@ -6,6 +6,8 @@ import { groups } from "@/lib/study-pairs";
 import { studyPath } from "@/lib/scenario";
 import { agentLabel } from "@/lib/copy";
 import { formatScore, formatUsd } from "@/lib/format";
+import { builds, diskGiB, localPath, reviewed, vapor } from "@/lib/coding-models";
+import { modelIndex, models } from "@/lib/model-index";
 
 export const dynamic = "force-static";
 
@@ -29,6 +31,19 @@ export function GET() {
     `- [Task counts](${SITE_URL}${boardPath}/counts.csv), [pair counts](${SITE_URL}${boardPath}/pairs.csv), and [reviewed score records](${SITE_URL}${boardPath}). Prices are means per benchmark attempt. Check coverage before drawing cost conclusions.`,
     `- [Reasoning effort](${SITE_URL}/effort) compares adjacent measured settings within the same model and benchmark.`,
     `- [Calculators](${SITE_URL}/calculator) separates retries, reasoning effort, and the cost of a cached editor turn.`,
+    "",
+    "## Local coding models",
+    "",
+    `- [Compare local OpenCode setups](${SITE_URL}${localPath}) in Vapor ${vapor.version} ${vapor.channel}. Estimates assume an empty cache. Publisher scores measure separate setups.${modelIndex.vapor.localOpenCodeRuns.length === 0 ? " No local OpenCode scores recorded." : ""}`,
+    ...builds.map(b => `- [${b.title}](${b.registry}) · ${b.ramLabel}, ${diskGiB(b)} GiB free, ${reviewed(b) ? "edits with review on recognized builds" : "read and search"}.`),
+    "",
+    "## Model releases and updates",
+    "",
+    `- [Release pages](${modelIndex.url}), [RSS updates](${modelIndex.feed}), and [model index (JSON)](${SITE_URL}/api/models) include hosted prices before benchmark results arrive. A missing result has no score.`,
+    ...models.filter(m => m.kind === "listing" && m.status === "listed").map(m => {
+      const run = m.terminalBench;
+      return `- [${m.name}](${m.url}) ${m.summary} ${run ? `${run.successes}/${run.trials} on [Terminal-Bench ${run.version}](${run.source}) with ${run.agent}.` : "No reviewed Terminal-Bench result."}`;
+    }),
     "",
     "## Models",
     "",

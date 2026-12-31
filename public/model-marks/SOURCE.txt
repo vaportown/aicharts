@@ -1,3 +1,7 @@
 Icons from LobeHub, distributed under the MIT license in LICENSE.txt.
 https://github.com/lobehub/lobe-icons/tree/c71762f85b4eb965f369de91a1063cd5cebbd623/packages/static-svg/icons
 The filenames and SVG artwork are unchanged.
+
+The OpenCode mark and shared color tokens in app/(catalog)/vapor-tokens.css
+come from https://github.com/vaportown/vapor-ui/tree/v0.1.15
+See VAPOR-UI-LICENSE.txt and the LobeHub license in LICENSE.txt.

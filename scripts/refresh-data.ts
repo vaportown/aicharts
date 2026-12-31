@@ -1,4 +1,4 @@
-// Builds data/releases.json from openly licensed sources:
+// Builds data/releases.json and data/listings.json from public sources:
 // - DuelLab GameBench 2 (CC BY 4.0): reasoning settings with complete scores and costs.
 // - Terminal-Bench leaderboard submissions (Apache-2.0): one agent run per model,
 //   with accuracy, cost and tokens per trial.
@@ -16,12 +16,15 @@
 //       read <dir>/tb/*.json, <dir>/epoch/benchmark_data.zip and
 //       <dir>/litellm/prices.json instead of fetching. Include
 //       <dir>/gamebench/reasoning-variants.json, <dir>/openrouter/models.json
-//       and <dir>/models-dev/api.json for what those sources add.
+//       and <dir>/models-dev/api.json for what those sources add. Include
+//       <dir>/models-dev/catalog.json to match new listings to their labs.
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { createHash, randomUUID } from "node:crypto";
 import { board, reviewedRun, validateBoard } from "../lib/board";
 import { TRIALS } from "../lib/attempts";
-import { leadGameBench } from "../lib/measures";
+import { codingSettings, leadGameBench } from "../lib/measures";
+import { isListingId, type Listing, type ListingDataset } from "../lib/listings";
+import { localPath, paidChoices } from "../lib/coding-models";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -29,6 +32,7 @@ import { inflateRawSync } from "node:zlib";
 import {
   GAME_BENCH,
   PROVIDER_IDS,
+  PROVIDERS,
   type CursorBenchRun,
   type DataSource,
   type EffortSlug,
@@ -59,6 +63,7 @@ const LITELLM_URL =
   "https://raw.githubusercontent.com/BerriAI/litellm/main/model_prices_and_context_window.json";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/models";
 const MODELS_DEV_URL = "https://models.dev/api.json";
+const MODELS_CATALOG_URL = "https://models.dev/catalog.json";
 
 const OPENROUTER_SOURCE: DataSource = {
   id: "openrouter",
@@ -813,6 +818,202 @@ export function readModelsDev(raw: unknown): Map<string, CatalogMeta> {
   return out;
 }
 
+// -------------------------------------------------- Before the first benchmark
+
+type PublishedRelease = Pick<ModelRelease, "slug" | "name" | "provider" | "releaseDate">;
+type ListingPin = Pick<(typeof paidChoices)[number], "id" | "canonical">;
+const LISTINGS_SINCE = "2026-12-01";
+const EXTRA_LABS = new Map([
+  ["meta", ["meta", "Meta"]], ["mistralai", ["mistral", "Mistral"]], ["xiaomi", ["xiaomi", "Xiaomi"]],
+  ["minimax", ["minimax", "MiniMax"]], ["thinkingmachines", ["thinkingmachines", "Thinking Machines"]],
+]);
+
+function object(value: unknown): Record<string, unknown> | undefined {
+  if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
+}
+
+function validDay(day: unknown): day is string {
+  if (!isDate(day)) return false;
+  const ms = Date.parse(day);
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === day;
+}
+
+/** Route IDs, canonical model IDs and lab names must all describe the same model. */
+function listingIdentity(id: unknown, canonical: unknown, model: unknown, name: unknown) {
+  if (!isListingId(id) || !isListingId(canonical) || !isListingId(model)) return;
+  const [org, tail] = id.split("/") as [string, string];
+  const [origin, base] = model.split("/") as [string, string];
+  const provider = Object.hasOwn(OPENROUTER_ORGS, org) ? OPENROUTER_ORGS[org] : undefined;
+  const extra = EXTRA_LABS.get(org);
+  const lab = provider && MODELS_DEV_ORGS[origin] === provider ? PROVIDERS[provider].name
+    : extra?.[0] === origin ? extra[1] : undefined;
+  if (!lab || NON_TEXT_MODEL_RE.test(tail) || /(?:^|[.-])(?:latest|auto|free|router|rolling)(?:$|[.-])/i.test(tail)) return;
+  const slug = slugify(tail);
+  // /models/local is the hardware chooser. It can never be a model page.
+  if (`/models/${slug}` === localPath || slugify(base) !== slug || typeof name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9 .-]{0,95}$/.test(name) ||
+      name !== name.trim() || slugify(name) !== slug) return;
+  const dated = /^(.+)-(\d{4})(\d{2})(\d{2})$/.exec(canonical);
+  if (!dated || (dated[1] !== id && `${dated[1]}-${dated[3]}${dated[4]}` !== id)) return;
+  const date = `${dated[2]}-${dated[3]}-${dated[4]}`;
+  if (validDay(date)) return { slug, lab, provider, date };
+}
+
+function textModel(input: unknown, output: unknown) {
+  return Array.isArray(input) && input.includes("text") && Array.isArray(output) && output.length === 1 && output[0] === "text";
+}
+
+function hostedRate(price: unknown) {
+  if (typeof price !== "string" || !/^(?:0|[1-9]\d{0,5})(?:\.\d{1,12})?$/.test(price)) return null;
+  const rate = round(Number(price) * 1e6, 6);
+  return rate > 0 ? rate : null;
+}
+
+/** Publish facts from the indicated host, never a benchmark, claim of support, or upstream description. */
+function readListing(
+  row: Record<string, unknown>, routes: Record<string, unknown>, models: Record<string, unknown>, today: string,
+): Listing | undefined {
+  const { id, canonical_slug: canonical, created, is_open_weight: openWeight, context_length: contextTokens } = row;
+  if (!isListingId(id) || !isListingId(canonical) || row.alias_target != null ||
+      (row.expiration_date != null && (!validDay(row.expiration_date) || row.expiration_date <= today))) return;
+  const route = object(routes[id]);
+  const modelsDevId = route?.canonical_model_id;
+  if (route?.id !== id || !isListingId(modelsDevId) || route.status === "deprecated") return;
+  const model = object(models[modelsDevId]);
+  if (model?.id !== modelsDevId || model.status === "deprecated" || typeof model.name !== "string") return;
+  const { name, release_date: releaseDate } = model;
+  const identity = listingIdentity(id, canonical, modelsDevId, name);
+  if (!identity || typeof row.name !== "string" || slugify(row.name.replace(/^[^:]{1,32}:\s+/, "")) !== identity.slug) return;
+  if (!validDay(releaseDate) || releaseDate > today || route.release_date !== releaseDate || identity.date > today ||
+      typeof created !== "number" || !Number.isSafeInteger(created) || created < 1_577_836_800 ||
+      created * 1000 >= Date.parse(today) + 86_400_000) return;
+  const arch = object(row.architecture);
+  if (!textModel(arch?.input_modalities, arch?.output_modalities)) return;
+  for (const source of [route, model]) {
+    const modes = object(source.modalities);
+    if (!textModel(modes?.input, modes?.output) || source.open_weights !== openWeight) return;
+  }
+  if (typeof openWeight !== "boolean" || typeof contextTokens !== "number" || !Number.isSafeInteger(contextTokens) ||
+      contextTokens < 1 || object(route.limit)?.context !== contextTokens) return;
+  const price = object(row.pricing);
+  const inputPer1M = hostedRate(price?.prompt);
+  const outputPer1M = hostedRate(price?.completion);
+  if (!inputPer1M || !outputPer1M) return;
+  return {
+    slug: identity.slug, name, lab: identity.lab, releaseDate, asOf: today, modifiedOn: today, openWeight,
+    openRouterId: id, canonical, modelsDevId, contextTokens, inputPer1M, outputPer1M, status: "listed",
+  };
+}
+
+function listingOrder(a: Listing, b: Listing) {
+  return b.releaseDate.localeCompare(a.releaseDate) || a.slug.localeCompare(b.slug);
+}
+
+/** Only absence or an explicit withdrawal can take a published page out of the index. */
+function withdrawn(old: Listing, entry: Record<string, unknown> | null | undefined,
+  routes: Record<string, unknown>, models: Record<string, unknown>, today: string) {
+  if (entry === undefined) return true;
+  if (!entry || entry.canonical_slug !== old.canonical) return false;
+  if (validDay(entry.expiration_date) && entry.expiration_date <= today) return true;
+  if (!Object.hasOwn(routes, old.openRouterId)) return !Object.values(routes).some(r => object(r)?.id === old.openRouterId);
+  const route = object(routes[old.openRouterId]);
+  if (route?.id !== old.openRouterId || route.canonical_model_id !== old.modelsDevId) return false;
+  if (route.status === "deprecated") return true;
+  if (!Object.hasOwn(models, old.modelsDevId)) return !Object.values(models).some(m => object(m)?.id === old.modelsDevId);
+  const model = object(models[old.modelsDevId]);
+  return model?.id === old.modelsDevId && model.status === "deprecated";
+}
+
+export function validateListings(doc: ListingDataset, releases: readonly PublishedRelease[]) {
+  if (doc.schemaVersion !== 1 || !Array.isArray(doc.listings) || Object.keys(doc).length !== 2) throw new Error("Invalid listings");
+  const seen = new Set(releases.map(r => r.slug));
+  let prior: Listing | undefined;
+  for (const row of doc.listings) {
+    const identity = listingIdentity(row.openRouterId, row.canonical, row.modelsDevId, row.name);
+    if (!identity || row.slug !== identity.slug || row.lab !== identity.lab || seen.has(row.slug) ||
+        !validDay(row.releaseDate) || !validDay(row.modifiedOn) || !validDay(row.asOf) ||
+        row.releaseDate > row.asOf || identity.date > row.asOf || row.asOf > row.modifiedOn ||
+        !(row.status === "unconfirmed" || (row.status === "listed" && row.asOf === row.modifiedOn)) ||
+        !Number.isSafeInteger(row.contextTokens) || row.contextTokens < 1 || typeof row.openWeight !== "boolean" ||
+        ![row.inputPer1M, row.outputPer1M].every(rate => Number.isFinite(rate) && rate > 0) ||
+        Object.keys(row).length !== 14 || (prior && listingOrder(prior, row) >= 0)) throw new Error("Invalid or duplicate listing");
+    seen.add(row.slug);
+    prior = row;
+  }
+}
+
+/** Keep a dated record when either catalog withdraws an entry. Scores take over the same URL. */
+export function buildListings(
+  raw: Pick<RawInputs, "openRouter" | "modelsCatalog">, releases: readonly PublishedRelease[], today: string,
+  previous: ListingDataset | null = null, pins: readonly ListingPin[] = paidChoices,
+): ListingDataset {
+  if (previous) validateListings(previous, []);
+  const catalog = object(raw.modelsCatalog);
+  const models = object(catalog?.models);
+  const host = object(object(catalog?.providers)?.openrouter);
+  const routes = object(host?.models);
+  const router = object(raw.openRouter);
+  const data = router?.data;
+  if (!validDay(today) || host?.id !== "openrouter" || !routes || !models ||
+      !Object.keys(routes).length || !Object.keys(models).length || !Array.isArray(data) || !data.length ||
+      object(router?.links)?.next != null || (router?.total_count != null && router.total_count !== data.length)) {
+    throw new Error("Incomplete OpenRouter or models.dev listing catalog");
+  }
+  const scored = new Map(releases.map(r => [r.slug, r]));
+  const prior = new Map(previous?.listings.map(r => [r.slug, r]));
+  const byId = new Map<string, Record<string, unknown> | null>();
+  const canonicals = new Set<string>();
+  for (const entry of data) {
+    const item = object(entry);
+    if (typeof item?.id !== "string" || !item.id.trim()) throw new Error("Missing OpenRouter listing ID");
+    if (!isListingId(item.id)) continue;
+    byId.set(item.id, byId.has(item.id) ? null : item);
+    if (typeof item.canonical_slug === "string" && item.alias_target == null) canonicals.add(item.canonical_slug);
+  }
+  const keyed = (rows: Record<string, unknown>) => Object.entries(rows).some(([id, row]) => object(row)?.id === id);
+  if (prior.size && (!byId.size || !keyed(routes) || !keyed(models))) {
+    throw new Error("Unrecognized OpenRouter or models.dev listing catalog");
+  }
+  const fresh = new Map<string, Listing | null>();
+  for (const entry of byId.values()) {
+    if (!entry) continue;
+    const row = readListing(entry, routes, models, today);
+    if (!row) continue;
+    const old = prior.get(row.slug);
+    if (old && (old.openRouterId !== row.openRouterId || old.modelsDevId !== row.modelsDevId ||
+        old.canonical !== row.canonical || old.releaseDate !== row.releaseDate)) {
+      throw new Error(`Review changed listing identity for ${old.slug}`);
+    }
+    if (scored.has(row.slug)) continue;
+    if (!old && row.releaseDate < LISTINGS_SINCE && !pins.some(p => p.id === row.openRouterId && p.canonical === row.canonical)) continue;
+    // Two different IDs cannot claim the same page, even after slug normalization.
+    fresh.set(row.slug, fresh.has(row.slug) ? null : row);
+  }
+  const result: Listing[] = [];
+  for (const old of prior.values()) {
+    const release = scored.get(old.slug);
+    if (release) {
+      const identity = listingIdentity(old.openRouterId, old.canonical, old.modelsDevId, old.name)!;
+      if (release.provider !== identity.provider || release.releaseDate !== old.releaseDate || slugify(release.name) !== old.slug) {
+        throw new Error(`Review benchmark identity for ${old.slug}`);
+      }
+    } else if (!fresh.get(old.slug)) {
+      if ((!byId.has(old.openRouterId) && canonicals.has(old.canonical)) ||
+          !withdrawn(old, byId.get(old.openRouterId), routes, models, today)) {
+        throw new Error(`Review invalid or duplicate listing for ${old.slug}`);
+      }
+      result.push(old.status === "unconfirmed" ? old : { ...old, status: "unconfirmed", modifiedOn: today });
+    }
+  }
+  for (const row of fresh.values()) {
+    if (!row) continue;
+    const old = prior.get(row.slug);
+    result.push(old && isDeepStrictEqual(row, { ...old, asOf: today, modifiedOn: today }) ? old : row);
+  }
+  const next = { schemaVersion: 1, listings: result.sort(listingOrder) } as const;
+  validateListings(next, releases);
+  return next;
+}
+
 /** Where LiteLLM keeps each lab's own prices. Its other prefixes are hosts. */
 const LITELLM_PREFIX: Readonly<Record<ProviderId, string>> = {
   anthropic: "",
@@ -1044,6 +1245,7 @@ export type RawInputs = Readonly<{
   gameBench?: unknown;
   openRouter?: unknown;
   modelsDev?: unknown;
+  modelsCatalog?: unknown;
 }>;
 
 /** `previous` is the last published data, for what the lists no longer say. */
@@ -1296,7 +1498,7 @@ export function validateDataset(ds: ReleaseDataset): void {
     const at = `on ${r.slug}`;
     if (seen.has(r.slug)) throw new Error(`Duplicate release slug: ${r.slug}`);
     seen.add(r.slug);
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.slug)) throw new Error(`Bad slug ${at}`);
+    if (`/models/${r.slug}` === localPath || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.slug)) throw new Error(`Bad slug ${at}`);
     if (i > 0 && ds.releases[i - 1]!.releaseDate < r.releaseDate) {
       throw new Error(`Releases out of chronological order at ${r.slug}`);
     }
@@ -1373,11 +1575,20 @@ export function validateDataset(ds: ReleaseDataset): void {
   });
 }
 
-const CHECK_DATES: readonly string[] = ["modifiedOn", "pageModifiedOn", "reviewedOn"];
+const CHECK_DATES: readonly string[] = ["modifiedOn", "pageModifiedOn", "comparisonModifiedOn", "editorTurnModifiedOn", "reviewedOn"];
 
-/** What a record's model and comparison pages show of it. */
-function shownFacts({ gameBench, cursorBench, ...rest }: ModelRelease) {
-  return { ...rest, gameBench: leadGameBench({ ...rest, gameBench }) };
+/** Comparisons omit the coding effort tables. Only a priced editor turn shows cache rates. */
+function turnFacts({ gameBench, cursorBench, ...rest }: ModelRelease) {
+  return rest;
+}
+
+function shownFacts(r: ModelRelease) {
+  return { ...turnFacts(r), lead: leadGameBench(r), settings: codingSettings(r) };
+}
+
+function comparisonFacts(release: ModelRelease) {
+  const { pricing, ...facts } = turnFacts(release);
+  return { ...facts, pricing: pricing && { ...pricing, cachedInputPer1M: undefined } };
 }
 
 /**
@@ -1389,9 +1600,16 @@ export function changeDates(next: ModelRelease, prior: ModelRelease | undefined,
     JSON.parse(JSON.stringify(facts, (key, value) => (CHECK_DATES.includes(key) ? undefined : value)));
   const unchanged = (read: (r: ModelRelease) => object) =>
     prior !== undefined && isDeepStrictEqual(plain(read(next)), plain(read(prior)));
+  const previous = prior?.pageModifiedOn ?? prior?.modifiedOn ?? today;
+  const pageModifiedOn = unchanged(shownFacts) ? previous : today;
+  const comparisonModifiedOn = unchanged(comparisonFacts) ? prior?.comparisonModifiedOn ?? previous : today;
+  const editorTurnModifiedOn = unchanged(turnFacts)
+    ? prior?.editorTurnModifiedOn ?? prior?.comparisonModifiedOn ?? previous : today;
   return {
     modifiedOn: (unchanged((r) => r) && prior?.modifiedOn) || today,
-    pageModifiedOn: (unchanged(shownFacts) && (prior?.pageModifiedOn ?? prior?.modifiedOn)) || today,
+    pageModifiedOn,
+    ...(comparisonModifiedOn !== pageModifiedOn && { comparisonModifiedOn }),
+    ...(editorTurnModifiedOn !== comparisonModifiedOn && { editorTurnModifiedOn }),
   };
 }
 
@@ -1412,7 +1630,7 @@ export function reviewDataset(ds: ReleaseDataset, files: readonly TbFile[], prev
       const prior = previous?.releases.find((p) => p.slug === r.slug);
       const reviewed = { ...r, terminalBench: reviewedRun(r) };
       const dates = changeDates(reviewed, prior, snapshotDate);
-      const { slug, name, provider, releaseDate, ...rest } = { ...reviewed, ...dates };
+      const { slug, name, provider, releaseDate, modifiedOn, pageModifiedOn, comparisonModifiedOn, editorTurnModifiedOn, ...rest } = reviewed;
       return { slug, name, provider, releaseDate, ...dates, ...rest };
     }),
   };
@@ -1436,7 +1654,10 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
   }
   for (const r of ds.releases) {
     if (!r.modifiedOn || !isDate(r.modifiedOn) || r.modifiedOn > ds.snapshotDate ||
-        !r.pageModifiedOn || !isDate(r.pageModifiedOn) || r.pageModifiedOn > r.modifiedOn) {
+        !r.pageModifiedOn || !isDate(r.pageModifiedOn) || r.pageModifiedOn > r.modifiedOn ||
+        (r.comparisonModifiedOn !== undefined && (!validDay(r.comparisonModifiedOn) || r.comparisonModifiedOn >= r.pageModifiedOn)) ||
+        (r.editorTurnModifiedOn !== undefined && (!validDay(r.editorTurnModifiedOn) || !r.comparisonModifiedOn ||
+          r.editorTurnModifiedOn <= r.comparisonModifiedOn || r.editorTurnModifiedOn > r.pageModifiedOn))) {
       throw new Error(`Bad change date on ${r.slug}`);
     }
     if (JSON.stringify(r.terminalBench) !== JSON.stringify(reviewedRun(r))) {
@@ -1466,17 +1687,52 @@ export function validatePublication(ds: ReleaseDataset, previous?: ReleaseDatase
   }
 }
 
-export function publish(ds: ReleaseDataset, target: string, replace = renameSync) {
+function listingsPath(target: string) {
+  return path.join(path.dirname(target), "listings.json");
+}
+
+function loadListings(target: string): ListingDataset {
+  const doc = JSON.parse(readFileSync(listingsPath(target), "utf8")) as ListingDataset;
+  validateListings(doc, []);
+  return doc;
+}
+
+/** Stage both documents before replacing either. Restore the first if the second rename fails. */
+export function publish(ds: ReleaseDataset, target: string, replace = renameSync, nextListings?: ListingDataset) {
   const previous = loadExistingDataset(target);
   if (existsSync(target) && !previous) throw new Error("Cannot read the last catalog");
   validatePublication(ds, previous);
+  const files: { path: string; doc: ReleaseDataset | ListingDataset }[] = [];
+  if (!nextListings || !isDeepStrictEqual(previous, ds)) files.push({ path: target, doc: ds });
+  if (nextListings) {
+    validateListings(nextListings, ds.releases);
+    const file = listingsPath(target);
+    if (path.resolve(file) === path.resolve(target)) throw new Error("The releases and listings paths must differ");
+    if (!existsSync(file) || !isDeepStrictEqual(loadListings(target), nextListings)) files.push({ path: file, doc: nextListings });
+  }
   mkdirSync(path.dirname(target), { recursive: true });
-  const stage = `${target}.${randomUUID()}.tmp`;
+  const staged = files.map(({ path, doc }) => ({
+    path, stage: `${path}.${randomUUID()}.tmp`, data: `${JSON.stringify(doc, null, 2)}\n`,
+    original: existsSync(path) ? readFileSync(path) : null,
+  }));
+  const replaced: typeof staged = [];
   try {
-    writeFileSync(stage, `${JSON.stringify(ds, null, 2)}\n`, { flag: "wx" });
-    replace(stage, target);
+    for (const file of staged) writeFileSync(file.stage, file.data, { flag: "wx" });
+    for (const file of staged) {
+      replace(file.stage, file.path);
+      replaced.push(file);
+    }
+  } catch (error) {
+    for (const file of replaced) {
+      if (file.original === null) rmSync(file.path);
+      else {
+        writeFileSync(file.stage, file.original, { flag: "wx" });
+        renameSync(file.stage, file.path);
+      }
+    }
+    throw error;
   } finally {
-    rmSync(stage, { force: true });
+    for (const file of staged) rmSync(file.stage, { force: true });
   }
 }
 
@@ -1566,14 +1822,15 @@ export async function fetchInputs(net: Net = LIVE): Promise<RawInputs> {
     );
     tb.push(...batch);
   }
-  const [zip, prices, gameBench, openRouter, modelsDev] = await Promise.all([
+  const [zip, prices, gameBench, openRouter, modelsDev, modelsCatalog] = await Promise.all([
     fetchBytes(EPOCH_ZIP_URL, {}, net, deadline),
     json(LITELLM_URL) as Promise<Record<string, unknown>>,
     json(GAME_BENCH_URL),
     json(OPENROUTER_URL),
     json(MODELS_DEV_URL),
+    json(MODELS_CATALOG_URL),
   ]);
-  return { tb, epoch: readZipEntries(zip, epochFileNames()), prices, gameBench, openRouter, modelsDev };
+  return { tb, epoch: readZipEntries(zip, epochFileNames()), prices, gameBench, openRouter, modelsDev, modelsCatalog };
 }
 
 function epochFileNames(): Set<string> {
@@ -1597,7 +1854,9 @@ function readInputs(dir: string): RawInputs {
   const openRouter = existsSync(openRouterPath) ? JSON.parse(readFileSync(openRouterPath, "utf8")) : undefined;
   const modelsDevPath = path.join(dir, "models-dev", "api.json");
   const modelsDev = existsSync(modelsDevPath) ? JSON.parse(readFileSync(modelsDevPath, "utf8")) : undefined;
-  return { tb, epoch: readZipEntries(zip, epochFileNames()), prices, gameBench, openRouter, modelsDev };
+  const catalogPath = path.join(dir, "models-dev", "catalog.json");
+  const modelsCatalog = existsSync(catalogPath) ? JSON.parse(readFileSync(catalogPath, "utf8")) : undefined;
+  return { tb, epoch: readZipEntries(zip, epochFileNames()), prices, gameBench, openRouter, modelsDev, modelsCatalog };
 }
 
 function describe(ds: ReleaseDataset): string {
@@ -1614,6 +1873,9 @@ export async function refresh(args: readonly string[], target = DATA_PATH, net: 
   if (args.includes("--check")) {
     const existing = JSON.parse(readFileSync(target, "utf8")) as ReleaseDataset;
     validatePublication(existing);
+    const listings = loadListings(target);
+    validateListings(listings, existing.releases);
+    console.log(`✓ Checked data/listings.json: ${listings.listings.length} listings.`);
     console.log(
       `✓ Checked data/releases.json: ${describe(existing)}; latest ${existing.releases[0]?.name} (${existing.releases[0]?.releaseDate}).`,
     );
@@ -1635,6 +1897,11 @@ export async function refresh(args: readonly string[], target = DATA_PATH, net: 
   }
   const dataset = reviewDataset(draft, raw.tb, existing);
   validatePublication(dataset, existing);
+  const previous = existsSync(listingsPath(target)) ? loadListings(target) : null;
+  // Offline archives predating the second catalog cannot attest to a delisting.
+  const next = fromRawDir && raw.modelsCatalog === undefined ? previous
+    : buildListings(raw, dataset.releases, today, previous);
+  if (next) validateListings(next, dataset.releases);
   const exhaustiveness = checkExhaustiveness(raw, dataset);
   if (exhaustiveness.droppedTerminalBench.length > 0 || exhaustiveness.droppedEpoch.length > 0) {
     throw new Error(
@@ -1642,7 +1909,10 @@ export async function refresh(args: readonly string[], target = DATA_PATH, net: 
     );
   }
   if (args.includes("--audit")) {
-    console.log(JSON.stringify(exhaustiveness, null, 2));
+    console.log(JSON.stringify({
+      ...exhaustiveness,
+      listings: next?.listings.map(({ slug, status }) => ({ slug, status })) ?? [],
+    }, null, 2));
     return;
   }
   if (exhaustiveness.missingPricing.length > 0) {
@@ -1654,13 +1924,18 @@ export async function refresh(args: readonly string[], target = DATA_PATH, net: 
     );
   }
 
-  if (existing && !hasDatasetChanges(existing, dataset)) {
-    if (forceWrite || args.includes("--record-check")) publish({ ...existing, checkedAt: dataset.checkedAt }, target);
+  const listingChanges = !isDeepStrictEqual(next, previous);
+  const releaseChanges = !existing || hasDatasetChanges(existing, dataset);
+  const record = forceWrite || args.includes("--record-check");
+  if (releaseChanges || listingChanges || record) {
+    const publication = releaseChanges ? dataset : record ? { ...existing, checkedAt: dataset.checkedAt } : existing;
+    publish(publication, target, renameSync, next ?? undefined);
+  }
+  if (listingChanges) console.log(`✓ Wrote data/listings.json: ${next!.listings.length} listings.`);
+  if (!releaseChanges) {
     console.log(`✓ Checked upstream (${describe(dataset)}): no release or benchmark updates.`);
     return;
   }
-
-  publish(dataset, target);
   console.log(`✓ Wrote data/releases.json: ${describe(dataset)} (snapshot ${dataset.snapshotDate}).`);
 }
 

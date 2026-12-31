@@ -4,7 +4,8 @@ import { once } from "node:events";
 import { readFile } from "node:fs/promises";
 import { checkDecisions } from "./check-decisions-browser.mjs";
 import { renderPreview } from "../showcase/preview.mjs";
-import { chromium } from "playwright-core";
+import { launchBrowser } from "./owned-browser.mjs";
+import { checkModels } from "./check-models-browser.mjs";
 
 const capture = process.argv.includes("--preview");
 const benchmarkJourney = process.argv.includes("--benchmark-journey");
@@ -105,27 +106,22 @@ try {
       reject(Error("Next exited with " + code));
     });
   });
-  browser = await chromium.launch({
-    channel: "chromium",
-    args: [
-      "--mute-audio",
-      "--disable-features=PaintHolding,MacAppCodeSignClone",
-    ],
-  });
-  console.log(
-    "Using",
-    chromium.executablePath(),
-    "Chromium",
-    browser.version(),
-  );
+  browser = await launchBrowser();
   if (capture) await renderPreview(browser, url);
   else {
     await checkSite(browser, url);
     if (!benchmarkJourney) await checkDecisions(browser, url, pickCompact);
+    if (!benchmarkJourney) await checkModels(browser, url, noSideScroll, pickCompact);
   }
 } finally {
   try {
-    await browser?.close();
+    if (browser) {
+      try {
+        await Promise.all(browser.contexts().map(context => context.close()));
+      } finally {
+        await browser.close();
+      }
+    }
   } finally {
     if (server.exitCode === null && server.signalCode === null) {
       const exited = once(server, "exit");
@@ -584,7 +580,9 @@ async function checkSite(browser, url) {
   if (unscored) {
     await page.goto(url + "/models/" + unscored.slug);
     assert.match(await page.locator("main").innerText(), /hasn.t published scores/);
-    assert.equal(await page.locator("table.data-table").count(), 0);
+    assert.equal(await page.locator('section[aria-labelledby="epoch"] table.data-table').count(), 0);
+    assert.equal(await page.locator('section[aria-labelledby="coding"] table.data-table').count(),
+      Number(!!unscored.cursorBench?.length) + Number(!!unscored.gameBench?.length));
   }
   // The agent chart also draws without JavaScript.
   await page.goto(url + "/agents");
