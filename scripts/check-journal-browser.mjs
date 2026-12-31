@@ -111,7 +111,7 @@ try {
   else {
     await checkSite(browser, url);
     if (!benchmarkJourney) await checkDecisions(browser, url, pickCompact);
-    if (!benchmarkJourney) await checkModels(browser, url, noSideScroll);
+    if (!benchmarkJourney) await checkModels(browser, url, noSideScroll, pickCompact);
   }
 } finally {
   try {

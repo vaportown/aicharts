@@ -164,7 +164,8 @@ export default function ModelsPage() {
       <details className="opencode-models" id="opencode">
         <summary>Which paid models does Vapor suggest for OpenCode?</summary>
         <p>These suggestions come from <a href={stable.source}>Vapor {stable.version} stable</a> and{" "}
-          <a href={vapor.source}>{vapor.version} {vapor.channel}</a>. Run <code>vapor opencode status</code> to see your version.
+          <a href={vapor.source}>{vapor.version} {vapor.channel}</a>. Run <code>vapor --version</code> to check your release
+          and <code>vapor opencode status</code> to see its suggestions.
           <a href={vapor.setup}> Set up OpenCode</a></p>
         {([["Both versions", both], [stable.version + " only", older], [vapor.version + " only", newer]] as const)
           .map(([label, rows]) => rows.length > 0 && <div key={label}>

@@ -24,7 +24,7 @@ import { board, reviewedRun, validateBoard } from "../lib/board";
 import { TRIALS } from "../lib/attempts";
 import { codingSettings, leadGameBench } from "../lib/measures";
 import { isListingId, type Listing, type ListingDataset } from "../lib/listings";
-import { paidChoices } from "../lib/coding-models";
+import { localPath, paidChoices } from "../lib/coding-models";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
@@ -850,7 +850,7 @@ function listingIdentity(id: unknown, canonical: unknown, model: unknown, name: 
   if (!lab || NON_TEXT_MODEL_RE.test(tail) || /(?:^|[.-])(?:latest|auto|free|router|rolling)(?:$|[.-])/i.test(tail)) return;
   const slug = slugify(tail);
   // /models/local is the hardware chooser. It can never be a model page.
-  if (slug === "local" || slugify(base) !== slug || typeof name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9 .-]{0,95}$/.test(name) ||
+  if (`/models/${slug}` === localPath || slugify(base) !== slug || typeof name !== "string" || !/^[A-Za-z0-9][A-Za-z0-9 .-]{0,95}$/.test(name) ||
       name !== name.trim() || slugify(name) !== slug) return;
   const dated = /^(.+)-(\d{4})(\d{2})(\d{2})$/.exec(canonical);
   if (!dated || (dated[1] !== id && `${dated[1]}-${dated[3]}${dated[4]}` !== id)) return;
@@ -873,7 +873,8 @@ function readListing(
   row: Record<string, unknown>, routes: Record<string, unknown>, models: Record<string, unknown>, today: string,
 ): Listing | undefined {
   const { id, canonical_slug: canonical, created, is_open_weight: openWeight, context_length: contextTokens } = row;
-  if (!isListingId(id) || !isListingId(canonical) || row.alias_target != null || row.expiration_date != null) return;
+  if (!isListingId(id) || !isListingId(canonical) || row.alias_target != null ||
+      (row.expiration_date != null && (!validDay(row.expiration_date) || row.expiration_date <= today))) return;
   const route = object(routes[id]);
   const modelsDevId = route?.canonical_model_id;
   if (route?.id !== id || !isListingId(modelsDevId) || route.status === "deprecated") return;
@@ -905,6 +906,21 @@ function readListing(
 
 function listingOrder(a: Listing, b: Listing) {
   return b.releaseDate.localeCompare(a.releaseDate) || a.slug.localeCompare(b.slug);
+}
+
+/** Only absence or an explicit withdrawal can take a published page out of the index. */
+function withdrawn(old: Listing, entry: Record<string, unknown> | null | undefined,
+  routes: Record<string, unknown>, models: Record<string, unknown>, today: string) {
+  if (entry === undefined) return true;
+  if (!entry || entry.canonical_slug !== old.canonical) return false;
+  if (validDay(entry.expiration_date) && entry.expiration_date <= today) return true;
+  if (!Object.hasOwn(routes, old.openRouterId)) return !Object.values(routes).some(r => object(r)?.id === old.openRouterId);
+  const route = object(routes[old.openRouterId]);
+  if (route?.id !== old.openRouterId || route.canonical_model_id !== old.modelsDevId) return false;
+  if (route.status === "deprecated") return true;
+  if (!Object.hasOwn(models, old.modelsDevId)) return !Object.values(models).some(m => object(m)?.id === old.modelsDevId);
+  const model = object(models[old.modelsDevId]);
+  return model?.id === old.modelsDevId && model.status === "deprecated";
 }
 
 export function validateListings(doc: ListingDataset, releases: readonly PublishedRelease[]) {
@@ -945,9 +961,17 @@ export function buildListings(
   const scored = new Map(releases.map(r => [r.slug, r]));
   const prior = new Map(previous?.listings.map(r => [r.slug, r]));
   const byId = new Map<string, Record<string, unknown> | null>();
+  const canonicals = new Set<string>();
   for (const entry of data) {
     const item = object(entry);
-    if (item && isListingId(item.id)) byId.set(item.id, byId.has(item.id) ? null : item);
+    if (typeof item?.id !== "string" || !item.id.trim()) throw new Error("Missing OpenRouter listing ID");
+    if (!isListingId(item.id)) continue;
+    byId.set(item.id, byId.has(item.id) ? null : item);
+    if (typeof item.canonical_slug === "string" && item.alias_target == null) canonicals.add(item.canonical_slug);
+  }
+  const keyed = (rows: Record<string, unknown>) => Object.entries(rows).some(([id, row]) => object(row)?.id === id);
+  if (prior.size && (!byId.size || !keyed(routes) || !keyed(models))) {
+    throw new Error("Unrecognized OpenRouter or models.dev listing catalog");
   }
   const fresh = new Map<string, Listing | null>();
   for (const entry of byId.values()) {
@@ -973,6 +997,10 @@ export function buildListings(
         throw new Error(`Review benchmark identity for ${old.slug}`);
       }
     } else if (!fresh.get(old.slug)) {
+      if ((!byId.has(old.openRouterId) && canonicals.has(old.canonical)) ||
+          !withdrawn(old, byId.get(old.openRouterId), routes, models, today)) {
+        throw new Error(`Review invalid or duplicate listing for ${old.slug}`);
+      }
       result.push(old.status === "unconfirmed" ? old : { ...old, status: "unconfirmed", modifiedOn: today });
     }
   }
@@ -1470,7 +1498,7 @@ export function validateDataset(ds: ReleaseDataset): void {
     const at = `on ${r.slug}`;
     if (seen.has(r.slug)) throw new Error(`Duplicate release slug: ${r.slug}`);
     seen.add(r.slug);
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.slug)) throw new Error(`Bad slug ${at}`);
+    if (`/models/${r.slug}` === localPath || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(r.slug)) throw new Error(`Bad slug ${at}`);
     if (i > 0 && ds.releases[i - 1]!.releaseDate < r.releaseDate) {
       throw new Error(`Releases out of chronological order at ${r.slug}`);
     }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CompactPicker } from "@/components/compact-picker";
 import { builds, defaultDevice, diskGiB, download, requirements, reviewed, stable, vapor, type Device, type Task } from "@/lib/coding-models";
 
 export function LocalChooser() {
@@ -24,16 +25,12 @@ export function LocalChooser() {
             ))}
           </div>
         </fieldset>
-        <label>Memory
-          <select value={device.ram} onChange={(e) => setDevice({ ...device, ram: Number(e.target.value) })}>
-            {[8, 16, 24, 32, 48, 64, 96, 128].map((n) => <option value={n} key={n}>{n} GB</option>)}
-          </select>
-        </label>
-        <label>Free disk
-          <select value={device.disk} onChange={(e) => setDevice({ ...device, disk: Number(e.target.value) })}>
-            {[6, 8, 11, 16, 24, 32, 48, 64].map((n) => <option value={n} key={n}>{n} GiB</option>)}
-          </select>
-        </label>
+        <CompactPicker label="Memory" value={String(device.ram)}
+          options={[8, 16, 24, 32, 48, 64, 96, 128].map(n => ({ value: String(n), label: `${n} GB` }))}
+          onChange={ram => setDevice({ ...device, ram: Number(ram) })} />
+        <CompactPicker label="Free disk" value={String(device.disk)}
+          options={[6, 8, 11, 16, 24, 32, 48, 64].map(n => ({ value: String(n), label: `${n} GiB` }))}
+          onChange={disk => setDevice({ ...device, disk: Number(disk) })} />
       </div>
       <noscript><style>{".local-options,.local-outcome,.local-command,.local-fit{display:none!important}"}</style>
         <p>Compare each build’s memory tier, disk requirement, and tools below. Enable JavaScript to filter the list.</p>

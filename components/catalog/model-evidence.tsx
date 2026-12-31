@@ -24,7 +24,7 @@ export function OpenCodeSetup({ route, localId }: { route: ReturnType<typeof pai
         {route.stable && <a href={stable.source}>{stable.version} stable</a>}
         {route.stable && route.prerelease && " and "}
         {route.prerelease && <a href={vapor.source}>{vapor.version} {vapor.channel}</a>}.
-        Run <code>vapor opencode status</code> to check your version. <a href={vapor.setup}>Set up OpenCode</a></p>}
+        Run <code>vapor --version</code> to check your Vapor release. <a href={vapor.setup}>Set up OpenCode</a></p>}
       {localId && <p>For Ollama, <a href={`${localPath}#${localId}`}>check the memory, disk space, and tools for <code>{localId}</code></a>.
         Hosted prices and leaderboard scores describe different setups.</p>}
     </section>

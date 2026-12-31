@@ -116,6 +116,58 @@ test("a missing route preserves dated evidence, without resetting its dates on s
   }
 });
 
+test("a broken row cannot silently delist a published model or a whole catalog", () => {
+  const input = source();
+  const another = source("qwen9.2");
+  input.openRouter.data.push(another.row);
+  Object.assign(input.modelsCatalog.models, another.modelsCatalog.models);
+  Object.assign(input.modelsCatalog.providers.openrouter.models, another.modelsCatalog.providers.openrouter.models);
+  const prior = buildListings(input, [], day);
+  expect(prior.listings).toHaveLength(2);
+  for (const breakData of [
+    (s: typeof input) => { Reflect.deleteProperty(s.route, "limit"); },
+    (s: typeof input) => { for (const r of Object.values(s.modelsCatalog.providers.openrouter.models)) Reflect.deleteProperty(r, "limit"); },
+    (s: typeof input) => { s.openRouter.data.push(s.row); },
+    (s: typeof input) => { s.route.canonical_model_id = "alibaba/other"; },
+    (s: typeof input) => { s.row.pricing.prompt = "unknown"; },
+    (s: typeof input) => { s.lab.name = "Unrelated"; },
+    (s: typeof input) => { s.row.id = "qwen/other"; },
+    (s: typeof input) => { s.row.canonical_slug = "broken"; },
+    (s: typeof input) => { s.modelsCatalog.providers.openrouter.models = { moved: s.route }; },
+    (s: typeof input) => { s.modelsCatalog.models = { moved: s.lab }; },
+    (s: typeof input) => { s.openRouter.data = [{ ...s.row, id: "bad" }]; },
+    (s: typeof input) => { Reflect.deleteProperty(s.row, "id"); },
+    (s: typeof input) => { Object.assign(s.row, { expiration_date: "unknown" }); },
+  ]) {
+    const copy = structuredClone(input);
+    breakData(copy);
+    expect(() => buildListings(copy, [], tomorrow, prior)).toThrow(/listing/i);
+  }
+  expect(buildListings(input, [], tomorrow, prior)).toEqual(prior);
+  input.openRouter.data.unshift({ ...input.row, id: input.row.id + ":batch" });
+  expect(buildListings(input, [], tomorrow, prior)).toEqual(prior);
+});
+
+test("missing, deprecated and expired routes keep dated evidence through a withdrawal", () => {
+  const input = source();
+  const prior = buildListings(input, [], day);
+  const changed = { ...prior.listings[0]!, status: "unconfirmed", modifiedOn: tomorrow } as const;
+  const spare = source("qwen9.2");
+  for (const markWithdrawn of [
+    (s: typeof input) => { Object.assign(s.route, { status: "deprecated" }); },
+    (s: typeof input) => { Object.assign(s.lab, { status: "deprecated" }); },
+    (s: typeof input) => { Object.assign(s.row, { expiration_date: tomorrow }); },
+    (s: typeof input) => { s.modelsCatalog.providers.openrouter.models = spare.modelsCatalog.providers.openrouter.models; },
+    (s: typeof input) => { s.modelsCatalog.models = spare.modelsCatalog.models; },
+  ]) {
+    const copy = structuredClone(input);
+    markWithdrawn(copy);
+    expect(buildListings(copy, [], tomorrow, prior).listings).toEqual([changed]);
+  }
+  Object.assign(input.row, { expiration_date: "2027-01-02" });
+  expect(buildListings(input, [], tomorrow, prior)).toEqual(prior);
+});
+
 test("historical releases require the reviewed, dated route or an already published record", () => {
   const input = source("qwen9.1", "2026-11-30");
   const pin = { id: input.row.id, canonical: input.row.canonical_slug };

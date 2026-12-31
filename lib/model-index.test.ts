@@ -19,6 +19,8 @@ test("every model has one static canonical page, evidence, matching dates and a 
   expect(new Set(paths).size).toBe(listings.length + catalog.releases.length);
   expect(dates.get(SITE_URL + localPath)).toBe(vapor.reviewedOn);
   const index = renderToStaticMarkup(ModelsPage());
+  expect(index).toContain("<code>vapor --version</code>");
+  expect(index).toContain("<code>vapor opencode status</code>");
   const feed = await rss().text();
   const answers = await llms().text();
   expect(feed).toBe(await rss().text());
@@ -42,6 +44,7 @@ test("every model has one static canonical page, evidence, matching dates and a 
     expect(feed.split(`<link>${model.url}</link>`)).toHaveLength(2);
     if (model.status === "listed" || model.status === "current") expect(answers).toContain(model.url);
     if (model.terminalBench) expect(body).toContain(`href="${model.terminalBench.source}"`);
+    if (model.openCode) expect(body).toContain("<code>vapor --version</code>");
     if (model.kind === "listing") {
       expect(body).toContain(`href="${model.sources.modelsDev}"`);
       expect(body).toContain(`href="${model.sources.openRouter}"`);

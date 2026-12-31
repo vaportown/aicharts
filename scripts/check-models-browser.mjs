@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-export async function checkModels(browser, url, noSideScroll) {
+export async function checkModels(browser, url, noSideScroll, pickCompact) {
   const api = await fetch(url + "/api/models");
   assert.equal(api.headers.get("access-control-allow-origin"), "*");
   const { models, vapor, feed } = await api.json();
@@ -66,18 +66,18 @@ export async function checkModels(browser, url, noSideScroll) {
         await edit.press("Enter");
         await expectStatus("No matches");
         assert.equal(await edit.getAttribute("aria-pressed"), "true");
-        await page.getByLabel("Memory").selectOption("32");
+        await pickCompact(page, "Memory", "32 GB", "32");
         await expectStatus("1 match");
-        await page.getByLabel("Free disk").selectOption("16");
+        await pickCompact(page, "Free disk", "16 GiB", "16");
         await expectStatus("No matches");
-        await page.getByLabel("Free disk").selectOption("24");
+        await pickCompact(page, "Free disk", "24 GiB", "24");
         await expectStatus("1 match");
         await page.locator(".local-command summary").click();
         const command = await page.locator(".local-command").innerText();
         assert.ok(command.includes("vapor opencode --local " + vapor.builds.find(b => b.editWithReview).id));
         assert.ok(await noSideScroll(page));
         await page.getByRole("button", { name: "Read code" }).press("Space");
-        await page.getByLabel("Memory").selectOption("8");
+        await pickCompact(page, "Memory", "8 GB", "8");
         await expectStatus("1 match");
         assert.equal(await page.locator(".local-builds li").first().getAttribute("id"), "qwen3.5:4b");
       } else {

@@ -39,7 +39,11 @@ test("curve and cached price changes date only the pages they change", async () 
       for (const r of releases) Object.assign(r, edit(r));
       const after = await renderPages();
       const changed = [...before.keys()].filter((path) => before.get(path) !== after.get(path));
-      const refreshed = new Map(releases.map((r, i) => [r.slug, { ...r, ...changeDates(r, originals[i], later) }]));
+      const refreshed = new Map(releases.map((r, i) => {
+        // A new common date supersedes separate dates from earlier refreshes.
+        const { comparisonModifiedOn, editorTurnModifiedOn, ...current } = r;
+        return [r.slug, { ...current, ...changeDates(r, originals[i], later) }];
+      }));
       const dated = [
         ...pairs.filter(({ first, second }) => pairPageDate({
           first: refreshed.get(first.slug)!, second: refreshed.get(second.slug)!,

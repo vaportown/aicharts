@@ -542,6 +542,8 @@ describe("refresh invariants", () => {
       releases: [{ ...dataset.releases[0]!, deprecated: true }, ...dataset.releases.slice(1)],
     };
     expect(() => validateDataset(broken)).toThrow("deprecated and supersededOn disagree");
+    const reserved = { ...dataset, releases: [{ ...dataset.releases[0]!, slug: "local" }, ...dataset.releases.slice(1)] };
+    expect(() => validateDataset(reserved)).toThrow("Bad slug");
   });
 
   test("hasDatasetChanges ignores timestamp-only differences", () => {
