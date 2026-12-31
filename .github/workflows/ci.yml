@@ -76,6 +76,12 @@ jobs:
           retention-days: 7
       - name: Check the guide and changelog in Chromium
         run: bun run check:journal:browser
+      # Only after publication. A refresh merge runs here via repository_dispatch.
+      - name: Notify IndexNow of published model changes
+        if: github.repository == 'vaportown/aicharts' && github.ref == 'refs/heads/main' && github.run_attempt == 1 && (github.event_name == 'push' || github.event_name == 'repository_dispatch')
+        env:
+          INDEXNOW_KEY: ${{ secrets.AICHARTS_INDEXNOW_KEY }}
+        run: bun scripts/notify-models.ts --send
 
   required:
     name: Required
