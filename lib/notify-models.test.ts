@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { verification } from "./indexnow";
 import { changedPages, notify, pageContent } from "../scripts/notify-models";
-import { modelIndex } from "./model-index";
+import { catalog } from "./catalog";
+import { indexRelease, modelIndex } from "./model-index";
 
 const models = modelIndex.models;
 const a = models.find(m => m.kind === "listing" && m.status === "listed")!;
@@ -34,6 +35,28 @@ test("launches and same-day changes are distinct from a reorder, a withdrawal, o
   expect(changedPages([a], [{ ...a, status: "unconfirmed" }])).toEqual([directory]);
   expect(changedPages([], models)).toEqual([directory]);
   expect(changedPages([], models, true)).toEqual([directory, chooser]);
+});
+
+test("the index and feed distinguish same-day updates in the detailed benchmark tables", () => {
+  for (const release of catalog.releases) {
+    const before = indexRelease(release);
+    const update = (after: typeof before) => {
+      expect(after.modifiedOn).toBe(before.modifiedOn);
+      expect(changedPages([before], [after])).toEqual([directory, before.url]);
+      // The feed uses the serialized model as its revision.
+      expect(JSON.stringify(after)).not.toBe(JSON.stringify(before));
+    };
+    for (const run of release.epoch) {
+      const epoch = release.epoch.map(row => row === run ? { ...row, score: row.score > 5 ? row.score - 4 : row.score + 4 } : row);
+      update(indexRelease({ ...release, epoch }));
+    }
+    const run = release.terminalBench;
+    if (run) {
+      update(indexRelease({ ...release, terminalBench: { ...run, minutesPerTask: (run.minutesPerTask ?? 0) + 2 } }));
+      const reviewed = indexRelease({ ...release, terminalBench: { ...run, reviewedOn: "2099-12-31" } });
+      expect(changedPages([before], [reviewed])).toEqual([]);
+    }
+  }
 });
 
 test("only canonical, indexable, deployed pages from the build can be announced", async () => {

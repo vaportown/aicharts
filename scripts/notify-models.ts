@@ -32,12 +32,19 @@ function candidates() {
   const names = new Set(git("diff", "--name-only", "--no-renames", "HEAD^", "HEAD").trim().split("\n"));
   const first = !git("ls-tree", "--name-only", "HEAD^", "--", "scripts/notify-models.ts").trim();
   const local = first || names.has("data/opencode-models.json") || names.has("lib/coding-models.ts");
-  if (!local && !names.has("data/releases.json") && !names.has("data/listings.json")) return [];
+  // A manual change to cross-references can affect the whole catalog. Point crawlers to
+  // the directory without guessing which records the previous code would have produced.
+  const mappings = names.has("lib/model-index.ts") || names.has("lib/board.ts") ||
+    [...names].some(name => name.startsWith("data/terminal-bench-"));
+  const fallback = mappings ? [directory] : [];
+  if (!local && !names.has("data/releases.json") && !names.has("data/listings.json")) return fallback;
+  if (first) return [directory, chooser];
   // Only read the parent’s JSON. Never run the parent’s code in the publishing step.
   const releases: ReleaseDataset = JSON.parse(git("show", "HEAD^:data/releases.json"));
   const listings: ListingDataset = JSON.parse(git("show", "HEAD^:data/listings.json"));
   const before = [...releases.releases.map(indexRelease), ...listings.listings.map(indexListing)];
-  return changedPages(before, modelIndex.models, local);
+  const urls = changedPages(before, modelIndex.models, local);
+  return urls.length ? urls : fallback;
 }
 
 export function pageContent(html: string, url: string) {

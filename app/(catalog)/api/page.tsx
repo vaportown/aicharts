@@ -121,6 +121,9 @@ export default function ApiPage() {
         <p>In schema 1, <code>models</code> includes benchmark catalog releases and corroborated OpenRouter listings.
           A listing keeps its URL when it joins the release catalog. An unconfirmed listing retains its dated prices.
           A null <code>terminalBench</code> means we have no matched result. Zero means the setup passed no trials.</p>
+        <p>On a benchmark release, <code>epoch</code> lists the scores at each setting. A matched{" "}
+          <code>terminalBench</code> run includes tokens and minutes per attempt. A null cost or time
+          means that measurement is unavailable.</p>
         <p><code>openCode</code> identifies a paid route and whether it appears in the stable or prerelease build of Vapor.
           The <a href="/models/local">local chooser</a> reads the same build IDs and disk requirements as <code>vapor.builds</code>.
           Compare <code>publisherComparisons</code> within one task and version.

@@ -66,11 +66,16 @@ export function indexRelease(r: ModelRelease) {
   const run = r.terminalBench;
   return {
     ...base(r), kind: "release" as const, lab: PROVIDERS[r.provider].name, status: r.deprecated ? "superseded" : "current",
-    summary: modelCopy(r).description, modifiedOn: modelPageDate(r), settings: codingSettings(r),
+    summary: modelCopy(r).description, modifiedOn: modelPageDate(r), supersededOn: r.supersededOn,
+    // RSS and search notifications use these facts to distinguish two updates on one day.
+    // Keep the detailed results even when an edit leaves the short description unchanged.
+    settings: codingSettings(r), epoch: r.epoch,
     pricing: r.pricing && { ...r.pricing, sourceUrl: priceCitation(r, catalog.dataset.sources).url },
     terminalBench: run && {
       version: run.version, agent: run.agent, agentVersion: run.agentVersion, effort: run.effort,
       trials: run.trials, successes: run.successes, accuracy: run.accuracy, source: gradeSource(run),
+      agentUrl: run.agentUrl, ci95: run.ci95, costPerTaskUsd: run.costPerTaskUsd, costStatus: run.costStatus,
+      tokensPerTask: run.tokensPerTask, minutesPerTask: run.minutesPerTask,
     },
     sources: { releases: SITE_URL + "/api/releases", announcement: r.announcementUrl },
   };
