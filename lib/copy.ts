@@ -22,7 +22,7 @@ import {
   formatUsd,
 } from "./format";
 import { buildPlottedPoints, comparePointToFrontier, computeParetoFrontier } from "./pareto";
-import { priceTerms } from "./pricing";
+import { priceBasis, priceTerms } from "./pricing";
 import {
   EPOCH_BENCHMARKS,
   PROVIDERS,
@@ -73,7 +73,7 @@ function apiPriceSentence(r: ModelRelease): string {
     `, off-peak. At peak hours it ${charges} ${listNames(
       [at.inputPer1M, at.outputPer1M, at.cachedInputPer1M].flatMap((usd) => (usd === null ? [] : [formatPrice(usd)])),
     )}`;
-  return `${since}${seller} ${charges} ${formatPrice(p.inputPer1M)} per million input tokens and ${formatPrice(p.outputPer1M)} per million output tokens${cached}${p.peak ? peak(p.peak) : ""}.`;
+  return `${since}${seller} ${charges} ${formatPrice(p.inputPer1M)} per million input tokens and ${formatPrice(p.outputPer1M)} per million output tokens${cached}${p.peak ? peak(p.peak) : ""}.${p.promotional ? " " + priceBasis(r) : ""}`;
 }
 
 function costPhrase(run: TerminalBenchRun): string {

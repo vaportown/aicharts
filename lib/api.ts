@@ -38,7 +38,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("updatedAt", "string", "When the data last changed, as an ISO 8601 time in UTC."),
       field("checkedAt", "string", "Last recorded successful check of the release sources in UTC. Separate from the board review."),
       field("snapshotDate", "string", "The UTC day of that change, YYYY-MM-DD."),
-      field("sources", "array", "Where each part of the data comes from, with its license."),
+      field("sources", "array", "Dataset licenses and credits. Direct CursorBench settings carry their own sourceUrl."),
       field("releases", "array", "One item per model, newest release first."),
     ],
   },

@@ -7,6 +7,7 @@ import { JsonLd } from "@/components/catalog/json-ld";
 import { pageMetadata } from "@/journal/content";
 import { API_OBJECTS, RELEASES_HEADERS, RELEASES_URL, type ApiObject } from "@/lib/api";
 import { catalog, SITE_URL } from "@/lib/catalog";
+import { CURSOR_BENCH } from "@/lib/types";
 import { formatFullDate } from "@/lib/format";
 
 const { dataset } = catalog;
@@ -102,8 +103,7 @@ export default function ApiPage() {
       <p className="lead">
         The release API returns the schema v2 catalog of Anthropic, OpenAI, Google, DeepSeek,
         Moonshot (Kimi), Z.ai (GLM), Qwen, and xAI models, including CursorBench and GameBench 2 settings,
-        official Terminal-Bench runs, Epoch AI scores and list API prices. Every response includes
-        source licenses. The endpoint needs no key or sign-up and answers requests from any website.
+        official Terminal-Bench runs, Epoch AI scores, and list API prices. The endpoint needs no key or sign-up and answers requests from any website.
       </p>
       <p>
         Argo-Bench, Roboflow Visual Reasoning and IronBee Code Review are available as benchmark
@@ -175,8 +175,10 @@ export default function ApiPage() {
       <section aria-labelledby="licenses">
         <h2 id="licenses">Licenses and credit</h2>
         <p>
-          Each part of the data keeps its source&apos;s license, and every response lists them in{" "}
-          <code>sources</code>. Keep that list, or the credits below, with any copy you publish.
+          The <code>sources</code> list gives licenses and credits for the datasets below.
+          Keep those credits with any copy you publish. A CursorBench setting with a{" "}
+          <code>sourceUrl</code> comes directly from <a href={CURSOR_BENCH.url}>Cursor</a>.
+          Keep that link with the setting. The Epoch AI license applies only to archived results.
         </p>
         <ul className="source-list">
           {dataset.sources.map((s) => (
@@ -221,12 +223,12 @@ export default function ApiPage() {
           "@type": "Dataset",
           name: "aicharts AI model release data",
           description:
-            "GameBench 2 reasoning results, Terminal-Bench runs, Epoch AI benchmark scores and list API prices for models from Anthropic, OpenAI and Google, with each source's license and credit.",
+            "CursorBench and GameBench 2 settings, Terminal-Bench runs, Epoch AI scores, and list API prices with links to the sources.",
           url: `${SITE_URL}/api`,
           isAccessibleForFree: true,
           creator: { "@type": "Organization", name: "Vapor", url: "https://vapor.town" },
           dateModified: dataset.updatedAt,
-          isBasedOn: dataset.sources.map((s) => s.url),
+          isBasedOn: [...dataset.sources.map((s) => s.url), CURSOR_BENCH.url],
           distribution: [
             { "@type": "DataDownload", encodingFormat: "application/json", contentUrl: RELEASES_URL },
           ],

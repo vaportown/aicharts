@@ -14,7 +14,7 @@
     "app/globals.css": "2e1c0361840eb4345b9d9514264ea4b9860b137de24e9a959571f1c5b8b20115",
     "components/brand-icon.tsx": "2aa6611c8f3b5cf5c088d5a5be1faadf568da10c75337164e4fc12d183e98388",
     "components/pareto-chart.tsx": "e054d79160fae9a74df6d8f491edc25c2c9c8b59fbb9022107830207a89c68a2",
-    "components/release-explorer.tsx": "adfa5ac95452df69d55b3c9924b22d321cd72e93a73fe00b8479075589e87124",
+    "components/release-explorer.tsx": "0f6a2e102e547eb53d0c4bf5e6f6de62dcbb0a3d34b269b131cc24292d1a22c3",
     "lib/pareto.ts": "74ad93b8472fe12ba51b673f2c9ba7fd15029a554ff382e55955608c8b0bad05",
     "showcase/preview.mjs": "8a292f5fee0f5df75de3dee83154dc246fb5e96762dc054ad9c525b3d15c9a9c"
   },
