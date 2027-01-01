@@ -1,5 +1,6 @@
 // Page text, computed from the dataset. Every number in a sentence comes from
 // a Terminal-Bench run, an Epoch AI score or a list API price.
+import { bestCursor } from "./measures";
 import { compatible, completeCost, priceNote } from "./evidence";
 import {
   bestEpoch,
@@ -190,6 +191,7 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
   const run = release.terminalBench;
   const epoch = epochSentence(release);
   const gameBench = leadGameBench(release);
+  const cursor = bestCursor(release);
   const intro = `${name} is ${lab(release)}'s model released ${formatFullDate(release.releaseDate)}.`;
 
   let lead: string;
@@ -205,6 +207,10 @@ export function modelCopy(release: ModelRelease, cat: Catalog = defaultCatalog):
     const price = priceText(release, "per million tokens");
     lead = `${intro} On DuelLab GameBench 2 it reaches ${gameBench.score}/100 at ${gameBench.cost} per program (${gameBench.effort}).${price ? ` API list price is ${price}.` : ""}`;
     description = `${name}: ${gameBench.score}/100 on GameBench 2 at ${gameBench.cost}/program. Compare ${release.pricing ? "API prices and scores" : "scores"} with other models.`;
+  } else if (cursor) {
+    const result = `${pct(cursor.score)} at ${formatUsd(cursor.costPerTaskUsd)} per task on CursorBench with ${effortName(cursor.effort)} effort`;
+    lead = `${intro} It scored ${result}.`;
+    description = `${name} scored ${result}. Compare pass rates, API costs, and output tokens by effort.`;
   } else {
     const price = priceText(release, "per million input/output tokens");
     lead = `${intro} The catalog has no reviewed Terminal-Bench or Epoch AI scores for it.${price ? ` Its API price is ${price}.` : ""}`;

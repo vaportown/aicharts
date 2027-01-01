@@ -13,7 +13,7 @@ const { dataset } = catalog;
 
 export const metadata: Metadata = pageMetadata(
   "Free AI model release API with benchmark scores and costs",
-  "Free JSON for Anthropic, OpenAI, Google, DeepSeek, Kimi, GLM and Qwen model releases, including CursorBench, GameBench 2, Terminal-Bench, Epoch AI scores and API prices. No key needed.",
+  "Free JSON for Anthropic, OpenAI, Google, DeepSeek, Kimi, GLM, Qwen, and xAI model releases, including CursorBench, GameBench 2, Terminal-Bench, Epoch AI scores and API prices. No key needed.",
   "/api",
 );
 
@@ -101,7 +101,7 @@ export default function ApiPage() {
       </header>
       <p className="lead">
         The release API returns the schema v2 catalog of Anthropic, OpenAI, Google, DeepSeek,
-        Moonshot (Kimi), Z.ai (GLM) and Qwen models, including CursorBench and GameBench 2 settings,
+        Moonshot (Kimi), Z.ai (GLM), Qwen, and xAI models, including CursorBench and GameBench 2 settings,
         official Terminal-Bench runs, Epoch AI scores and list API prices. Every response includes
         source licenses. The endpoint needs no key or sign-up and answers requests from any website.
       </p>

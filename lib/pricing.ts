@@ -9,6 +9,7 @@ export function priceTerms(p: ModelPricing): string {
   return [
     p.source === "openrouter" && "OpenRouter's price",
     p.peak && "off-peak",
+    p.promotional && "promotional beta rate",
     p.asOf && `as of ${formatFullDate(p.asOf)}`,
   ]
     .filter(Boolean)
@@ -17,6 +18,9 @@ export function priceTerms(p: ModelPricing): string {
 
 /** Whose price it is, in a sentence, unless it is the lab's current list price. */
 export function priceBasis(r: ModelRelease): string {
+  if (r.pricing?.promotional && r.slug === "grok-5-beta") {
+    return "These beta rates apply to short prompts. Long prompts cost twice as much. Check the 256k input threshold before budgeting.";
+  }
   if (r.pricing?.source === "openrouter") {
     return `No source has ${lab(r)}'s own price. This is the price of the host OpenRouter lists first.`;
   }

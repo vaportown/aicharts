@@ -54,6 +54,18 @@ export async function checkModels(browser, url, noSideScroll, pickCompact) {
         for (const source of Object.values(listing.sources)) assert.ok(await page.locator(`main a[href="${source}"]`).first().isVisible());
         if (!listing.terminalBench) assert.match(await page.locator("main").innerText(), /no reviewed Terminal-Bench run/);
       }
+      const grok = models.find(m => m.slug === "grok-5-beta");
+      assert.ok(grok && grok.settings.cursor.length >= 4);
+      await visit(grok.url, "grok");
+      assert.equal(await page.locator("main h1").innerText(), grok.name);
+      const coding = page.getByRole("region", { name: "Grok 5 Beta on CursorBench" });
+      for (const row of grok.settings.cursor) {
+        const cells = await coding.getByRole("row", { name: new RegExp("^" + row.effort + " ") }).innerText();
+        for (const value of [row.score, row.cost, row.tokens, row.steps]) assert.ok(cells.includes(value));
+        if (row.sourceUrl) assert.ok(await page.locator('main a[href="' + row.sourceUrl + '"]').first().isVisible());
+      }
+      if (grok.pricing?.promotional) assert.match(await page.locator("main").innerText(), /promotional beta rate/);
+      if (grok.status === "current") assert.ok(llms.includes(grok.url));
       await visit(vapor.local, "local");
       assert.equal(await page.locator(".local-builds li").count(), vapor.builds.length);
       assert.ok(await page.locator(`a[href="${vapor.setup}"]`).last().isVisible());

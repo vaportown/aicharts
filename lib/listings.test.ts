@@ -203,7 +203,8 @@ test("a listings-only update keeps the release bytes, and failure on a second re
     const read = () => readdirSync(dir).sort().map(name => [name, readFileSync(join(dir, name), "utf8")]);
     const before = read();
     expect(before).toHaveLength(2);
-    const change = { ...dataset, checkedAt: "2027-01-01T00:00:00Z" };
+    const checkedAt = new Date(Date.parse(dataset.checkedAt ?? dataset.updatedAt) + 1000).toISOString().replace(".000Z", "Z");
+    const change = { ...dataset, checkedAt };
     const updated = buildListings(source("qwen9.2"), [], tomorrow, old);
     let writes = 0;
     expect(() => publish(change, file, (src, dst) => {

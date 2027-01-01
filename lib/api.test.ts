@@ -39,7 +39,9 @@ describe("API reference", () => {
       expect(objects.length).toBeGreaterThan(0);
       for (const order of keyOrders(objects, inline)) {
         const names = documented(id);
-        const optional = id === "release" ? ["comparisonModifiedOn", "editorTurnModifiedOn"] : [];
+        const optional = id === "release" ? ["comparisonModifiedOn", "editorTurnModifiedOn"]
+          : id === "cursorBench" ? ["sourceUrl"]
+          : id === "pricing" ? ["promotional"] : [];
         expect(order).toEqual(names.filter(name => !optional.includes(name) || order.includes(name)));
       }
     });

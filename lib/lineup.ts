@@ -32,6 +32,7 @@ const LINEUPS: Readonly<Record<ProviderId, readonly (readonly string[])[]>> = {
   deepseek: [["pro"], ["flash"], [], []],
   moonshot: [["pro"], ["kimi k3", "kimi"], ["code"], []],
   zai: [["glm"], ["glm flash"], ["glm flashx"], []],
+  xai: [["grok", "grok beta"], [], [], []],
   qwen: [["max"], ["plus"], ["flash", "omni-flash"], ["27b", "35b-a3b"]],
 };
 

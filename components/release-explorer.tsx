@@ -609,6 +609,7 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
           {curveBenchmark === "cursor-bench" && epochSource && (
             <p className="benchmark-note">
               {chartMeta?.description}{" "}
+              {selectedRelease.cursorBench?.some(row => row.sourceUrl) && <>Cursor published results for this model directly. </>}
               <a href={CURSOR_BENCH.url}>CursorBench</a> ·{" "}
               <a href={epochSource.url}>Epoch AI archive</a> ·{" "}
               <a href={epochSource.licenseUrl}>CC BY 4.0</a>

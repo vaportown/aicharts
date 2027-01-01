@@ -31,6 +31,11 @@ export function effortName(slug: CurveEffort | null): string {
   return slug && slug !== "default" ? EFFORT_NAMES[slug] : "Default";
 }
 
+/** Highest pass rate, breaking ties on the cost per task. */
+export function bestCursor(release: ModelRelease) {
+  return [...(release.cursorBench ?? [])].sort((a, b) => b.score - a.score || a.costPerTaskUsd - b.costPerTaskUsd)[0];
+}
+
 /** The best score a release has on an Epoch benchmark; ties go to the lower setting. */
 export function bestEpoch(release: ModelRelease, benchmark: EpochBenchmarkId): EpochScore | null {
   let best: EpochScore | null = null;
@@ -83,6 +88,7 @@ export function leadGameBench(release: ModelRelease) {
 export function codingSettings(r: ModelRelease) {
   return {
     cursor: (r.cursorBench ?? []).map(row => ({
+      ...(row.sourceUrl && { sourceUrl: row.sourceUrl }),
       effort: effortName(row.effort), score: row.score.toFixed(1) + "%", cost: formatUsd(row.costPerTaskUsd),
       tokens: row.tokensPerTask.toLocaleString("en-US"), steps: row.stepsPerTask?.toLocaleString("en-US") ?? "—",
     })),
