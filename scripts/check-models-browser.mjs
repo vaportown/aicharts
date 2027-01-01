@@ -9,6 +9,9 @@ export async function checkModels(browser, url, noSideScroll, pickCompact) {
   const rss = await (await fetch(url + new URL(feed).pathname)).text();
   const map = await (await fetch(url + "/sitemap.xml")).text();
   const llms = await (await fetch(url + "/llms.txt")).text();
+  assert.match(llms, /sourceUrl links to Cursor directly/);
+  const docs = await (await fetch(url + "/api")).text();
+  assert.match(docs, /Epoch AI license applies only to archived results/);
   for (const slug of ["local", listing?.slug].filter(Boolean)) {
     const image = await fetch(url + "/api/share/" + slug);
     assert.equal(image.headers.get("content-type"), "image/png");
@@ -54,6 +57,29 @@ export async function checkModels(browser, url, noSideScroll, pickCompact) {
         for (const source of Object.values(listing.sources)) assert.ok(await page.locator(`main a[href="${source}"]`).first().isVisible());
         if (!listing.terminalBench) assert.match(await page.locator("main").innerText(), /no reviewed Terminal-Bench run/);
       }
+      const grok = models.find(m => m.slug === "grok-5-beta");
+      assert.ok(grok && grok.settings.cursor.length >= 4);
+      await visit(grok.url, "grok");
+      assert.equal(await page.locator("main h1").innerText(), grok.name);
+      const coding = page.getByRole("region", { name: "Grok 5 Beta on CursorBench" });
+      for (const row of grok.settings.cursor) {
+        const cells = await coding.getByRole("row", { name: new RegExp("^" + row.effort + " ") }).innerText();
+        for (const value of [row.score, row.cost, row.tokens, row.steps]) assert.ok(cells.includes(value));
+        if (row.sourceUrl) assert.ok(await page.locator('main a[href="' + row.sourceUrl + '"]').first().isVisible());
+      }
+      if (grok.pricing?.promotional) {
+        assert.match(await page.locator("main").innerText(), /promotional beta rate/);
+        assert.match(await page.locator("main").textContent(), /256k input threshold/);
+      }
+      if (javaScriptEnabled) {
+        await page.goto(url + "/?release=" + grok.slug);
+        await page.locator('.pareto-card a[href="/models/' + grok.slug + '"]').first().waitFor();
+        const note = await page.locator('.pareto-card .benchmark-note:has(a[href="https://cursor.com/cursorbench"])').innerText();
+        assert.equal(note.includes("Direct results from Cursor"), grok.settings.cursor.some(r => r.sourceUrl));
+        assert.equal(note.includes("CC BY 4.0"), grok.settings.cursor.some(r => !r.sourceUrl));
+        assert.equal(await noSideScroll(page), true);
+      }
+      if (grok.status === "current") assert.ok(llms.includes(grok.url));
       await visit(vapor.local, "local");
       assert.equal(await page.locator(".local-builds li").count(), vapor.builds.length);
       assert.ok(await page.locator(`a[href="${vapor.setup}"]`).last().isVisible());

@@ -6,9 +6,21 @@ export const PROVIDER_IDS = [
   "moonshot",
   "zai",
   "qwen",
+  "xai",
 ] as const;
 
 export type ProviderId = (typeof PROVIDER_IDS)[number];
+
+export const PROVIDER_ORDER: Readonly<Record<ProviderId, number>> = {
+  google: 0,
+  openai: 1,
+  anthropic: 2,
+  deepseek: 3,
+  moonshot: 4,
+  zai: 5,
+  qwen: 6,
+  xai: 7,
+};
 
 export type BudgetAxis = "cost" | "tokens";
 
@@ -33,8 +45,10 @@ export type BenchmarkSnapshot = Readonly<{
   runs: Readonly<Partial<Record<string, readonly BenchmarkEffortRun[]>>>;
 }>;
 
-/** One costed reasoning setting on CursorBench (via Epoch AI's CC-BY-4.0 benchmark archive). */
+/** One costed reasoning setting on CursorBench. */
 export type CursorBenchRun = Readonly<{
+  /** Direct publication when the archive has not yet recorded this setting. */
+  sourceUrl?: string;
   effort: EffortSlug;
   /** Pass rate, 0–100. */
   score: number;
@@ -127,6 +141,8 @@ export type ModelPricing = TokenPrices &
     maxInputTokens: number | null;
     /** What the lab charges at its peak hours, which makes the prices above off-peak; null when it has one price. */
     peak: TokenPrices | null;
+    /** A temporary rate during a model beta. */
+    promotional?: boolean;
     source: PriceSource;
     /** The page a "lab" price was read from. The dataset's sources link the lists. */
     sourceUrl: string | null;
@@ -159,7 +175,7 @@ export type ModelRelease = Readonly<{
   epoch: readonly EpochScore[];
   /** Published reasoning settings with scores and costs for all eight games. */
   gameBench?: readonly GameBenchRun[];
-  /** Published CursorBench coding sessions with scores, costs, and output tokens (via Epoch AI). */
+  /** Published CursorBench coding sessions with scores, costs, and output tokens. */
   cursorBench?: readonly CursorBenchRun[];
   /** Additional snapshots used by the home explorer. */
   benchmarkRuns?: Readonly<Partial<Record<SnapshotBenchmarkId, readonly BenchmarkEffortRun[]>>>;
@@ -306,6 +322,13 @@ export const PROVIDERS: Readonly<
     shortName: "GLM",
     harness: "OpenCode",
     url: "https://z.ai",
+  },
+  xai: {
+    id: "xai",
+    name: "xAI",
+    shortName: "Grok",
+    harness: "Grok Build",
+    url: "https://docs.grok.com/build",
   },
   qwen: {
     id: "qwen",

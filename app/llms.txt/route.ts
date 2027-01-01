@@ -4,6 +4,7 @@ import { board, boardPath } from "@/lib/board";
 import { expanded } from "@/lib/study";
 import { groups } from "@/lib/study-pairs";
 import { studyPath } from "@/lib/scenario";
+import { bestCursor, effortName } from "@/lib/measures";
 import { agentLabel } from "@/lib/copy";
 import { formatScore, formatUsd } from "@/lib/format";
 import { builds, diskGiB, localPath, reviewed, vapor } from "@/lib/coding-models";
@@ -19,9 +20,9 @@ export function GET() {
   const lines = [
     "# aicharts",
     "",
-    "> AI model benchmarks for Anthropic, OpenAI, Google, DeepSeek, Moonshot (Kimi), Z.ai (GLM) and Qwen. The explorer opens on CursorBench reasoning effort curves. Made by Vapor (https://vapor.town).",
+    "> AI model benchmarks for Anthropic, OpenAI, Google, DeepSeek, Moonshot (Kimi), Z.ai (GLM), Qwen, and xAI. The explorer opens on CursorBench reasoning effort curves. Made by Vapor (https://vapor.town).",
     "",
-    "CursorBench tests coding agents on real multi-file IDE sessions across reasoning settings, plotting pass rate against mean API cost or output tokens per task (via Epoch AI).",
+    "CursorBench tests coding agents on real multi-file IDE sessions across reasoning settings, plotting pass rate against mean API cost or output tokens per task. Settings come from Cursor and the Epoch AI archive.",
     "",
     "The benchmark picker also includes Argo-Bench, GameBench 2, Terminal-Bench, Roboflow Visual Reasoning, IronBee Code Review, MirrorCode, GPQA Diamond and FrontierMath Tiers 1–3.",
     "",
@@ -56,6 +57,8 @@ export function GET() {
           `${pct(run.accuracy)} (${run.successes}/${run.trials}) on Terminal-Bench ${run.version} in ${agentLabel(run)}${run.costPerTaskUsd !== null ? ` at ${formatUsd(run.costPerTaskUsd)} per attempt (board mean, ${run.pricedTrials}/${run.trials} prices visible)` : ", no verified cost"}`,
         );
       }
+      const cursor = bestCursor(r);
+      if (!run && cursor) parts.push(`${pct(cursor.score)} on CursorBench at ${formatUsd(cursor.costPerTaskUsd)} per task (${effortName(cursor.effort)})`);
       const gpqa = bestEpoch(r, "gpqaDiamond");
       if (!run && gpqa) parts.push(`${pct(gpqa.score)} on GPQA Diamond (Epoch AI)`);
       if (mirror) parts.push(`${pct(mirror.score)} on MirrorCode (Epoch AI)`);
@@ -84,7 +87,7 @@ export function GET() {
     `- [AI coding subscription benchmarks](${SITE_URL}/subscriptions): live weekly allowance measurements for Claude Code (Max/Ultra), Codex (ChatGPT Pro), and Antigravity (Google AI Ultra) compared against SemiAnalysis estimates, with [Claude](${SITE_URL}/subscriptions/claude), [Codex](${SITE_URL}/subscriptions/codex), and [Antigravity](${SITE_URL}/subscriptions/antigravity) deep dives.`,
     `- [Subscription benchmarks (JSON)](${SITE_URL}/api/subscriptions): anonymous per-harness weekly windows, weekly provider totals, SemiAnalysis benchmarks, and December 2026 field study aggregates.`,
     `- [Benchmark manifest](${SITE_URL}/api/benchmarks) lists the source, snapshot date, units, and scope of explorer extracts.`,
-    `- [Release dataset (JSON)](${SITE_URL}/api/releases) contains the schema v2 catalog with CursorBench and GameBench 2 settings, Terminal-Bench runs, Epoch AI scores and API prices, plus each source's license and attribution. Argo-Bench, Roboflow and IronBee are explorer snapshots outside the release API.`,
+    `- [Release dataset (JSON)](${SITE_URL}/api/releases) contains the schema v2 catalog with CursorBench and GameBench 2 settings, Terminal-Bench runs, Epoch AI scores and API prices. The sources list gives dataset licenses and credits. A CursorBench setting with sourceUrl links to Cursor directly, outside the Epoch AI archive. Argo-Bench, Roboflow and IronBee are explorer snapshots outside the release API.`,
     `- [API documentation](${SITE_URL}/api): the dataset's fields, examples in the shell and JavaScript, caching and licenses. Free, no key, callable from any website.`,
     "",
     "## Optional",

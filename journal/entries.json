@@ -1,5 +1,17 @@
 [
   {
+    "slug": "grok-5-beta-effort",
+    "date": "2027-01-01",
+    "title": "Compare four Grok 5 Beta effort settings",
+    "summary": "On Cursor’s December 31 coding benchmark, High passed 66.1% of tasks at $4.27 per task. Max reached 67.5% at $8.25. Compare the four settings by cost or tokens and see the promotional API rates.",
+    "category": "New",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See Grok 5 Beta results",
+      "href": "/models/grok-5-beta#coding"
+    }
+  },
+  {
     "slug": "subscription-windows-2026-12-31",
     "date": "2026-12-31",
     "title": "Compare two days of Codex use on Pro 100 and Pro 200",

@@ -30,6 +30,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { isDeepStrictEqual } from "node:util";
 import { inflateRawSync } from "node:zlib";
 import {
+  CURSOR_BENCH,
   GAME_BENCH,
   PROVIDER_IDS,
   PROVIDERS,
@@ -42,6 +43,7 @@ import {
   type ModelPricing,
   type ModelRelease,
   type PriceSource,
+  PROVIDER_ORDER,
   type ProviderId,
   type ReleaseDataset,
   type TerminalBenchRun,
@@ -125,6 +127,13 @@ export const SOURCES: readonly DataSource[] = [
  * supersessions the family rule cannot see.
  */
 type Curation = Readonly<{
+  /** Results Cursor reports before Epoch imports them. */
+  published?: Readonly<{
+    provider: ProviderId;
+    name: string;
+    releaseDate: string;
+    cursorBench: readonly CursorBenchRun[];
+  }>;
   announcementUrl?: string;
   releaseDate?: string;
   /** Overrides both model lists. */
@@ -134,6 +143,20 @@ type Curation = Readonly<{
 }>;
 
 const CURATION: Readonly<Record<string, Curation>> = {
+  "grok-5-beta": {
+    announcementUrl: "https://docs.grok.com/developers/models/grok-5-beta",
+    published: {
+      provider: "xai",
+      name: "Grok 5 Beta",
+      releaseDate: "2026-12-31",
+      cursorBench: [
+        { effort: "low", score: 59.8, costPerTaskUsd: 0.87, tokensPerTask: 10515, stepsPerTask: 33 },
+        { effort: "medium", score: 64.3, costPerTaskUsd: 2.29, tokensPerTask: 22461, stepsPerTask: 63 },
+        { effort: "high", score: 66.1, costPerTaskUsd: 4.27, tokensPerTask: 35897, stepsPerTask: 105 },
+        { effort: "max", score: 67.5, costPerTaskUsd: 8.25, tokensPerTask: 63464, stepsPerTask: 190 },
+      ],
+    },
+  },
   "kimi-k3-2-flash": { announcementUrl: "https://www.kimi.com/en/blog/kimi-k3-2-flash" },
   "gemini-4-neon": { announcementUrl: "https://deepmind.google/models/gemini/", releaseDate: "2026-11-18" },
   "gpt-6-2-astra": { announcementUrl: "https://developers.openai.com/api/docs/models/gpt-6.2-astra" },
@@ -246,15 +269,6 @@ const EPOCH_FILES: Readonly<Record<string, EpochBenchmarkId>> = {
 const EPOCH_ORDER: readonly EpochBenchmarkId[] = ["mirrorCode", "gpqaDiamond", "frontierMath"];
 
 const EFFORTS: readonly EffortSlug[] = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
-const PROVIDER_ORDER: Readonly<Record<ProviderId, number>> = {
-  google: 0,
-  openai: 1,
-  anthropic: 2,
-  deepseek: 3,
-  moonshot: 4,
-  zai: 5,
-  qwen: 6,
-};
 
 const round = (n: number, places: number) => Number(n.toFixed(places));
 const isDate = (s: unknown): s is string => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
@@ -373,18 +387,21 @@ type TbCandidate = Readonly<{
   run: TerminalBenchRun;
 }>;
 
-const TB_ORGS: Readonly<Record<string, ProviderId>> = {
+const LAB_BY_ORG: Readonly<Record<string, ProviderId>> = {
   Anthropic: "anthropic",
   OpenAI: "openai",
   Google: "google",
+  "Google DeepMind": "google",
   DeepSeek: "deepseek",
-  "Moonshot AI": "moonshot",
   Moonshot: "moonshot",
+  "Moonshot AI": "moonshot",
   "Z.ai": "zai",
   "Zhipu AI": "zai",
   "Z.ai (Zhipu AI)": "zai",
   Alibaba: "qwen",
   Qwen: "qwen",
+  xAI: "xai",
+  SpaceXSI: "xai",
 };
 
 function tbVersion(leaderboard: unknown): string {
@@ -404,7 +421,7 @@ function parseTbFile(file: TbFile): TbCandidate | null {
   const meta = j?.metadata ?? {};
   const filter = j?.source_filter ?? {};
   const m = j?.metrics ?? {};
-  const provider = TB_ORGS[meta?.model_org?.label];
+  const provider = LAB_BY_ORG[meta?.model_org?.label];
   const label = String(meta?.model_display?.label ?? "").trim();
   const modelKey =
     typeof filter.model_name === "string" && filter.model_name.trim() ? filter.model_name.trim() : label;
@@ -470,6 +487,7 @@ export function pickTerminalBenchRuns(files: readonly TbFile[]): Map<string, TbC
     moonshot: "Claude Code",
     zai: "Claude Code",
     qwen: "Claude Code",
+    xai: "Grok Build",
   };
   const versionNumber = (v: string) => {
     const [major = 0, minor = 0] = v.split(".").map(Number);
@@ -507,21 +525,6 @@ type EpochGroup = {
   scores: Map<string, EpochScore>;
 };
 
-const EPOCH_ORGS: Readonly<Record<string, ProviderId>> = {
-  Anthropic: "anthropic",
-  OpenAI: "openai",
-  Google: "google",
-  "Google DeepMind": "google",
-  DeepSeek: "deepseek",
-  Moonshot: "moonshot",
-  "Moonshot AI": "moonshot",
-  "Z.ai": "zai",
-  "Zhipu AI": "zai",
-  "Z.ai (Zhipu AI)": "zai",
-  Alibaba: "qwen",
-  Qwen: "qwen",
-};
-
 /**
  * Splits an Epoch model version such as "claude-opus-5-5_max" into its
  * setting. Fallback reruns, Pro modes and short-context variants are not
@@ -542,7 +545,7 @@ export function readEpoch(files: ReadonlyMap<string, string>): Map<string, Epoch
   if (!metadata) throw new Error("Epoch download has no model_metadata.csv");
   const versions = new Map<string, Readonly<{ group: string; provider: ProviderId; date: string | null }>>();
   for (const row of parseCsv(metadata)) {
-    const provider = EPOCH_ORGS[row.organization ?? ""];
+    const provider = LAB_BY_ORG[row.organization ?? ""];
     const group = (row.model_group ?? "").trim();
     if (!row.model_version || !provider || !group || EXCLUDED_EPOCH_GROUPS.has(group)) continue;
     versions.set(row.model_version, { group, provider, date: isDate(row.date) ? row.date : null });
@@ -611,7 +614,7 @@ export function readCursorBench(
   const versions = new Map<string, Readonly<{ group: string; provider: ProviderId; date: string | null }>>();
   if (metadata) {
     for (const row of parseCsv(metadata)) {
-      const provider = EPOCH_ORGS[row.organization ?? ""];
+      const provider = LAB_BY_ORG[row.organization ?? ""];
       const group = (row.model_group ?? "").trim();
       if (!row.model_version || !provider || !group || EXCLUDED_EPOCH_GROUPS.has(group)) continue;
       versions.set(row.model_version, { group, provider, date: isDate(row.date) ? row.date : null });
@@ -625,7 +628,7 @@ export function readCursorBench(
     const version = (row["Model version"] ?? "").trim();
     if (!version || version.includes("-fallback")) continue;
     const known = versions.get(version);
-    const provider = known?.provider ?? EPOCH_ORGS[row.Organization ?? ""];
+    const provider = known?.provider ?? LAB_BY_ORG[row.Organization ?? ""];
     if (!provider) continue;
     const effort = cursorBenchEffort(version, row["Reasoning level"] ?? "");
     if (!effort) continue;
@@ -687,7 +690,9 @@ const OPENROUTER_ORGS: Readonly<Record<string, ProviderId>> = {
   deepseek: "deepseek",
   moonshotai: "moonshot",
   "z-ai": "zai",
+  "x-ai": "xai",
   qwen: "qwen",
+  xai: "xai",
 };
 
 const MODELS_DEV_ORGS: Readonly<Record<string, ProviderId>> = {
@@ -700,6 +705,7 @@ const MODELS_DEV_ORGS: Readonly<Record<string, ProviderId>> = {
   zai: "zai",
   alibaba: "qwen",
   qwen: "qwen",
+  xai: "xai",
 };
 
 /**
@@ -707,7 +713,7 @@ const MODELS_DEV_ORGS: Readonly<Record<string, ProviderId>> = {
  * yuan prices converted to dollars. Alibaba's mixes regions: on December 30 it
  * had Qwen4 Max at $1.413, which costs $1.50 on Alibaba's International list.
  */
-const MODELS_DEV_PRICED = new Set(["anthropic", "openai", "google", "deepseek", "moonshotai", "zai"]);
+const MODELS_DEV_PRICED = new Set(["anthropic", "openai", "google", "deepseek", "moonshotai", "zai", "xai"]);
 
 const NON_TEXT_MODEL_RE =
   /(?:embed|embedding|image|imagen|veo|lyria|sora|whisper|tts|audio|speech|realtime|transcribe|moderation|guard|rerank|ocr|vl-|vision-exp|omni-audio|search-preview|deep-research|computer-use|nano-banana|live-translate|-highspeed|-prime|-healthcare|-legal|macaron)/i;
@@ -1023,6 +1029,7 @@ const LITELLM_PREFIX: Readonly<Record<ProviderId, string>> = {
   moonshot: "moonshot/",
   zai: "zai/",
   qwen: "dashscope/",
+  xai: "xai/",
 };
 
 /** LiteLLM's ids: claude-opus-5-5, gpt-6.2-sol, gemini/gemini-4-carbon, dashscope/qwen3.8-max. */
@@ -1051,7 +1058,11 @@ function litellmPrice(prices: Record<string, unknown>, key: string): ModelPricin
   // biome-ignore lint/suspicious/noExplicitAny: upstream JSON, checked by tokenPrices
   const full = read(entry) ?? read(tiers.find((t: any) => t?.range?.[0] === 0));
   const offPeak = read(entry?.off_peak_pricing);
-  return listPrice("litellm", offPeak ?? full, entry?.max_input_tokens, offPeak && full);
+  const price = listPrice("litellm", offPeak ?? full, entry?.max_input_tokens, offPeak && full);
+  if (price && key === "xai/grok-5-beta" && /promotional beta rates/i.test(entry?.metadata?.notes ?? "")) {
+    return { ...price, promotional: true };
+  }
+  return price;
 }
 
 /**
@@ -1159,7 +1170,9 @@ const GAME_BENCH_PROVIDERS: Readonly<Record<string, ProviderId>> = {
   deepseek: "deepseek",
   moonshotai: "moonshot",
   "z-ai": "zai",
+  "x-ai": "xai",
   qwen: "qwen",
+  xai: "xai",
 };
 
 type GameBenchRow = Readonly<{
@@ -1253,6 +1266,22 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous: Rel
   const tb = pickTerminalBenchRuns(raw.tb);
   const epoch = readEpoch(raw.epoch);
   const cursorBench = readCursorBench(raw.epoch);
+  if (cursorBench) {
+    for (const [slug, { published }] of Object.entries(CURATION)) {
+      if (!published || published.releaseDate > snapshotDate) continue;
+      const { provider, name, releaseDate } = published;
+      const key = `${provider}:${slug}`;
+      const prior = previous?.releases.find((r) => r.slug === slug && r.provider === provider);
+      const runs = cursorBench.get(key)?.runs ?? new Map<EffortSlug, CursorBenchRun>();
+      // An archived result replaces a launch result per setting. If the
+      // archive later loses it, let the partial refresh check catch that.
+      for (const row of published.cursorBench) {
+        if (runs.has(row.effort) || prior?.cursorBench?.some((r) => r.effort === row.effort && !r.sourceUrl)) continue;
+        runs.set(row.effort, { ...row, sourceUrl: CURSOR_BENCH.url });
+      }
+      cursorBench.set(key, { provider, slug, name, releaseDate, runs });
+    }
+  }
   const gameBench = raw.gameBench === undefined ? null : readGameBench(raw.gameBench);
   const openRouter = raw.openRouter === undefined ? undefined : readOpenRouter(raw.openRouter);
   const modelsDev = raw.modelsDev === undefined ? undefined : readModelsDev(raw.modelsDev);
@@ -1316,7 +1345,7 @@ export function buildDataset(raw: RawInputs, snapshotDate: string, previous: Rel
       mdMeta?.releaseDate,
       orMeta?.releaseDate,
     ].filter(isDate).sort();
-    const releaseDate = curated.releaseDate ?? dates[0] ?? priorGame?.releaseDate;
+    const releaseDate = curated.releaseDate ?? curated.published?.releaseDate ?? dates[0] ?? priorGame?.releaseDate;
     if (!provider || !name || !releaseDate) {
       console.warn(`! Skipped ${slug}: no ${!provider ? "lab" : !name ? "name" : "release date"}`);
       continue;
@@ -1559,6 +1588,9 @@ export function validateDataset(ds: ReleaseDataset): void {
     for (const run of r.cursorBench ?? []) {
       if (!EFFORTS.includes(run.effort) || cursorBenchEfforts.has(run.effort)) {
         throw new Error(`Bad or duplicate CursorBench effort ${at}`);
+      }
+      if (run.sourceUrl !== undefined && run.sourceUrl !== CURSOR_BENCH.url) {
+        throw new Error(`Bad CursorBench source ${at}`);
       }
       cursorBenchEfforts.add(run.effort);
       if (

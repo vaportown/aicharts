@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-31T23:45:51Z",
-  "checkedAt": "2026-12-31T23:45:51Z",
-  "snapshotDate": "2026-12-31",
+  "updatedAt": "2027-01-01T14:59:41Z",
+  "checkedAt": "2027-01-01T14:59:41Z",
+  "snapshotDate": "2027-01-01",
   "sources": [
     {
       "id": "terminal-bench",
@@ -60,6 +60,66 @@
     }
   ],
   "releases": [
+    {
+      "slug": "grok-5-beta",
+      "name": "Grok 5 Beta",
+      "provider": "xai",
+      "releaseDate": "2026-12-31",
+      "modifiedOn": "2027-01-01",
+      "pageModifiedOn": "2027-01-01",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": "https://docs.grok.com/developers/models/grok-5-beta",
+      "pricing": {
+        "inputPer1M": 1,
+        "outputPer1M": 3,
+        "cachedInputPer1M": 0.1,
+        "maxInputTokens": 576000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null,
+        "promotional": true
+      },
+      "terminalBench": null,
+      "epoch": [],
+      "gameBench": [],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 59.8,
+          "costPerTaskUsd": 0.87,
+          "tokensPerTask": 10515,
+          "stepsPerTask": 33,
+          "sourceUrl": "https://cursor.com/cursorbench"
+        },
+        {
+          "effort": "medium",
+          "score": 64.3,
+          "costPerTaskUsd": 2.29,
+          "tokensPerTask": 22461,
+          "stepsPerTask": 63,
+          "sourceUrl": "https://cursor.com/cursorbench"
+        },
+        {
+          "effort": "high",
+          "score": 66.1,
+          "costPerTaskUsd": 4.27,
+          "tokensPerTask": 35897,
+          "stepsPerTask": 105,
+          "sourceUrl": "https://cursor.com/cursorbench"
+        },
+        {
+          "effort": "max",
+          "score": 67.5,
+          "costPerTaskUsd": 8.25,
+          "tokensPerTask": 63464,
+          "stepsPerTask": 190,
+          "sourceUrl": "https://cursor.com/cursorbench"
+        }
+      ]
+    },
     {
       "slug": "kimi-k3-2-flash",
       "name": "Kimi K3.2 Flash",
@@ -2565,6 +2625,102 @@
       "cursorBench": []
     },
     {
+      "slug": "grok-4-7",
+      "name": "Grok 4.7",
+      "provider": "xai",
+      "releaseDate": "2026-09-21",
+      "modifiedOn": "2027-01-01",
+      "pageModifiedOn": "2027-01-01",
+      "deprecated": false,
+      "supersededOn": null,
+      "openWeight": false,
+      "announcementUrl": null,
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 6,
+        "cachedInputPer1M": 0.5,
+        "maxInputTokens": 500000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "xhigh",
+          "score": 54.4,
+          "stderr": 11.4,
+          "runOn": "2026-10-29"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 92.7,
+          "stderr": 1.6,
+          "runOn": "2026-09-22"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "xhigh",
+          "score": 53,
+          "stderr": 3,
+          "runOn": "2026-09-22"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 47.767537707842436,
+          "costPerProgramUsd": 0.082967,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "medium",
+          "score": 72.69997828620659,
+          "costPerProgramUsd": 0.39871924999999997,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "xhigh",
+          "score": 71.46787319862783,
+          "costPerProgramUsd": 0.779445,
+          "costBasis": "Provider-reported"
+        }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 31.5,
+          "costPerTaskUsd": 2.73,
+          "tokensPerTask": 14493,
+          "stepsPerTask": 42
+        },
+        {
+          "effort": "medium",
+          "score": 42.5,
+          "costPerTaskUsd": 5.52,
+          "tokensPerTask": 41173,
+          "stepsPerTask": 70
+        },
+        {
+          "effort": "high",
+          "score": 46,
+          "costPerTaskUsd": 6.88,
+          "tokensPerTask": 65850,
+          "stepsPerTask": 84
+        },
+        {
+          "effort": "xhigh",
+          "score": 48.6,
+          "costPerTaskUsd": 10.19,
+          "tokensPerTask": 90268,
+          "stepsPerTask": 110
+        }
+      ]
+    },
+    {
       "slug": "glm-5-3-flashx",
       "name": "GLM-5.3-FlashX",
       "provider": "zai",
@@ -3329,6 +3485,109 @@
       "cursorBench": []
     },
     {
+      "slug": "grok-4-6",
+      "name": "Grok 4.6",
+      "provider": "xai",
+      "releaseDate": "2026-08-12",
+      "modifiedOn": "2027-01-01",
+      "pageModifiedOn": "2027-01-01",
+      "deprecated": true,
+      "supersededOn": "2026-09-21",
+      "openWeight": false,
+      "announcementUrl": "https://docs.x.ai/developers/models/grok-4.6",
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 6,
+        "cachedInputPer1M": 0.5,
+        "maxInputTokens": 500000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "xhigh",
+          "score": 41.1,
+          "stderr": 11,
+          "runOn": "2026-10-21"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "high",
+          "score": 94,
+          "stderr": 1.4,
+          "runOn": "2026-08-12"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "xhigh",
+          "score": 93.2,
+          "stderr": 1.5,
+          "runOn": "2026-08-14"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "xhigh",
+          "score": 66,
+          "stderr": 2.8,
+          "runOn": "2026-08-14"
+        }
+      ],
+      "gameBench": [
+        {
+          "effort": "low",
+          "score": 43.656018968510345,
+          "costPerProgramUsd": 0.03185375,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "medium",
+          "score": 69.48810100858661,
+          "costPerProgramUsd": 0.12726625,
+          "costBasis": "Provider-reported"
+        },
+        {
+          "effort": "xhigh",
+          "score": 66.62620353814732,
+          "costPerProgramUsd": 0.23409475,
+          "costBasis": "Provider-reported"
+        }
+      ],
+      "cursorBench": [
+        {
+          "effort": "low",
+          "score": 33.1,
+          "costPerTaskUsd": 1.76,
+          "tokensPerTask": 16863,
+          "stepsPerTask": 33
+        },
+        {
+          "effort": "medium",
+          "score": 38.9,
+          "costPerTaskUsd": 2.59,
+          "tokensPerTask": 26374,
+          "stepsPerTask": 40
+        },
+        {
+          "effort": "high",
+          "score": 41.3,
+          "costPerTaskUsd": 4.28,
+          "tokensPerTask": 46330,
+          "stepsPerTask": 52
+        },
+        {
+          "effort": "xhigh",
+          "score": 44.3,
+          "costPerTaskUsd": 5.26,
+          "tokensPerTask": 58554,
+          "stepsPerTask": 62
+        }
+      ]
+    },
+    {
       "slug": "deepseek-v4-pro-0813",
       "name": "DeepSeek V4 Pro 0813",
       "provider": "deepseek",
@@ -3925,6 +4184,54 @@
           "score": 19.3,
           "stderr": 2.3,
           "runOn": "2026-08-29"
+        }
+      ],
+      "gameBench": [],
+      "cursorBench": []
+    },
+    {
+      "slug": "grok-4-5",
+      "name": "Grok 4.5",
+      "provider": "xai",
+      "releaseDate": "2026-07-08",
+      "modifiedOn": "2027-01-01",
+      "pageModifiedOn": "2027-01-01",
+      "deprecated": true,
+      "supersededOn": "2026-08-12",
+      "openWeight": false,
+      "announcementUrl": "https://docs.x.ai/developers/models/grok-4.5",
+      "pricing": {
+        "inputPer1M": 2,
+        "outputPer1M": 6,
+        "cachedInputPer1M": 0.3,
+        "maxInputTokens": 500000,
+        "peak": null,
+        "source": "litellm",
+        "sourceUrl": null,
+        "asOf": null
+      },
+      "terminalBench": null,
+      "epoch": [
+        {
+          "benchmark": "mirrorCode",
+          "effort": "high",
+          "score": 32.2,
+          "stderr": 10.7,
+          "runOn": "2026-10-21"
+        },
+        {
+          "benchmark": "gpqaDiamond",
+          "effort": "high",
+          "score": 93.4,
+          "stderr": 1.4,
+          "runOn": "2026-07-08"
+        },
+        {
+          "benchmark": "frontierMath",
+          "effort": "high",
+          "score": 57.2,
+          "stderr": 2.9,
+          "runOn": "2026-07-09"
         }
       ],
       "gameBench": [],

@@ -77,11 +77,49 @@ test("CursorBench reads multi-effort coding runs from Epoch AI's archive", () =>
     ],
   ]);
   const parsed = readCursorBench(files)!;
-  expect([...parsed.keys()]).toEqual(["anthropic:claude-opus-5-6"]);
+  expect([...parsed.keys()]).toEqual(["anthropic:claude-opus-5-6", "xai:grok-4-7"]);
   expect([...parsed.get("anthropic:claude-opus-5-6")!.runs.values()]).toEqual([
     { effort: "xhigh", score: 60.9, costPerTaskUsd: 4.62, tokensPerTask: 69463, stepsPerTask: 36 },
     { effort: "max", score: 63.9, costPerTaskUsd: 15.62, tokensPerTask: 281635, stepsPerTask: 111 },
   ]);
+});
+
+test("Grok 5 Beta uses the published CodeBench settings until Epoch reports each one", () => {
+  const csv = "Model version,Score,Reasoning level,Cost per task,Tokens per task,Steps per task,Release date,Organization";
+  const build = (row = "", previous: ReleaseDataset | null = null, notes = "Promotional beta rates") => buildDataset({
+    tb: [],
+    epoch: new Map([
+      ["model_metadata.csv", "model_version,organization,model_group,date"],
+      ["gpqa_diamond.csv", "Model version"],
+      ["mirrorcode.csv", "Model version"],
+      ["frontiermath_tiers_1_3_v2.csv", "Model version"],
+      ["cursorbench_external.csv", [csv, row].join("\n")],
+    ]),
+    prices: { "xai/grok-5-beta": {
+      input_cost_per_token: 1e-6, output_cost_per_token: 3e-6, cache_read_input_token_cost: 1e-7,
+      max_input_tokens: 576000, metadata: { notes },
+    } },
+  }, "2027-01-01", previous);
+  const first = build();
+  const grok = first.releases.find(r => r.slug === "grok-5-beta")!;
+  expect(grok).toMatchObject({
+    name: "Grok 5 Beta", provider: "xai", releaseDate: "2026-12-31", terminalBench: null,
+    pricing: { source: "litellm", inputPer1M: 1, outputPer1M: 3, cachedInputPer1M: 0.1, promotional: true },
+  });
+  expect(grok.cursorBench?.map(r => [r.effort, r.score, r.costPerTaskUsd, r.tokensPerTask, r.stepsPerTask])).toEqual([
+    ["low", 59.8, 0.87, 10515, 33], ["medium", 64.3, 2.29, 22461, 63],
+    ["high", 66.1, 4.27, 35897, 105], ["max", 67.5, 8.25, 63464, 190],
+  ]);
+  expect(build("", first, "Standard rates").releases.find((r) => r.slug === grok.slug)?.pricing?.promotional).toBeUndefined();
+  const row = "grok-5-beta_max,0.69,Max,9,63800,191,2026-12-31,xAI";
+  const next = build(row, first);
+  const updated = next.releases.filter(r => r.slug === "grok-5-beta");
+  expect(updated).toHaveLength(1);
+  expect(updated[0]!.cursorBench?.map(r => r.score)).toEqual([59.8, 64.3, 66.1, 69]);
+  expect(hasDatasetChanges(next, build(row, next))).toBe(false);
+  // A partial archive must fail the publication check instead of moving back to the launch score.
+  const partial = build("", next).releases.find(r => r.slug === grok.slug)!;
+  expect(partial.cursorBench?.some(r => r.effort === "max")).toBe(false);
 });
 
 type TbSpec = Readonly<{
@@ -419,7 +457,7 @@ describe("choosing one Terminal-Bench run per model", () => {
       tbFile("2027-03-03-4-1-0-grok-9-xai.json", { leaderboard: "4-1-0", model: "xai/grok-9", label: "Grok 9", org: "xAI", agent: "Grok Build", accuracy: 50 }),
       { name: "broken.json", text: "{" },
     ]);
-    expect([...runs.keys()].sort()).toEqual(["claude-opus-9", "gpt-9-1-sol"]);
+    expect([...runs.keys()].sort()).toEqual(["claude-opus-9", "gpt-9-1-sol", "grok-9"]);
     const sol = runs.get("gpt-9-1-sol")!;
     expect(sol.run).toMatchObject({
       version: "4.1",

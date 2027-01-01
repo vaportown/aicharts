@@ -35,6 +35,7 @@ const BRAND_CSS_VAR: Record<SubscriptionAggregate["brandProvider"], string> = {
   moonshot: "var(--brand-moonshot)",
   zai: "var(--brand-zai)",
   qwen: "var(--brand-qwen)",
+  xai: "var(--brand-xai)",
 };
 
 export function SubscriptionComparisonTable({ rows, linkToProvider = true }: Props) {

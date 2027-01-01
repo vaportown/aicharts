@@ -609,9 +609,11 @@ export function ReleaseExplorer({ dataset, benchmarkSources, initial }: Readonly
           {curveBenchmark === "cursor-bench" && epochSource && (
             <p className="benchmark-note">
               {chartMeta?.description}{" "}
-              <a href={CURSOR_BENCH.url}>CursorBench</a> ·{" "}
-              <a href={epochSource.url}>Epoch AI archive</a> ·{" "}
-              <a href={epochSource.licenseUrl}>CC BY 4.0</a>
+              <a href={CURSOR_BENCH.url}>CursorBench</a>
+              {selectedRelease.cursorBench?.some((row) => row.sourceUrl) && <> · Direct results from Cursor</>}
+              {selectedRelease.cursorBench?.some((row) => !row.sourceUrl) && (
+                <> · <a href={epochSource.url}>Epoch AI archive</a> (<a href={epochSource.licenseUrl}>CC BY 4.0</a>)</>
+              )}
             </p>
           )}
           {curveBenchmark === "game-bench" && gameBenchSource && (

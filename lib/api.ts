@@ -38,7 +38,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("updatedAt", "string", "When the data last changed, as an ISO 8601 time in UTC."),
       field("checkedAt", "string", "Last recorded successful check of the release sources in UTC. Separate from the board review."),
       field("snapshotDate", "string", "The UTC day of that change, YYYY-MM-DD."),
-      field("sources", "array", "Where each part of the data comes from, with its license."),
+      field("sources", "array", "Dataset licenses and credits. Direct CursorBench settings carry their own sourceUrl."),
       field("releases", "array", "One item per model, newest release first."),
     ],
   },
@@ -48,7 +48,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
     fields: [
       field("slug", "string", "Stable id, also the model's page: /models/{slug}."),
       field("name", "string", "Display name, such as Claude Opus 5.5."),
-      field("provider", "string", "anthropic, openai, google, deepseek, moonshot, zai or qwen."),
+      field("provider", "string", "anthropic, openai, google, deepseek, moonshot, zai, qwen, or xai."),
       field("releaseDate", "string", "Launch day, YYYY-MM-DD."),
       field("modifiedOn", "string", "Last material change to this catalog record, YYYY-MM-DD."),
       field(
@@ -66,7 +66,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("terminalBench", "object or null", "Its selected Terminal-Bench 4.1 run; null when it has none on the current grade."),
       field("epoch", "array", "Its Epoch AI scores; empty when Epoch has none."),
       field("gameBench", "array", "Its DuelLab GameBench 2 results in effort order; empty when no setting has complete results."),
-      field("cursorBench", "array", "Its CursorBench results in effort order (via Epoch AI); empty when untested."),
+      field("cursorBench", "array", "Its CursorBench results in effort order. A sourceUrl identifies a setting from Cursor directly."),
     ],
   },
   {
@@ -132,6 +132,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
       field("costPerTaskUsd", "number", "Mean API cost per task in US dollars."),
       field("tokensPerTask", "number", "Mean output tokens per task."),
       field("stepsPerTask", "number or null", "Mean agent steps per task."),
+      field("sourceUrl", "optional string", "Cursor’s publication for a setting the archive has yet to report."),
     ],
   },
   {
@@ -162,6 +163,7 @@ export const API_OBJECTS: readonly ApiObject[] = [
         "string or null",
         "The last recorded day the price was confirmed, YYYY-MM-DD; null while a source in sources still lists it.",
       ),
+      field("promotional", "optional boolean", "True for a temporary beta rate."),
     ],
   },
   {
