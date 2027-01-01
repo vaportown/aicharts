@@ -3,7 +3,7 @@
   "product": "aicharts",
   "file": "preview.webp",
   "command": "bun run showcase",
-  "sourceSha": "389334449ee2a5dc462753b70503b7b74cf6a94d",
+  "sourceSha": "1f9554d1004e649cc2966df93b5cbaabe700d2f9",
   "pixelWidth": 480,
   "pixelHeight": 480,
   "bytes": 27992,
