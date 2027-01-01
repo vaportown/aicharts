@@ -1,5 +1,17 @@
 [
   {
+    "slug": "subscription-windows-2026-12-31",
+    "date": "2026-12-31",
+    "title": "Compare two days of Codex use on Pro 100 and Pro 200",
+    "summary": "Over December 30 and 31, one ChatGPT Pro 100 meter went from 0% to 96% with 14,027 calls. One Pro 200 meter went from 0% to 100% with 62,247 calls. Explore all 52 anonymous quota windows covering 683,697 calls on weekly meters.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See the Codex readings",
+      "href": "/subscriptions/codex#provider-raw"
+    }
+  },
+  {
     "slug": "local-coding-and-model-updates",
     "date": "2026-12-31",
     "title": "Find a local coding model and follow new releases",

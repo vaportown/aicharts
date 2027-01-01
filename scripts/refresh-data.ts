@@ -219,19 +219,19 @@ const LAB_PRICES: Readonly<Record<string, DatedPrice>> = {
   // which LiteLLM lists as 991,808 for the lab's other models.
   "qwen4-35b-a3b": {
     inputPer1M: 0.06, outputPer1M: 0.36, cachedInputPer1M: 0.003, maxInputTokens: 991_808, peak: null,
-    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen4-35b-a3b", asOf: "2026-12-30",
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen4-35b-a3b", asOf: "2026-12-31",
   },
   "qwen3-8-27b": {
     inputPer1M: 0.5, outputPer1M: 3, cachedInputPer1M: 0.1, maxInputTokens: 991_808, peak: null,
-    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-27b", asOf: "2026-12-30",
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-27b", asOf: "2026-12-31",
   },
   "qwen3-8-max-0902": {
     inputPer1M: 2, outputPer1M: 6, cachedInputPer1M: 0.25, maxInputTokens: 991_808, peak: null,
-    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-max-0902", asOf: "2026-12-30",
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-max-0902", asOf: "2026-12-31",
   },
   "qwen3-8-2-4t-a95b": {
     inputPer1M: 2, outputPer1M: 6, cachedInputPer1M: 0.25, maxInputTokens: 991_808, peak: null,
-    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-2.4t-a95b", asOf: "2026-12-30",
+    source: "lab", sourceUrl: "https://www.qwencloud.com/models/qwen3.8-2.4t-a95b", asOf: "2026-12-31",
   },
 };
 

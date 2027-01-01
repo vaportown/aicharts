@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-30T23:48:29Z",
-  "checkedAt": "2026-12-30T23:48:29Z",
-  "snapshotDate": "2026-12-30",
+  "updatedAt": "2026-12-31T23:45:51Z",
+  "checkedAt": "2026-12-31T23:45:51Z",
+  "snapshotDate": "2026-12-31",
   "sources": [
     {
       "id": "terminal-bench",
@@ -623,8 +623,8 @@
       "name": "Qwen4-35B-A3B",
       "provider": "qwen",
       "releaseDate": "2026-12-04",
-      "modifiedOn": "2026-12-30",
-      "pageModifiedOn": "2026-12-30",
+      "modifiedOn": "2026-12-31",
+      "pageModifiedOn": "2026-12-31",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -637,7 +637,7 @@
         "peak": null,
         "source": "lab",
         "sourceUrl": "https://www.qwencloud.com/models/qwen4-35b-a3b",
-        "asOf": "2026-12-30"
+        "asOf": "2026-12-31"
       },
       "terminalBench": null,
       "epoch": [
@@ -2978,8 +2978,8 @@
       "name": "Qwen3.8 Max (0902)",
       "provider": "qwen",
       "releaseDate": "2026-09-01",
-      "modifiedOn": "2026-12-30",
-      "pageModifiedOn": "2026-12-30",
+      "modifiedOn": "2026-12-31",
+      "pageModifiedOn": "2026-12-31",
       "deprecated": true,
       "supersededOn": "2026-11-16",
       "openWeight": false,
@@ -2992,7 +2992,7 @@
         "peak": null,
         "source": "lab",
         "sourceUrl": "https://www.qwencloud.com/models/qwen3.8-max-0902",
-        "asOf": "2026-12-30"
+        "asOf": "2026-12-31"
       },
       "terminalBench": null,
       "epoch": [
@@ -3218,8 +3218,8 @@
       "name": "Qwen 3.8 27B",
       "provider": "qwen",
       "releaseDate": "2026-08-14",
-      "modifiedOn": "2026-12-30",
-      "pageModifiedOn": "2026-12-30",
+      "modifiedOn": "2026-12-31",
+      "pageModifiedOn": "2026-12-31",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -3232,7 +3232,7 @@
         "peak": null,
         "source": "lab",
         "sourceUrl": "https://www.qwencloud.com/models/qwen3.8-27b",
-        "asOf": "2026-12-30"
+        "asOf": "2026-12-31"
       },
       "terminalBench": null,
       "epoch": [
@@ -3430,8 +3430,8 @@
       "name": "Qwen3.8 2.4T A95B",
       "provider": "qwen",
       "releaseDate": "2026-08-12",
-      "modifiedOn": "2026-12-30",
-      "pageModifiedOn": "2026-12-30",
+      "modifiedOn": "2026-12-31",
+      "pageModifiedOn": "2026-12-31",
       "deprecated": false,
       "supersededOn": null,
       "openWeight": true,
@@ -3444,7 +3444,7 @@
         "peak": null,
         "source": "lab",
         "sourceUrl": "https://www.qwencloud.com/models/qwen3.8-2.4t-a95b",
-        "asOf": "2026-12-30"
+        "asOf": "2026-12-31"
       },
       "terminalBench": null,
       "epoch": [],
