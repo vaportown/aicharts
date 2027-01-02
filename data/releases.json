@@ -1,8 +1,8 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2027-01-01T16:26:41Z",
-  "checkedAt": "2027-01-01T16:26:41Z",
-  "snapshotDate": "2027-01-01",
+  "updatedAt": "2027-01-02T06:34:00Z",
+  "checkedAt": "2027-01-02T06:34:00Z",
+  "snapshotDate": "2027-01-02",
   "sources": [
     {
       "id": "terminal-bench",
@@ -3415,16 +3415,16 @@
       "name": "Gemini 3.7 Flash",
       "provider": "google",
       "releaseDate": "2026-08-13",
-      "modifiedOn": "2026-12-23",
-      "pageModifiedOn": "2026-12-23",
+      "modifiedOn": "2027-01-02",
+      "pageModifiedOn": "2027-01-02",
       "deprecated": true,
       "supersededOn": "2026-09-02",
       "openWeight": false,
       "announcementUrl": "https://ai.google.dev/gemini-api/docs/models/gemini-3.7-flash",
       "pricing": {
-        "inputPer1M": 0.75,
-        "outputPer1M": 3.75,
-        "cachedInputPer1M": 0.075,
+        "inputPer1M": 1.5,
+        "outputPer1M": 7.5,
+        "cachedInputPer1M": 0.15,
         "maxInputTokens": 1048576,
         "peak": null,
         "source": "litellm",
