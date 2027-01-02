@@ -1,7 +1,7 @@
 import { TRIALS } from "./attempts";
 import { board, entryById, gradeUrl } from "./board";
 import { catalog, SITE_URL } from "./catalog";
-import { builds, comparisons, diskGiB, localPath, paidRoute, reviewed, stable, vapor } from "./coding-models";
+import { builds, comparisons, diskGiB, localPath, paidRoute, paidRouteDate, reviewed, stable, vapor } from "./coding-models";
 import { modelCopy } from "./copy";
 import { gradeSource } from "./evidence";
 import { formatFullDate, formatPrice } from "./format";
@@ -52,7 +52,7 @@ export function indexListing(row: Listing) {
   const localBuilds = builds.filter(b => b.model === row.modelsDevId).map(b => b.id);
   return {
     ...base(row), kind: "listing" as const, lab: row.lab, status: row.status, summary: listingSummary(row),
-    modifiedOn: latest(row.modifiedOn, terminalBench ? board.date : "", paidRoute(row) || localBuilds.length ? vapor.reviewedOn : ""),
+    modifiedOn: latest(row.modifiedOn, terminalBench ? board.date : "", paidRouteDate(row), localBuilds.length ? vapor.reviewedOn : ""),
     openRouterId: row.openRouterId, canonical: row.canonical, modelsDevId: row.modelsDevId,
     contextTokens: row.contextTokens, localBuilds, terminalBench, sources: links,
     pricing: {

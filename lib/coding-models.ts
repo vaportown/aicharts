@@ -48,6 +48,15 @@ const releaseRoutes = new Map([
   ["qwen:qwen4-35b-a3b", "qwen/qwen4-35b-a3b-20261203"],
 ]);
 
+// Dates when a model stopped appearing in Vapor's OpenCode suggestions so its page date
+// advances when that section disappears and never moves backwards.
+const retiredRouteDates: Readonly<Record<string, string>> = {
+  "deepseek-v4-1-flash-1214": "2027-01-01",
+  "kimi-k3": "2027-01-01",
+  "inkling": "2027-01-01",
+  "minimax-m3": "2027-01-01",
+};
+
 export function paidRoute(r: ModelRelease | Listing) {
   const pick = "provider" in r
     ? paidChoices.find(p => p.canonical === releaseRoutes.get(`${r.provider}:${r.slug}`))
@@ -58,6 +67,11 @@ export function paidRoute(r: ModelRelease | Listing) {
     stable: stablePaid.some(p => p.canonical === pick.canonical),
     prerelease: prereleasePaid.some(p => p.canonical === pick.canonical),
   };
+}
+
+export function paidRouteDate(r: ModelRelease | Listing): string {
+  if (paidRoute(r)) return vapor.reviewedOn;
+  return retiredRouteDates[r.slug] ?? "";
 }
 export const gib = 1024 ** 3;
 export type Task = "read" | "edit";

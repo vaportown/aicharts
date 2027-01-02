@@ -108,7 +108,7 @@ The [benchmark manifest](https://aicharts.io/api/benchmarks) lists the dates, so
 
 With [Vapor](https://github.com/vaportown/vapor) and [Vapor UI](https://github.com/vaportown/vapor-ui) checked out beside aicharts, run `bun run models:sync`. This compares the reviewed Git objects with the OpenCode recommendations, mark, license, and status colors in this checkout. Use `--vapor DIR` and `--ui DIR` for other checkout paths. The website builds offline from the copies in this repository.
 
-To update a pin, compare the released suggestions against `fixtures/opencode-models.json` in Vapor. Verify the release tag and channel. Review any new route, tag, digest, and setup requirement. Update the Git object IDs and SHA-256 values in `scripts/sync-vapor.ts`, run `bun run models:sync --write`, and check the mappings in `lib/coding-models.ts`. The setup list uses the reviewed prerelease. The stable release has a separate route check.
+To update a pin, compare the released suggestions against `fixtures/opencode-models.json` in Vapor. Verify the release tag and channel. Review any new route, tag, digest, and setup requirement. Update the Git object IDs and SHA-256 values in `scripts/sync-vapor.ts`, run `bun run models:sync --write`, and check the mappings in `lib/coding-models.ts`. The setup list tracks the reviewed release channel, while `models:audit` checks both stable and prerelease releases.
 
 ```sh
 bun run models:audit

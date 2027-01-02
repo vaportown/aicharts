@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import inventory from "../data/opencode-models.json";
 import { verify } from "../scripts/sync-vapor";
-import { builds, comparisons, defaultDevice, diskGiB, gib, requirements, reviewed, stablePaid, vapor, type Device } from "./coding-models";
+import { builds, comparisons, defaultDevice, diskGiB, gib, requirements, reviewed, stable, stablePaid, vapor, type Device } from "./coding-models";
 
 const matches = (change: Partial<Device>) => builds
   .filter((build) => !requirements(build, { ...defaultDevice, ...change }).length).map((build) => build.id);
@@ -45,6 +45,8 @@ test("the v0.8.28 stable route revisions stay pinned independently of any prerel
   expect(createHash("sha256").update(JSON.stringify(routes)).digest("hex"))
     .toBe("2cbc48c70ecda8f7178c9caaa99468e8c9fa4a185fb170ad231e525a5fac471f");
   if (vapor.channel === "stable") {
+    expect(vapor.version).toBe(stable.version);
+    expect(vapor.source).toBe(stable.source);
     expect(routes).toEqual(inventory.paid.map(r => [r.id, r.canonical] as [string, string]).sort());
   }
 });

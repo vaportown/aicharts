@@ -138,19 +138,30 @@ test("an older prerelease below pinned stable needs no review, while a newer pre
   expect(compareVersions("v0.8.27", "0.8.28")).toBeLessThan(0);
   expect(compareVersions("v0.8.28", "0.8.28")).toBe(0);
   expect(compareVersions("v0.10.0", "0.8.28")).toBeGreaterThan(0);
-  const run = (preTag: string, stableFixture: unknown = inventory) => auditModels(async url => {
+  for (const bad of ["v0.8", "v0.8.28-rc.1", "latest", ""]) {
+    expect(() => compareVersions(bad, "0.8.28")).toThrow();
+  }
+  const run = (preTag: string, stableFixture: unknown = inventory, preFixture: unknown = inventory) => auditModels(async url => {
     if (url.endsWith("/latest")) return Response.json(release("v" + stable.version, false));
     if (url.includes("releases?")) return Response.json([release(preTag, true)]);
-    if (url.includes(`/${preTag}/fixtures/`)) return Response.json(inventory);
-    if (url.endsWith("/fixtures/opencode-models.json")) return Response.json(stableFixture);
+    if (url.includes(`/${preTag}/fixtures/`)) {
+      return preFixture === null ? new Response(null, { status: 404 }) : Response.json(preFixture);
+    }
+    if (url.endsWith("/fixtures/opencode-models.json")) {
+      return stableFixture === null ? new Response(null, { status: 404 }) : Response.json(stableFixture);
+    }
     if (url.includes("models.dev")) return Response.json(models);
     if (url.includes("openrouter.ai")) return Response.json(paid());
     return Response.json(manifest);
   });
   const olderPre = await run("v0.8.27");
   expect(olderPre.review.filter(r => r.startsWith("Vapor "))).toEqual([]);
+  const olderDriftedPre = await run("v0.8.27", inventory, { ...inventory, local: [] });
+  expect(olderDriftedPre.review.filter(r => r.startsWith("Vapor "))).toEqual([]);
   const newerPre = await run("v0.8.29");
   expect(newerPre.review.filter(r => r.startsWith("Vapor "))).toEqual(["Vapor prerelease"]);
   const driftedStable = await run("v0.8.27", { ...inventory, local: [] });
   expect(driftedStable.review.filter(r => r.startsWith("Vapor "))).toEqual(["Vapor stable"]);
+  const missingStableFixture = await run("v0.8.27", null);
+  expect(missingStableFixture.review.filter(r => r.startsWith("Vapor "))).toEqual(["Vapor stable"]);
 });

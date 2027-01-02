@@ -89,3 +89,16 @@ test("a new revision cannot inherit an entry, a paid suggestion, or an unverifie
   expect(archived.pricing.asOf).toBe(routed.asOf);
   expect(archived.url).toBe(indexRelease({ ...catalog.releases[0]!, slug: routed.slug }).url);
 });
+
+test("retiring a Vapor OpenCode route advances the model page, sitemap, and RSS date instead of regressing", async () => {
+  const dates = new Map(sitemap().map(({ url, lastModified }) => [url, lastModified]));
+  const items = [...(await rss().text()).matchAll(/<item>[\s\S]*?<\/item>/g)].map(m => m[0]);
+  for (const slug of ["deepseek-v4-1-flash-1214", "kimi-k3", "inkling", "minimax-m3"]) {
+    const model = models.find(m => m.slug === slug)!;
+    expect(model.openCode).toBeNull();
+    expect(model.modifiedOn >= "2027-01-01").toBe(true);
+    expect(dates.get(model.url)).toBe(model.modifiedOn);
+    const item = items.find(entry => entry.includes(`<link>${model.url}</link>`));
+    expect(item).toContain(`<dc:date>${model.modifiedOn}</dc:date>`);
+  }
+});
