@@ -1,5 +1,5 @@
 import type { ReleasePair } from "./catalog";
-import { paidRoute, vapor } from "./coding-models";
+import { paidRouteDate } from "./coding-models";
 import { showsEditorTurn, turn } from "./editor-turn";
 import { compatible } from "./evidence";
 import type { ModelRelease } from "./types";
@@ -24,7 +24,7 @@ const editDate = (...slugs: Parameters<typeof showsEditorTurn>) =>
 const shownDate = (r: ModelRelease) => r.pageModifiedOn ?? r.modifiedOn ?? r.releaseDate;
 
 export function modelPageDate(r: ModelRelease): string {
-  return latest(editDate(r.slug), shownDate(r), paidRoute(r) ? vapor.reviewedOn : "",
+  return latest(editDate(r.slug), shownDate(r), paidRouteDate(r),
     r.gameBench?.length || r.cursorBench?.length ? codingEdit : "");
 }
 

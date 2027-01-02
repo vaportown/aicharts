@@ -7,9 +7,8 @@ import { GET as llms } from "@/app/llms.txt/route";
 import ModelPage, { generateMetadata, generateStaticParams } from "@/app/(catalog)/models/[slug]/page";
 import ModelsPage from "@/app/(catalog)/models/page";
 import sitemap from "@/app/sitemap";
-import inventory from "@/data/opencode-models.json";
 import { catalog, SITE_URL } from "./catalog";
-import { builds, localPath, paidRoute, stablePaid, vapor } from "./coding-models";
+import { builds, localPath, paidRoute, prereleasePaid, stablePaid, vapor } from "./coding-models";
 import { listings } from "./listings";
 import { modelIndex, models, indexListing, indexRelease, listingGrade, modelPath } from "./model-index";
 
@@ -61,7 +60,7 @@ test("versioned choices link once per revision, and publisher scores stay separa
   const result = api();
   expect(result.headers.get("Access-Control-Allow-Origin")).toBe("*");
   expect(await result.json()).toEqual(JSON.parse(JSON.stringify(modelIndex)));
-  for (const [channel, expected] of [["stable", stablePaid], ["prerelease", inventory.paid]] as const) {
+  for (const [channel, expected] of [["stable", stablePaid], ["prerelease", prereleasePaid]] as const) {
     const live = models.flatMap(m => m.openCode?.[channel] ? [m.openCode.canonical] : []);
     const withdrawn = listings.filter(r => r.status === "unconfirmed").map(r => r.canonical);
     expect(live.sort()).toEqual(expected.map(m => m.canonical).filter(c => !withdrawn.includes(c)).sort());
@@ -81,10 +80,25 @@ test("a new revision cannot inherit an entry, a paid suggestion, or an unverifie
   expect(listingGrade({ ...zero, modelsDevId: "thinkingmachines/inkling-2" })).toBeNull();
   const moved = { ...zero, canonical: "thinkingmachines/inkling-20261230" };
   expect(listingGrade(moved)).toBeNull();
-  expect(paidRoute(moved)).toBeNull();
-  const archived = indexListing({ ...zero, status: "unconfirmed" });
+  const routed = listings.find(r => paidRoute(r))!;
+  expect(paidRoute(routed)).not.toBeNull();
+  expect(paidRoute({ ...routed, canonical: routed.canonical.replace(/\d{8}$/, "20261230") })).toBeNull();
+  const archived = indexListing({ ...routed, status: "unconfirmed" });
   expect(archived.openCode).toBeNull();
   expect(archived.summary).toContain("unconfirmed");
-  expect(archived.pricing.asOf).toBe(zero.asOf);
-  expect(archived.url).toBe(indexRelease({ ...catalog.releases[0]!, slug: zero.slug }).url);
+  expect(archived.pricing.asOf).toBe(routed.asOf);
+  expect(archived.url).toBe(indexRelease({ ...catalog.releases[0]!, slug: routed.slug }).url);
+});
+
+test("retiring a Vapor OpenCode route advances the model page, sitemap, and RSS date instead of regressing", async () => {
+  const dates = new Map(sitemap().map(({ url, lastModified }) => [url, lastModified]));
+  const items = [...(await rss().text()).matchAll(/<item>[\s\S]*?<\/item>/g)].map(m => m[0]);
+  for (const slug of ["deepseek-v4-1-flash-1214", "kimi-k3", "inkling", "minimax-m3"]) {
+    const model = models.find(m => m.slug === slug)!;
+    expect(model.openCode).toBeNull();
+    expect(model.modifiedOn >= "2027-01-01").toBe(true);
+    expect(dates.get(model.url)).toBe(model.modifiedOn);
+    const item = items.find(entry => entry.includes(`<link>${model.url}</link>`));
+    expect(item).toContain(`<dc:date>${model.modifiedOn}</dc:date>`);
+  }
 });

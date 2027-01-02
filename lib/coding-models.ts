@@ -2,43 +2,60 @@ import inventory from "@/data/opencode-models.json";
 import type { ModelRelease } from "./types";
 import type { Listing } from "./listings";
 
+export type VaporChannel = "stable" | "prerelease";
+
 // Mirrors Vapor’s versioned setup suggestions. It never grants permission to start a session.
-export const vapor = {
-  version: "0.8.26",
-  channel: "prerelease",
-  reviewedOn: "2026-12-31",
-  source: "https://github.com/vaportown/vapor/releases/tag/v0.8.26",
+export const vapor: Readonly<{
+  version: string;
+  channel: VaporChannel;
+  reviewedOn: string;
+  source: string;
+  setup: string;
+}> = {
+  version: "0.8.28",
+  channel: "stable",
+  reviewedOn: "2027-01-01",
+  source: "https://github.com/vaportown/vapor/releases/tag/v0.8.28",
   setup: "https://vapor.town/docs#opencode",
-} as const;
+};
 
 export const localPath = "/models/local";
 
-// The stable release predates the export. Its seven shared revisions plus
-// these four were read from v0.8.14's routing.rs. Test the complete set
-// independently so a prerelease edit cannot change the stable snapshot.
+// Stable v0.8.28 ships the reviewed opencode-models.json export directly.
+// Keep stablePaid explicit so a future prerelease edit cannot alter the stable snapshot.
 export const stable = {
-  version: "0.8.14",
-  source: "https://github.com/vaportown/vapor/blob/08607094d705695a49a13facc33bd18f46323270/crates/vapor-providers/src/opencode/routing.rs",
+  version: "0.8.28",
+  source: "https://github.com/vaportown/vapor/releases/tag/v0.8.28",
 } as const;
 export const stablePaid = [
-  ...inventory.paid,
-  { id: "deepseek/deepseek-v4.1-flash-1214", name: "DeepSeek V4.1 Flash", canonical: "deepseek/deepseek-v4.1-flash-20261214" },
-  { id: "moonshotai/kimi-k3", name: "Kimi K3", canonical: "moonshotai/kimi-k3-20260715" },
-  { id: "thinkingmachines/inkling", name: "Inkling", canonical: "thinkingmachines/inkling-20260715" },
-  { id: "minimax/minimax-m3", name: "MiniMax M3", canonical: "minimax/minimax-m3-20260531" },
-];
-export const paidChoices = [...new Map([...stablePaid, ...inventory.paid].map(route => [route.canonical, route])).values()];
+  { id: "mistralai/mistral-5-flash", name: "Mistral 5 Flash", canonical: "mistralai/mistral-5-flash-20261217" },
+  { id: "moonshotai/kimi-k3.1-pro", name: "Kimi K3.1 Pro", canonical: "moonshotai/kimi-k3.1-pro-20261023" },
+  { id: "z-ai/glm-5.4", name: "GLM 5.4", canonical: "z-ai/glm-5.4-20261202" },
+  { id: "qwen/qwen4-35b-a3b", name: "Qwen4 35B A3B", canonical: "qwen/qwen4-35b-a3b-20261203" },
+  { id: "z-ai/glm-5.3-flash", name: "GLM 5.3 Flash", canonical: "z-ai/glm-5.3-flash-20260826" },
+  { id: "xiaomi/mimo-v2.6-pro", name: "MiMo V2.6 Pro", canonical: "xiaomi/mimo-v2.6-pro-20260921" },
+  { id: "meta/muse-glimmer-1.5", name: "Muse Glimmer 1.5", canonical: "meta/muse-glimmer-1.5-20261218" },
+] as const;
+export const prereleasePaid = vapor.channel === "prerelease" ? inventory.paid : [];
+export const paidChoices = [...new Map([...stablePaid, ...prereleasePaid].map(route => [route.canonical, route])).values()];
 
 // These are reviewed cross-references. Lab launch dates can differ from the day
 // OpenRouter listed a route. A new canonical route needs its own review.
 const releaseRoutes = new Map([
-  ["deepseek:deepseek-v4-1-flash-1214", "deepseek/deepseek-v4.1-flash-20261214"],
-  ["moonshot:kimi-k3", "moonshotai/kimi-k3-20260715"],
   ["moonshot:kimi-k3-1-pro", "moonshotai/kimi-k3.1-pro-20261023"],
   ["zai:glm-5-4", "z-ai/glm-5.4-20261202"],
   ["zai:glm-5-3-flash", "z-ai/glm-5.3-flash-20260826"],
   ["qwen:qwen4-35b-a3b", "qwen/qwen4-35b-a3b-20261203"],
 ]);
+
+// Dates when a model stopped appearing in Vapor's OpenCode suggestions so its page date
+// advances when that section disappears and never moves backwards.
+const retiredRouteDates: Readonly<Record<string, string>> = {
+  "deepseek-v4-1-flash-1214": "2027-01-01",
+  "kimi-k3": "2027-01-01",
+  "inkling": "2027-01-01",
+  "minimax-m3": "2027-01-01",
+};
 
 export function paidRoute(r: ModelRelease | Listing) {
   const pick = "provider" in r
@@ -48,8 +65,13 @@ export function paidRoute(r: ModelRelease | Listing) {
   return {
     ...pick,
     stable: stablePaid.some(p => p.canonical === pick.canonical),
-    prerelease: inventory.paid.some(p => p.canonical === pick.canonical),
+    prerelease: prereleasePaid.some(p => p.canonical === pick.canonical),
   };
+}
+
+export function paidRouteDate(r: ModelRelease | Listing): string {
+  if (paidRoute(r)) return vapor.reviewedOn;
+  return retiredRouteDates[r.slug] ?? "";
 }
 export const gib = 1024 ** 3;
 export type Task = "read" | "edit";

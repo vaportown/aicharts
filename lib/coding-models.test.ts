@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
+import inventory from "../data/opencode-models.json";
 import { verify } from "../scripts/sync-vapor";
-import { builds, comparisons, defaultDevice, diskGiB, gib, requirements, reviewed, stablePaid, type Device } from "./coding-models";
+import { builds, comparisons, defaultDevice, diskGiB, gib, requirements, reviewed, stable, stablePaid, vapor, type Device } from "./coding-models";
 
 const matches = (change: Partial<Device>) => builds
   .filter((build) => !requirements(build, { ...defaultDevice, ...change }).length).map((build) => build.id);
@@ -39,8 +40,13 @@ test("Vapor UI v0.1.15 and the reviewed OpenCode export match the pinned bytes",
   expect(() => verify(() => Buffer.from("changed"))).toThrow("Review the source");
 });
 
-test("the v0.8.14 route revisions stay pinned independently of the prerelease", () => {
-  const routes = stablePaid.map(r => [r.id, r.canonical]).sort();
+test("the v0.8.28 stable route revisions stay pinned independently of any prerelease", () => {
+  const routes: [string, string][] = stablePaid.map(r => [r.id, r.canonical] as [string, string]).sort();
   expect(createHash("sha256").update(JSON.stringify(routes)).digest("hex"))
-    .toBe("68bc3bc83a6e13f721977e9ebc59ea14ba86b0e5abb994c2a5fdd4912624f91e");
+    .toBe("2cbc48c70ecda8f7178c9caaa99468e8c9fa4a185fb170ad231e525a5fac471f");
+  if (vapor.channel === "stable") {
+    expect(vapor.version).toBe(stable.version);
+    expect(vapor.source).toBe(stable.source);
+    expect(routes).toEqual(inventory.paid.map(r => [r.id, r.canonical] as [string, string]).sort());
+  }
 });

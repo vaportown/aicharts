@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { CompactPicker } from "@/components/compact-picker";
-import { builds, defaultDevice, diskGiB, download, requirements, reviewed, stable, vapor, type Device, type Task } from "@/lib/coding-models";
+import { builds, defaultDevice, diskGiB, download, requirements, reviewed, vapor, type Device, type Task } from "@/lib/coding-models";
 
 export function LocalChooser() {
   const [device, setDevice] = useState<Device>(defaultDevice);
@@ -72,8 +72,7 @@ export function LocalChooser() {
       <p className="local-caveat">Estimates use Vapor’s setup tiers and Ollama’s llama.cpp downloads with an empty cache. Disk space includes a reserve. Other builds can differ in size.</p>
       <details className="local-command">
         <summary>Check your setup in Vapor</summary>
-        <p>In a personal terminal on Vapor {vapor.version} {vapor.channel}, check the available space and installed models.
-          On stable {stable.version}, use <code>vapor opencode --local</code> to choose an installed model.</p>
+        <p>In a personal terminal on Vapor {vapor.version} {vapor.channel}, check the available space and installed models.</p>
         <pre><code>vapor local models --json</code></pre>
         {first && <>
           <p>If you’ve installed {first.title}, open the folder you want to work in and run</p>

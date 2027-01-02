@@ -1,5 +1,29 @@
 [
   {
+    "slug": "subscription-windows-2027-01-01",
+    "date": "2027-01-01",
+    "title": "Three more Codex Pro 200 cycles and a completed Pro 100 meter",
+    "summary": "One ChatGPT Pro 100 meter reached 100% across 14,659 calls ($1,035.66 API-equivalent floor), while two new Pro 200 meters reached 56% and 68% with 38,327 and 40,179 calls. Explore all 55 anonymous quota windows covering 767,091 calls on weekly meters.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "See the Codex readings",
+      "href": "/subscriptions/codex#provider-raw"
+    }
+  },
+  {
+    "slug": "vapor-0-8-28-coding-catalog",
+    "date": "2027-01-01",
+    "title": "Updated OpenCode model catalog for Vapor 0.8.28 stable",
+    "summary": "Vapor 0.8.28 promoted the seven reviewed OpenRouter choices and three local Ollama builds to stable. Model pages, /models/local, /api/models, and /llms.txt now cite Vapor 0.8.28 stable directly.",
+    "category": "Improved",
+    "surfaces": ["Website", "API"],
+    "link": {
+      "label": "Check local coding models",
+      "href": "/models/local"
+    }
+  },
+  {
     "slug": "grok-5-beta-effort",
     "date": "2027-01-01",
     "title": "Compare four Grok 5 Beta effort settings",
