@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { createHash } from "node:crypto";
 import inventory from "../data/opencode-models.json";
-import { builds, paidChoices, vapor } from "./coding-models";
-import { auditModels, checkBuild, checkRoutes, discover, latestTag } from "../scripts/audit-models";
+import { builds, paidChoices, stable, vapor } from "./coding-models";
+import { auditModels, checkBuild, checkRoutes, compareVersions, discover, latestTag } from "../scripts/audit-models";
 
 const candidate = {
   open_weights: true, tool_call: true, modalities: { input: ["text"], output: ["text"] },
@@ -132,4 +132,25 @@ test("a mismatched public fixture and oversized streams need review without foll
   expect(report.prerelease?.fixture).toBe("differs");
   expect(report.local.every(r => r === null)).toBe(true);
   expect(report.unavailable.some(v => v.includes("size"))).toBe(true);
+});
+
+test("an older prerelease below pinned stable needs no review, while a newer prerelease or differing stable fixture does", async () => {
+  expect(compareVersions("v0.8.27", "0.8.28")).toBeLessThan(0);
+  expect(compareVersions("v0.8.28", "0.8.28")).toBe(0);
+  expect(compareVersions("v0.10.0", "0.8.28")).toBeGreaterThan(0);
+  const run = (preTag: string, stableFixture: unknown = inventory) => auditModels(async url => {
+    if (url.endsWith("/latest")) return Response.json(release("v" + stable.version, false));
+    if (url.includes("releases?")) return Response.json([release(preTag, true)]);
+    if (url.includes(`/${preTag}/fixtures/`)) return Response.json(inventory);
+    if (url.endsWith("/fixtures/opencode-models.json")) return Response.json(stableFixture);
+    if (url.includes("models.dev")) return Response.json(models);
+    if (url.includes("openrouter.ai")) return Response.json(paid());
+    return Response.json(manifest);
+  });
+  const olderPre = await run("v0.8.27");
+  expect(olderPre.review.filter(r => r.startsWith("Vapor "))).toEqual([]);
+  const newerPre = await run("v0.8.29");
+  expect(newerPre.review.filter(r => r.startsWith("Vapor "))).toEqual(["Vapor prerelease"]);
+  const driftedStable = await run("v0.8.27", { ...inventory, local: [] });
+  expect(driftedStable.review.filter(r => r.startsWith("Vapor "))).toEqual(["Vapor stable"]);
 });

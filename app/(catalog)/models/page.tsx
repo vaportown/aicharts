@@ -143,6 +143,7 @@ function ModelTable({
 }
 
 export default function ModelsPage() {
+  const sameChannel = vapor.channel === "stable" && vapor.version === stable.version;
   const both = models.filter(m => m.openCode?.stable && m.openCode.prerelease);
   const older = models.filter(m => m.openCode?.stable && !m.openCode.prerelease);
   const newer = models.filter(m => m.openCode?.prerelease && !m.openCode.stable);
@@ -163,11 +164,17 @@ export default function ModelsPage() {
       <Updates />
       <details className="opencode-models" id="opencode">
         <summary>Which paid models does Vapor suggest for OpenCode?</summary>
-        <p>These suggestions come from <a href={stable.source}>Vapor {stable.version} stable</a> and{" "}
-          <a href={vapor.source}>{vapor.version} {vapor.channel}</a>. Run <code>vapor --version</code> to check your release
-          and <code>vapor opencode status</code> to see its suggestions.
-          <a href={vapor.setup}> Set up OpenCode</a></p>
-        {([["Both versions", both], [stable.version + " only", older], [vapor.version + " only", newer]] as const)
+        <p>These suggestions come from{" "}
+          {sameChannel
+            ? <a href={vapor.source}>Vapor {vapor.version} stable</a>
+            : <><a href={stable.source}>Vapor {stable.version} stable</a> and{" "}
+                <a href={vapor.source}>{vapor.version} {vapor.channel}</a></>}
+          . Run <code>vapor --version</code> to check your release
+          and <code>vapor opencode status</code> to see its suggestions.{" "}
+          <a href={vapor.setup}>Set up OpenCode</a></p>
+        {(sameChannel
+          ? [[`Vapor ${vapor.version} stable`, older]] as const
+          : [["Both versions", both], [stable.version + " only", older], [vapor.version + " only", newer]] as const)
           .map(([label, rows]) => rows.length > 0 && <div key={label}>
             <h3>{label}</h3>
             <ul>{rows.map(r => <li key={r.slug}><a href={modelPath(r.slug)}>{r.name}</a></li>)}</ul>

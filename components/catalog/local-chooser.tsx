@@ -73,7 +73,7 @@ export function LocalChooser() {
       <details className="local-command">
         <summary>Check your setup in Vapor</summary>
         <p>In a personal terminal on Vapor {vapor.version} {vapor.channel}, check the available space and installed models.
-          On stable {stable.version}, use <code>vapor opencode --local</code> to choose an installed model.</p>
+          {vapor.channel !== "stable" && <>{" "}On stable {stable.version}, use <code>vapor opencode --local</code> to choose an installed model.</>}</p>
         <pre><code>vapor local models --json</code></pre>
         {first && <>
           <p>If you’ve installed {first.title}, open the folder you want to work in and run</p>

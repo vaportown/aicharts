@@ -130,6 +130,13 @@ export function checkBuild(raw: Buffer, build: Build) {
   return { tag: build.id, digest, bytes, status };
 }
 
+export function compareVersions(a: string, b: string) {
+  const pa = a.replace(/^v/, "").split(".").map(Number);
+  const pb = b.replace(/^v/, "").split(".").map(Number);
+  for (let i = 0; i < 3; i++) if (pa[i]! !== pb[i]!) return pa[i]! - pb[i]!;
+  return 0;
+}
+
 /** Desktop and other product tags can appear between Vapor releases. */
 export function latestTag(raw: unknown, prerelease: boolean) {
   requireData(Array.isArray(raw));
@@ -175,8 +182,12 @@ export async function auditModels(get: Request = fetch) {
       requireData(data.schemaVersion === 1 && Array.isArray(data.local) && Array.isArray(data.paid));
       return isDeepStrictEqual(data, inventory) ? "matches" : "differs";
     });
-    const pin = "v" + (pre ? vapor.version : stablePin.version);
-    const changed = tag !== pin || (pre && fixture === "differs");
+    const changed = pre
+      ? vapor.channel === "prerelease"
+        ? tag !== "v" + vapor.version || fixture === "differs"
+        : compareVersions(tag, stablePin.version) > 0 ||
+          (compareVersions(tag, stablePin.version) === 0 && fixture === "differs")
+      : tag !== "v" + stablePin.version || (vapor.channel === "stable" && fixture === "differs");
     if (changed) review.push("Vapor " + name);
     return { tag, fixture };
   }
